@@ -79,6 +79,7 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
 - [x] Set up on Addington's Mac (Dec 1): venv at `~/capstone-venv` (Python 3.15), Neo4j 2026.10.2 + GDS 2026.10.2; data reloaded and counts validated (1,842 / 21,838); all 10 EDA questions in the notebook run cleanly and match the written findings. EDA 1–9 have saved charts; EDA 10 (campaigns per group) is a table only.
 - [ ] **Phase 1:** case-study notebook (finish EDA, 4 deeper Cypher, 3 GDS, healthcare framing)
   - [x] Step 1: `src/queries/` helpers (`db.py`, `profile.py`); notebook setup uses them; EDA outputs unchanged
+  - [x] Step 2: notebook section 3 (Change Healthcare and Ascension case studies with sources, FBI IC3 2025 context, profile queries 3A–3C, chart `hc_threat_profile.png`)
 - [ ] Phase 2: hospital layer and core exposure query
 - [ ] Phase 3: security workspace (weekly watch, triage)
 - [ ] Phase 4: executive dashboard
@@ -99,6 +100,7 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
 ## Results (update as we go)
 | Finding | Result |
 |---|---|
+| Healthcare threat profile | 11 ransomware strains + 8 groups can use 292 techniques (41% of ATT&CK); 61 (20.9%) have no mitigation vs 15.7% graph-wide; 30 of those 61 are Discovery techniques |
 | Top techniques (PageRank / Personalized PageRank) | TBD |
 | Most similar groups | TBD |
 | Number / type of communities | TBD |

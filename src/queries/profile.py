@@ -42,7 +42,7 @@ PROFILE_GROUPS = {
 NOTES = {
     "G1050": "thin data: only 3 techniques linked directly",
     "S1162": "thin data: only 3 techniques linked",
-    "G1036": "state-backed (North Korea), not a typical ransomware gang; has deployed Qilin",
+    "G1036": "North Korean-linked per ATT&CK (treated as state-backed), not a typical ransomware gang; linked to Qilin",
     "S1212": "no group linked in ATT&CK",
     "S1199": "no group linked in ATT&CK",
     "S1202": "no group linked in ATT&CK",
