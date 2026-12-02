@@ -102,3 +102,56 @@ The same ransomware arrives through different playbooks, so the hospital should 
 5. Findings 6–7: shared tools, and the step every attack takes.
 6. Findings 9–10: defend by playbook; what matters to *us*.
 7. Next: the hospital layer and the live app (Phases 2–6).
+
+---
+
+# Phase 2 key findings: the hospital layer
+
+*Every number comes from `notebooks/Hospital_Layer.ipynb` (Neo4j database `hospital`: ATT&CK v20.1 + hospital NJ-CH-250, KEV catalog 2026.11.30, CISA advisories, CTID mappings; run Dec 2, 2026). Charts `hl1_`–`hl6_*.png` are in `outputs/figures/`. The hospital's systems, controls, dependencies and criticality are **assumed** from national guidance.*
+
+## 11. Real incidents confirm our threat list
+**91 of the 111 techniques (82%)** that CISA reported in its #StopRansomware advisories for our strains were already in the Phase 1 profile. CISA built those lists from incident response, not from ATT&CK, so this is independent validation. 16 of the other 20 are close relatives of profile techniques. The profile stays at 292; "profile + advisories" (312) is a variant. Four advisory techniques to name: **ESXi Administration Command** (encrypting VMs from the hypervisor) and **Data Destruction** (both truly new), **Password Spraying** and **Adversary-in-the-Middle**.
+- **Section:** 2, 8
+
+## 12. One known flaw to the Emergency Department
+**CVE-2024-55591** (FortiOS authentication bypass, on CISA's KEV list, used in ransomware) → **Valid Accounts** (used by 5 profile groups) → **VPN** → **Active Directory** → **EHR** → **Emergency Department**. Only one control maps to that step on the VPN, MFA, and it is partial. An unauthenticated bypass would skip it anyway. The graph finds **166** paths of this shape to a criticality-5 service.
+- **Section:** 3.1
+- **Chart:** `hl1_worked_path.png`
+
+## 13. Compliance is not coverage
+- Compliance view (HHS goals met → NIST → ATT&CK): **69.5%** of the profile.
+- Real control-to-mitigation links: **55.8%** strict, **60.3%** lenient.
+- Counting only where the control is in place **on the system where the technique runs**: **14.3%** strict, **19.7%** lenient. The ceiling is 76.2%.
+- **Surgical scheduling, pharmacy dispensing and the phones have 0%** strict coverage.
+- **Section:** 4
+- **Chart:** `hl2_coverage.png`
+
+## 14. Three single points of failure, and one broker
+The **firewall, Active Directory and the virtualization hosts** are each needed by **all 10 clinical services**. GDS betweenness puts the **EHR** first (14.5 vs AD 4.0): it is the broker between patient care and the infrastructure. **AD and virtualization depend on each other** (found by GDS Strongly Connected Components). That is a recovery trap: you can't restore one without the other.
+- **Section:** 5
+- **Chart:** `hl3_single_points_of_failure.png`
+
+## 15. Most exposed: Active Directory (system) and Pharmacy (service)
+The score has five visible factors: uncovered techniques, likely KEV flaws, internet-facing, dependencies and criticality.
+- **Active Directory** is the most exposed system (0.74), followed by the EHR and pharmacy dispensing. It stays in the top 3 in 11 of 12 alternative weightings and in 74% of 1,000 random weightings.
+- **Pharmacy and Medication Administration** is the most exposed service. It is top 3 under **every** weighting. Both case studies hit it: Ascension lost medication systems, and Change Healthcare disrupted prescriptions. Surgery and the Emergency Department follow.
+- **Dependencies spread exposure in breadth more than in depth.** They add 0–39 uncovered techniques per service. But AD's 173 uncovered techniques and 132 likely KEV flaws reach all 10 services at once.
+- **Section:** 6, 7
+- **Charts:** `hl4_system_exposure.png`, `hl5_score_sensitivity.png`, `hl6_services_exposed.png`
+
+## 16. The answer survives the alternatives
+Palo Alto instead of Fortinet and profile + advisories change no ranking (Spearman 1.00). Counting desktop Office shifts the service order slightly (0.93–0.99). AD and Pharmacy stay on top in every variant.
+- **Section:** 8
+
+## Phase 2 "so what"
+1. **Fix Active Directory first.** Add MFA on admin accounts (today MFA covers email, VPN and the portal, but not AD), tiered admin and central logging. One investment protects all 10 services.
+2. **Extend controls to the clinical systems**, starting with pharmacy dispensing (no implemented control maps to any of its 253 applicable techniques; patching is not in place).
+3. **Patch the internet-facing edge.** FortiOS and the patient portal are where the KEV paths start.
+4. **Break the AD ↔ virtualization loop for recovery:** a break-glass vCenter account, and a domain controller off the shared cluster.
+5. **Measure coverage where it counts:** report per-system coverage (14.3%), not the compliance view (69.5%).
+
+## Phase 2 caveats to say out loud
+- The hospital's systems, controls, dependencies and criticality are assumed. Service ranks below the top 3 depend on the assumed criticality.
+- Coverage is not protection (the MFA example). KEV matches mean "potential exposure if unpatched".
+- Medical devices are invisible to ATT&CK Enterprise.
+- The score rates systems one at a time. Entry points like the VPN (ranked 15th) need the path view.

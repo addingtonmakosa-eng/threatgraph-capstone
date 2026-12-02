@@ -53,6 +53,9 @@ Run `src/hospital/load_advisories.py`; it rebuilds its own data from the saved p
 - `(Advisory)-[:DESCRIBES]->(Software)`, `(Advisory)-[:REPORTS]->(Technique)`. The source of record is each advisory's **ATT&CK tables**; the STIX file is only a cross-check (STIX-only IDs, mostly retired ATT&CK IDs, are reported, not loaded).
 - Each `REPORTS` link is flagged `in_attack_software`, `in_attack_groups` (a group ATT&CK links to that ransomware), `new` (neither), and `new_but_parent_or_sibling_known`. Retired IDs are remapped via revoked-by. Reports: `reports/step2_5_*.csv`.
 
+## Analysis notebook (step 2.6)
+`notebooks/Hospital_Layer.ipynb` reads this database and writes back only two derived node properties (GDS write mode, overwritten on every run): `dep_in_degree` and `dep_betweenness` on `System` and `ClinicalService` nodes, computed on a "needs" projection (`DEPENDS_ON` plus reversed `SUPPORTS`). The exposure score lives in `src/queries/exposure.py`.
+
 ## Provenance
 Every hospital-layer node and relationship has `source_type` (`real` | `assumed` | `simulated`) and `source_ref`. Control → Mitigation links (`ALIGNS_WITH`) are always `assumed`: they are our judgment of which ATT&CK mitigation a control represents.
 
