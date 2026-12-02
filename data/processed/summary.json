@@ -1,0 +1,29 @@
+{
+  "attack_version": "20.1",
+  "source_file": "/Users/nicolettemtisi/Downloads/Capstone final project/data/raw/enterprise-attack.json",
+  "node_counts": {
+    "Campaign": 57,
+    "Group": 178,
+    "Mitigation": 44,
+    "Software": 842,
+    "Tactic": 15,
+    "Technique": 706
+  },
+  "relationship_counts": {
+    "(Campaign)-[:ATTRIBUTED_TO]->(Group)": 26,
+    "(Campaign)-[:USES]->(Software)": 173,
+    "(Campaign)-[:USES]->(Technique)": 1213,
+    "(Group)-[:USES]->(Software)": 1166,
+    "(Group)-[:USES]->(Technique)": 4815,
+    "(Mitigation)-[:MITIGATES]->(Technique)": 1477,
+    "(Software)-[:USES]->(Technique)": 11608,
+    "(Technique)-[:PART_OF]->(Tactic)": 881,
+    "(Technique)-[:SUBTECHNIQUE_OF]->(Technique)": 479
+  },
+  "relationships_total": 21838,
+  "relationships_skipped": {
+    "detects": 706,
+    "revoked-by": 157,
+    "endpoint_not_kept": 2
+  }
+}

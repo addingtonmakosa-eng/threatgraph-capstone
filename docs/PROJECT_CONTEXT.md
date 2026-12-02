@@ -1,0 +1,113 @@
+# ThreatGraph: Project Context
+
+*Read this first. It sums up the project and every decision so far, so work can pick up where we left off.*
+
+*Last updated: Tue Dec 1, 2026*
+
+## Who we are
+- **Addington Makosa** and **Nicolette Mtisi**, students in the **Data Analytics & Visualization (DAV)** program at Yeshiva University.
+- Course: **DAV-6500 Capstone, Fall 2026** (Neo4j / Graph Data Science).
+- Addington is comfortable with SQL, but new to web apps. Please explain new concepts in **simple terms** and give ready-to-run code.
+
+## The project in one paragraph
+**ThreatGraph** is a living security map for one **anonymized New Jersey community hospital** (about 250 beds, small IT team, one security officer). One Neo4j graph connects two worlds: the **threat world** (MITRE ATT&CK, CISA ransomware advisories, exploited vulnerabilities, security news) and **our hospital** (clinical services, IT systems, products, vendors and defenses, each backed by national health-sector guidance). Graph Data Science then answers the hospital's real questions: what threatens us, where are our gaps, what do we fix next, and what happens to patient care if we're hit.
+
+## Why the project changed (Dec 1)
+Feedback on an early presentation: to be meaningful, the work must **answer a specific need for a specific organization** and **show implementation**. The original plan (generic ATT&CK analysis in a notebook) is kept as the foundation, and the hospital focus and app are built on top of it.
+
+## Key decisions
+| Decision | Choice |
+|---|---|
+| Organization | An anonymized NJ community hospital. **Not** a named real hospital. |
+| Why healthcare | It's the most targeted sector: FBI IC3 2025 reported 460 ransomware attacks and 182 data breaches against healthcare, the most of any critical-infrastructure sector. |
+| Out of scope | Schools and water utilities (dropped entirely). |
+| Case studies | **Change Healthcare** (Feb 2024, ALPHV/BlackCat, about 193 million people affected) and **Ascension** (May 2024, Black Basta, hospitals lost EHR, lab, surgical and medication systems; ambulances diverted). |
+| Users | Two levels: an **Executive view** (KPIs, charts, trends) and a **Security workspace** for the CISO / security officer, who is the main user. |
+| App technology | **Streamlit** (pure Python) connected live to Neo4j. |
+| Alerts | Near real-time (polling every ~15 minutes) for *outside* threats: advisories, KEV, news. Detecting attacks *inside* the hospital's network needs its own logs, so that is **simulated**. |
+| Realism rule | The business side can be real (public data). The security side (systems, products, defenses) is **assumed** from national guidance. Every hospital record is tagged `source_type` = real / assumed / simulated, plus a `source_ref`. |
+| Ethics | Never scan, probe or collect security details about a real organization. Use only public, openly licensed data. |
+| Build approach | Top-down architecture; build in phases, each ending in something presentable (see `ARCHITECTURE.md`). |
+| Healthcare threat profile (Dec 1) | 11 ransomware strains (BlackCat, Black Basta and the FBI IC3 top list) plus the 8 groups ATT&CK links to them; IDs in `src/queries/profile.py`. Notes: thin data for Water Galura and Playcrypt; Moonstone Sleet is state-backed; RansomHub and LockBit have no linked group. |
+| Attribution wording (Dec 1) | Always "groups known to deploy the ransomware used at Change Healthcare / Ascension", never "the attackers". |
+| Where Cypher lives in Phase 1 (Dec 1) | Written directly in notebook cells (the rubric wants each query visible). `src/queries/` holds only shared helpers (db, profile IDs, greedy coverage, GDS cleanup). Queries move into `src/queries/` for the app in Phase 3. |
+
+## Current graph: MITRE ATT&CK Enterprise v20.1 (downloaded Nov 30, 2026)
+Revoked and deprecated objects are filtered out. 706 `detects` relationships were skipped by the ETL; they're planned to be loaded later.
+
+| Node | Count | Relationship | Count |
+|---|---|---|---|
+| Group | 178 | (Software)-[:USES]->(Technique) | 11,608 |
+| Software | 842 | (Group)-[:USES]->(Technique) | 4,815 |
+| Technique | 706 | (Mitigation)-[:MITIGATES]->(Technique) | 1,477 |
+| Campaign | 57 | (Campaign)-[:USES]->(Technique) | 1,213 |
+| Mitigation | 44 | (Group)-[:USES]->(Software) | 1,166 |
+| Tactic | 15 | (Technique)-[:PART_OF]->(Tactic) | 881 |
+| | | (Technique)-[:SUBTECHNIQUE_OF]->(Technique) | 479 |
+| | | (Campaign)-[:USES]->(Software) | 173 |
+| | | (Campaign)-[:ATTRIBUTED_TO]->(Group) | 26 |
+| **Total** | **1,842** | **Total** | **21,838** |
+
+### Healthcare-relevant items already in the graph
+- **BlackCat** (S1068): the Change Healthcare ransomware. It's used by **Scattered Spider** (G1015), which also hit MGM.
+- **Black Basta** (S1070): the Ascension ransomware. It's used by G1046.
+- **FBI's top ransomware variants against healthcare** (IC3 2025) present as Software: Akira (S1129, S1194), Qilin (S1242), INC Ransomware (S1139), Playcrypt (S1162), RansomHub (S1212), LockBit 2.0 / 3.0 (S1199, S1202), Medusa Ransomware (S1244). This list forms the hospital's **threat profile**.
+- Other well-documented items: APT29 (G0016) and the SolarWinds Compromise (C0024).
+
+## Data sources (all free and public)
+**Threat side**
+- MITRE ATT&CK STIX data: https://github.com/mitre-attack/attack-stix-data
+- CISA #StopRansomware advisories. Each has an ATT&CK technique table and usually a STIX JSON download: https://www.cisa.gov/stopransomware
+- CISA Known Exploited Vulnerabilities (KEV), available as CSV/JSON: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+- CTID Mappings Explorer (KEV, NIST 800-53, M365, AWS, Azure, GCP → ATT&CK). The mappings target ATT&CK 14.1 / 15.1, so report technique IDs that don't match v20.1: https://center-for-threat-informed-defense.github.io/mappings-explorer/
+- Security news RSS feeds (for alerts)
+
+**Hospital side**
+- HHS Healthcare and Public Health Cybersecurity Performance Goals (10 essential + 10 enhanced; each lists its NIST controls): https://hhscyber.hhs.gov/cybersecurity-performance-goals.html
+- HIPAA Security Rule (administrative, physical, technical safeguards)
+- HHS 405(d) Health Industry Cybersecurity Practices (HICP): https://405d.hhs.gov
+- NIST Cybersecurity Framework and NIST 800-53. This gives the chain **HHS goal → NIST control → ATT&CK technique**.
+- CMS Hospital General Information (real hospital profile traits): https://catalog.data.gov/dataset/hospital-general-information
+- HHS OCR Breach Portal (real healthcare breach history): https://ocrportal.hhs.gov/ocr/breach
+- Public incident reporting on Change Healthcare and Ascension (evidence for System → ClinicalService links)
+
+## Progress
+- [x] Proposal submitted (Nov 15)
+- [x] ATT&CK v20.1 downloaded, ETL written, loaded into Neo4j, counts validated
+- [x] 9 EDA charts produced (confirm all 10 EDA questions are complete in the notebook)
+- [x] Hospital pivot and architecture decided (Dec 1)
+- [x] Set up on Addington's Mac (Dec 1): venv at `~/capstone-venv` (Python 3.15), Neo4j 2026.10.2 + GDS 2026.10.2; data reloaded and counts validated (1,842 / 21,838); all 10 EDA questions in the notebook run cleanly and match the written findings. EDA 1–9 have saved charts; EDA 10 (campaigns per group) is a table only.
+- [ ] **Phase 1:** case-study notebook (finish EDA, 4 deeper Cypher, 3 GDS, healthcare framing)
+  - [x] Step 1: `src/queries/` helpers (`db.py`, `profile.py`); notebook setup uses them; EDA outputs unchanged
+- [ ] Phase 2: hospital layer and core exposure query
+- [ ] Phase 3: security workspace (weekly watch, triage)
+- [ ] Phase 4: executive dashboard
+- [ ] Phase 5: alert pipeline
+- [ ] Phase 6: planning roadmap and tabletop drills
+- [ ] 10-minute presentation
+
+## Notebook requirements (course rubric, Option 2)
+- **EDA:** at least 8 questions (we plan 10). Each shows its Cypher query and the output.
+- **Deeper Cypher:** at least 2 (we plan 4). Each needs (a) the query in a labeled cell, (b) a Markdown explanation of how the traversal works, and (c) commentary on the conclusions.
+- **GDS:** at least 1 (we plan 3: Node Similarity, Louvain, PageRank). Each needs (a) the projection plus an explanation of its design, (b) a stream-mode run, then write or mutate, (c) the full code in labeled cells, and (d) commentary on why it fits, its theory (directed or undirected, weights, complexity) and what the results mean.
+- Everything goes in **one Jupyter notebook**.
+
+## Presentation
+- **Tue Dec 15:** 10 minutes plus live Q&A, presented by us. No AI avatar for now.
+- Story: what happened at Change Healthcare / Ascension → our hospital → ThreatGraph shows its exposure and what to fix → live app demo.
+
+## Results (update as we go)
+| Finding | Result |
+|---|---|
+| Top techniques (PageRank / Personalized PageRank) | TBD |
+| Most similar groups | TBD |
+| Number / type of communities | TBD |
+| Best mitigation overall | TBD |
+| Top 3 defenses for our hospital's threat profile | TBD |
+| Clinical services most exposed | TBD |
+
+## Timeline
+- **Dec 9:** Phase 1 complete
+- **Sun Dec 13, 11:59 PM:** final notebook due
+- **Tue Dec 15:** presentation and Q&A
+- Phases 2–4 next, in order; Phases 5–6 as time allows
