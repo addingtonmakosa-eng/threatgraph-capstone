@@ -83,7 +83,8 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
   - [x] Steps 3–6: section 4 deeper Cypher (4.1 hidden capabilities, 4.2 defense coverage with greedy top 3 via `src/queries/coverage.py`, 4.3 shared toolkits, 4.4 unmitigated chokepoints); charts `dc1_`–`dc4_*.png`
   - [x] Steps 7–9: section 5 GDS (5.1 Node Similarity with degreeCutoff 10, mutate; 5.2 Louvain on undirected SIMILAR, write `louvain_community`; 5.3 PageRank + Personalized PageRank, write `pagerank` and `ppr_healthcare`); projections dropped after each section; counts stay 1,842 / 21,838; charts `gds1_`–`gds3_*.png`
   - [x] Step 10: section 6 conclusions (defense-priority table built from notebook results, limitations, next steps); capability caveats added to sections 3, 4.1, 4.2, 4.4
-- [ ] Phase 2: hospital layer and core exposure query
+- [ ] Phase 2: hospital layer and core exposure query (plan: `docs/PHASE2_PLAN.md`)
+  - [x] Step 2.1 (Dec 1): `hospital` database created in the `threatgraph` instance; ATT&CK loaded into it with `NEO4J_DATABASE=hospital` (1,842 / 21,838, all counts OK). Default `neo4j` database and graded notebook untouched; `src/hospital/check_isolation.py` verifies this after every step. Technique `platforms` are present for all 706 techniques (needed for `APPLIES_TO` in 2.4).
 - [ ] Phase 3: security workspace (weekly watch, triage)
 - [ ] Phase 4: executive dashboard
 - [ ] Phase 5: alert pipeline
