@@ -18,7 +18,7 @@ The anonymized hospital **NJ-CH-250**. Loaded into the Neo4j database `hospital`
 | `vendors.csv` | `(:Vendor)` | |
 | `products.csv` | `(:Product)`, `(Product)-[:MADE_BY]->(Vendor)` | Chosen in step 2.2, **before** KEV was loaded. `rationale` gives a public source or says "assumed typical choice". `platforms` uses ATT&CK platform names (for `APPLIES_TO` in step 2.4). |
 | `system_products.csv` | `(System)-[:RUNS]->(Product)` | |
-| `controls.csv` | `(:Control)`, `PROTECTS`, `GAP_ON`, `ALIGNS_WITH` | See the rules below. Cost columns are empty until Phase 4. |
+| `controls.csv` | `(:Control)`, `PROTECTS`, `GAP_ON`, `ALIGNS_WITH` | See the rules below. `scope` / `scope_rule` / `scope_added_system_ids` come from the coverage audit (Dec 2). Cost columns are empty until Phase 4. |
 
 ## Compliance layer (step 2.3)
 Run order: `extract_hhs_cpg.py` (writes the three `hhs_cpg_*.csv` and `hicp_practices.csv` from the saved HHS page and the HICP PDF), then `load_hospital.py`, then `load_requirements.py`. `report_compliance.py` prints the per-goal and NIST-breadth tables.
@@ -67,9 +67,10 @@ Every hospital-layer node and relationship has `source_type` (`real` | `assumed`
   - `partial`: at least one `PROTECTS` **and** at least one `GAP_ON`.
   - `missing`: no `PROTECTS`, at least one `GAP_ON` (the scope it would cover once funded).
 - A goal's status is derived from its controls: *met* if all are implemented, *missing* if all are missing, otherwise *partial*.
+- **Scope (coverage audit, Dec 2).** Every implemented or partial control has a `scope` (`system-specific` or `org-wide`) and a one-line `scope_rule`. `protects_system_ids` lists where a control is deployed or named (`PROTECTS {basis: 'listed'}`). For `org-wide` controls, `scope_added_system_ids` lists the further systems the scope rule reaches (`PROTECTS {basis: 'org-wide scope rule', justification: <scope_rule>}`). The loader refuses an added system that is also listed or a gap. "Signs in through AD" means the system `DEPENDS_ON` SYS-AD in `dependencies.csv`.
 
 ## Coverage definitions (used in step 2.6)
-A technique is **covered on a system** when a control that `PROTECTS` that system `ALIGNS_WITH` a mitigation that `MITIGATES` the technique.
+A technique is **covered on a system** when a control that `PROTECTS` that system (either `basis`) `ALIGNS_WITH` a mitigation that `MITIGATES` the technique.
 - **Strict:** only `implemented` controls count. A partial control counts as *not covered* anywhere.
 - **Lenient:** `implemented` and `partial` controls count, but only on the systems they `PROTECT` (never on their `GAP_ON` systems).
 
@@ -78,6 +79,7 @@ Coverage is a prioritization aid, not a guarantee of protection (same caveat as 
 ## Corrections log
 | Date | Found in | Change | Why |
 |---|---|---|---|
+| 2026-12-02 | Coverage audit before Phase 3 (per-system coverage is a headline number) | Added `scope`, `scope_rule`, `scope_added_system_ids` to `controls.csv`; 42 new `PROTECTS {basis: 'org-wide scope rule'}` links (61 → 103): C04 training +13 (every system staff use or administer, not medical devices), C06 joiner-mover-leaver +10 and C09 unique credentials +10 (every system that signs in through AD), C10 separate admin accounts +9 (systems hospital IT administers through AD, plus the firewall/VPN; not the vendor-managed pharmacy system, the clearinghouse or medical devices). C01, C02, C03, C05, C08, C17 judged system-specific; C18 perimeter IPS kept perimeter-only (flat network; crediting it everywhere would give 50.3%). Original lists unchanged in `protects_system_ids`. | These four controls act on people or accounts, so listing them on 2–4 systems understated coverage. Per-system strict coverage 14.3% → 38.5% (lenient 19.7% → 40.7%); pharmacy dispensing 0% → 28.9% (still lowest). Rankings: AD still #1 system, Pharmacy still #1 service. Worked example changed from CVE-2024-55591 (Valid Accounts on the VPN is now covered on paper) to CVE-2023-28252 → Data Encrypted for Impact → portal → AD → EHR → ED. See `notebooks/Hospital_Layer.ipynb` section 4.3. |
 | 2026-12-02 | Step 2.4 (KEV per-system report) | Added `(SYS-PORTAL)-[:RUNS]->(P-WINSRV)` and `(SYS-PHARM)-[:RUNS]->(P-WINSRV)` in `system_products.csv` | Consistency correction, not a new product choice: the portal (Epic MyChart, assumed on IIS) and the dispensing-cabinet server were already modelled as Windows-based (their product `platforms` include Windows, and IIS flaws were matched to Windows Server "for the portal"), but had no RUNS link to Windows Server, so their KEV exposure showed 0. |
 
 ## Known limitations

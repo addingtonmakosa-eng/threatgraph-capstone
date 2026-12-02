@@ -109,7 +109,8 @@ def main(reset=False):
 
     controls = read("controls.csv")
     L.nodes("Control", [{**clean(r, drop=("control_id", "mitigation_ids", "mitigation_link_source_type",
-                                         "protects_system_ids", "gap_system_ids", *COST_COLUMNS)),
+                                         "protects_system_ids", "gap_system_ids", "scope_added_system_ids",
+                                         *COST_COLUMNS)),
                          "id": r["control_id"],
                          # costs stay null until Phase 4 fills them; numeric when present
                          **{k: float(r[k]) for k in COST_COLUMNS if r.get(k)}} for r in controls])
@@ -133,8 +134,19 @@ def main(reset=False):
            [{"s": r["product_id"], "e": r["vendor_id"], "p": {"source_type": "real", "source_ref": "vendor of the product"}}
             for r in products])
     cref = lambda r: {"source_type": "assumed", "source_ref": "data/hospital/controls.csv (scope per README rules)"}
+    # PROTECTS comes from two columns (coverage audit, Dec 2): systems where the control is deployed
+    # (`protects_system_ids`, basis 'listed') and, for organization-wide controls, the further systems
+    # its scope rule reaches (`scope_added_system_ids`, basis 'org-wide scope rule', with the rule as justification).
+    for r in controls:
+        overlap = set(split(r.get("scope_added_system_ids"))) & (set(split(r["protects_system_ids"])) | set(split(r["gap_system_ids"])))
+        if overlap:
+            sys.exit(f"{r['control_id']}: scope_added_system_ids overlaps the listed or gap systems: {sorted(overlap)}")
     L.rels("(Control)-[:PROTECTS]->(System)", "Control", "PROTECTS", "System",
-           [{"s": r["control_id"], "e": s, "p": cref(r)} for r in controls for s in split(r["protects_system_ids"])])
+           [{"s": r["control_id"], "e": s, "p": {**cref(r), "basis": "listed"}}
+            for r in controls for s in split(r["protects_system_ids"])]
+           + [{"s": r["control_id"], "e": s,
+               "p": {**cref(r), "basis": "org-wide scope rule", "justification": r["scope_rule"]}}
+              for r in controls for s in split(r.get("scope_added_system_ids"))])
     L.rels("(Control)-[:GAP_ON]->(System)", "Control", "GAP_ON", "System",
            [{"s": r["control_id"], "e": s, "p": cref(r)} for r in controls for s in split(r["gap_system_ids"])])
     L.rels("(Control)-[:ALIGNS_WITH]->(Mitigation)", "Control", "ALIGNS_WITH", "Mitigation",
