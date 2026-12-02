@@ -1,0 +1,330 @@
+kind,id,detail
+our_product_with_no_kev_match,P-ENTRA,Microsoft Entra ID (synced from AD)
+our_product_with_no_kev_match,P-EPIC,"Epic (EHR: inpatient, ED, orders, documentation)"
+our_product_with_no_kev_match,P-CLEAR,Third-party claims clearinghouse (SaaS)
+our_product_with_no_kev_match,P-ALARIS,BD Alaris infusion system
+our_product_with_no_kev_match,P-M365,"Microsoft 365 (Exchange Online, Teams)"
+our_product_with_no_kev_match,P-MYCHART,Epic MyChart (patient portal)
+our_product_with_no_kev_match,P-OPTIME,Epic OpTime (surgical scheduling)
+our_product_with_no_kev_match,P-PACS,Sectra PACS
+our_product_with_no_kev_match,P-PYXIS,BD Pyxis MedStation ES (automated dispensing cabinets)
+our_product_with_no_kev_match,P-BEAKER,Epic Beaker (laboratory)
+kev_product_excluded,Microsoft / Internet Explorer,36 entries; Browser / plug-in not in our product list
+kev_product_excluded,Microsoft / Office,"30 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Microsoft / Exchange Server,17 entries; On-premises Exchange; we use Exchange Online
+kev_product_excluded,Cisco / IOS and IOS XE Software,14 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / SharePoint,10 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD),6 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / IOS XR,6 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / IOS software,6 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Catalyst SD-WAN Manager,5 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / SharePoint Server,5 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Defender,5 entries; Product we do not run (not in products.csv)
+kev_product_excluded,"Cisco / Small Business RV160, RV260, RV340, and RV345 Series Routers",5 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / IOS and IOS XE,4 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Adaptive Security Appliance (ASA),4 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Word,"4 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Cisco / IOS Software,4 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Open Management Infrastructure (OMI),4 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Identity Services Engine,3 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Fortinet / FortiClient EMS,3 entries; Fortinet product we do not run
+kev_product_excluded,Fortinet / FortiWeb,3 entries; Fortinet product we do not run
+kev_product_excluded,Microsoft / .NET Framework,3 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Silverlight,3 entries; Browser / plug-in not in our product list
+kev_product_excluded,VMware / Multiple Products,3 entries; Multi-product entries do not name ESXi or vCenter
+kev_product_excluded,Microsoft / Excel,"3 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Cisco / IOS Software and Cisco IOS XE Software,3 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Secure Email Gateway,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / SQL Server,2 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Secure Firewall Management Center (FMC),2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Fortinet / FortiSandbox,2 entries; Fortinet product we do not run
+kev_product_excluded,Cisco / IOS,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / AnyConnect Secure,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / PowerPoint,"2 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Microsoft / Edge and Internet Explorer,2 entries; Browser / plug-in not in our product list
+kev_product_excluded,Microsoft / Edge,2 entries; Browser / plug-in not in our product list
+kev_product_excluded,"Cisco / IOS, XR, and XE Software",2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / IOS XE Software,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / HyperFlex HX,2 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Expressway Series,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / BroadWorks,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Secure Firewall ASA Software and Cisco Secure FTD Software,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Fortinet / FortiMail,1 entries; Fortinet product we do not run
+kev_product_excluded,Cisco / Secure Firewall Management Center (FMC) and Security Cloud Control (SCC) Firewall Management,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Secure Firewall Adaptive Security Appliance (ASA) and Secure Firewall Threat Defense (FTD),1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Active Directory Federation Services,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Microsoft,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Catalyst SD-WAN,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Catalyst SD-WAN Manger,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Visual Basic for Applications (VBA),"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Broadcom / VMware Aria Operations,1 entries; Product we do not run
+kev_product_excluded,Cisco / SD-WAN,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Catalyst SD-WAN Controller and Manager,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Configuration Manager,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Multiple Products,"1 entries; Multi-product entry for email-security appliances, not UCM"
+kev_product_excluded,Fortinet / Multiple Products,1 entries; Multi-product entry not naming FortiOS
+kev_product_excluded,Broadcom / Brocade Fabric OS,1 entries; Product we do not run
+kev_product_excluded,Cisco / Smart Licensing Utility,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Small Business RV Series Routers,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Partner Center,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Power Pages,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Office Outlook,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Fortinet / FortiManager,1 entries; Fortinet product we do not run
+kev_product_excluded,Microsoft / Publisher,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Microsoft / Project,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Cisco / NX-OS,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Cisco IOS XE Web UI,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / IOS XE Web UI,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Skype for Business,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Cisco / Adaptive Security Appliance and Firepower Threat Defense,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / .NET Core and Visual Studio,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / Outlook,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,VMware / Aria Operations for Networks,1 entries; VMware product we do not run
+kev_product_excluded,"Cisco / IOS, IOS XR, and IOS XE",1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / RV Series Routers,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Internet Explorer and Edge,1 entries; Browser / plug-in not in our product list
+kev_product_excluded,VMware / Spring Cloud Gateway,1 entries; VMware product we do not run
+kev_product_excluded,VMware / Workspace ONE Access and Identity Manager,1 entries; VMware product we do not run
+kev_product_excluded,VMware / Spring Framework,1 entries; VMware product we do not run
+kev_product_excluded,Microsoft / Internet Explorer Scripting Engine,1 entries; Browser / plug-in not in our product list
+kev_product_excluded,VMware / SD-WAN Edge,1 entries; VMware product we do not run
+kev_product_excluded,Cisco / Secure Access Control System (ACS),1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / VPN Routers,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Prime Data Center Network Manager (DCNM),1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Small Business RV320 and RV325 Dual Gigabit WAN VPN Routers,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Cisco / Catalyst 4500 Series Switches and Cisco Catalyst 4500-X Series Switches,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Malware Protection Engine,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Cisco / Catalyst 6800 Series Switches,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Forefront Threat Management Gateway (TMG),1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,VMware / vRealize Operations Manager API,1 entries; VMware product we do not run
+kev_product_excluded,Microsoft / Exchange,1 entries; On-premises Exchange; we use Exchange Online
+kev_product_excluded,Cisco / Cisco IP Phones,"1 entries; IP phones are related hardware, not the CUCM product; reported, not counted"
+kev_product_excluded,Cisco / Small Business RV320 and RV325 Routers,1 entries; Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+kev_product_excluded,Microsoft / Hyper-V RemoteFX,1 entries; Product we do not run (not in products.csv)
+kev_product_excluded,Microsoft / MSCOMCTL.OCX,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,Microsoft / Office and WordPad,"1 entries; Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+kev_product_excluded,"Microsoft / .NET Framework, SharePoint, Visual Studio",1 entries; Product we do not run (not in products.csv)
+matched_kev_without_ctid_mapping,CVE-2002-0367,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2004-0210,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2008-0015,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2008-4250,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2009-1123,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2009-1537,Microsoft / DirectX
+matched_kev_without_ctid_mapping,CVE-2010-0232,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2010-2568,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2010-4398,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2011-2005,Microsoft / Ancillary Function Driver (afd.sys)
+matched_kev_without_ctid_mapping,CVE-2011-3402,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2012-0151,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2012-1889,Microsoft / XML Core Services
+matched_kev_without_ctid_mapping,CVE-2013-3660,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2013-3900,Microsoft / WinVerifyTrust function
+matched_kev_without_ctid_mapping,CVE-2013-3906,Microsoft / Graphics Component
+matched_kev_without_ctid_mapping,CVE-2013-3918,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2013-5065,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2014-1812,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2014-4077,Microsoft / Input Method Editor (IME) Japanese
+matched_kev_without_ctid_mapping,CVE-2014-4113,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2014-4114,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2014-4148,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2014-6324,Microsoft / Kerberos Key Distribution Center (KDC)
+matched_kev_without_ctid_mapping,CVE-2014-6332,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2014-6352,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2015-0016,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2015-1635,Microsoft / HTTP.sys
+matched_kev_without_ctid_mapping,CVE-2015-1671,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2015-1701,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2015-1769,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2015-2360,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2015-2387,Microsoft / ATM Font Driver
+matched_kev_without_ctid_mapping,CVE-2015-2426,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2015-2546,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2015-6175,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-0040,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-0099,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-0151,Microsoft / Client-Server Run-time Subsystem (CSRSS)
+matched_kev_without_ctid_mapping,CVE-2016-0165,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2016-0167,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2016-0185,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-3309,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-3393,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2016-7255,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2016-7256,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0001,Microsoft / Graphics Device Interface (GDI)
+matched_kev_without_ctid_mapping,CVE-2017-0005,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0022,Microsoft / XML Core Services
+matched_kev_without_ctid_mapping,CVE-2017-0101,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0143,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0144,Microsoft / SMBv1
+matched_kev_without_ctid_mapping,CVE-2017-0145,Microsoft / SMBv1
+matched_kev_without_ctid_mapping,CVE-2017-0146,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0147,Microsoft / SMBv1 server
+matched_kev_without_ctid_mapping,CVE-2017-0148,Microsoft / SMBv1 server
+matched_kev_without_ctid_mapping,CVE-2017-0213,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-0263,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2017-7269,Microsoft / Internet Information Services (IIS)
+matched_kev_without_ctid_mapping,CVE-2017-8464,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2017-8543,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-0824,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-13374,Fortinet / FortiOS and FortiADC
+matched_kev_without_ctid_mapping,CVE-2018-13382,Fortinet / FortiOS and FortiProxy
+matched_kev_without_ctid_mapping,CVE-2018-13383,Fortinet / FortiOS and FortiProxy
+matched_kev_without_ctid_mapping,CVE-2018-8120,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2018-8174,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-8405,Microsoft / DirectX Graphics Kernel (DXGKRNL)
+matched_kev_without_ctid_mapping,CVE-2018-8406,Microsoft / DirectX Graphics Kernel (DXGKRNL)
+matched_kev_without_ctid_mapping,CVE-2018-8414,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-8440,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-8453,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2018-8589,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2018-8611,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2018-8639,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0541,Microsoft / MSHTML
+matched_kev_without_ctid_mapping,CVE-2019-0543,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0703,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0797,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-0803,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-0808,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-0841,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0859,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-0863,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0880,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-0903,Microsoft / Graphics Device Interface (GDI)
+matched_kev_without_ctid_mapping,CVE-2019-1064,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1069,Microsoft / Task Scheduler
+matched_kev_without_ctid_mapping,CVE-2019-1129,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1130,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1132,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-1214,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1215,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1253,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1315,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1322,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1385,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1388,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1405,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2019-1458,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2019-5544,VMware / VMware ESXi and Horizon DaaS
+matched_kev_without_ctid_mapping,CVE-2019-6693,Fortinet / FortiOS
+matched_kev_without_ctid_mapping,CVE-2020-0601,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-0638,Microsoft / Update Notification Manager
+matched_kev_without_ctid_mapping,CVE-2020-0683,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-0796,Microsoft / SMBv3
+matched_kev_without_ctid_mapping,CVE-2020-0938,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-0986,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-1020,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-1027,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-1054,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2020-1350,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-1464,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-17087,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2020-3952,VMware / vCenter Server
+matched_kev_without_ctid_mapping,CVE-2020-3992,VMware / ESXi
+matched_kev_without_ctid_mapping,CVE-2021-1675,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-1732,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2021-21985,VMware / vCenter Server
+matched_kev_without_ctid_mapping,CVE-2021-28310,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2021-31199,Microsoft / Enhanced Cryptographic Provider
+matched_kev_without_ctid_mapping,CVE-2021-31201,Microsoft / Enhanced Cryptographic Provider
+matched_kev_without_ctid_mapping,CVE-2021-31955,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-31956,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-31979,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-33742,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-33771,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-34448,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-34484,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-34486,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-34527,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-36942,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-36948,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-36955,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-40444,Microsoft / MSHTML
+matched_kev_without_ctid_mapping,CVE-2021-40450,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2021-41357,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2021-42278,Microsoft / Active Directory
+matched_kev_without_ctid_mapping,CVE-2021-42287,Microsoft / Active Directory
+matched_kev_without_ctid_mapping,CVE-2021-43226,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2021-43890,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2022-21882,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2022-26923,Microsoft / Active Directory
+matched_kev_without_ctid_mapping,CVE-2022-26925,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2022-38028,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2022-41049,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2022-41091,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-21823,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-23376,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-24880,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-29336,Microsoft / Win32k
+matched_kev_without_ctid_mapping,CVE-2023-29360,Microsoft / Streaming Service
+matched_kev_without_ctid_mapping,CVE-2023-32046,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-32049,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36025,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36033,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36036,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36424,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36563,Microsoft / WordPad
+matched_kev_without_ctid_mapping,CVE-2023-36584,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2023-36802,Microsoft / Streaming Service Proxy
+matched_kev_without_ctid_mapping,CVE-2023-36874,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-21338,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-21351,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-21412,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-23113,Fortinet / Multiple Products
+matched_kev_without_ctid_mapping,CVE-2024-29988,Microsoft / SmartScreen Prompt
+matched_kev_without_ctid_mapping,CVE-2024-30040,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-30088,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-35250,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-37079,Broadcom / VMware vCenter Server
+matched_kev_without_ctid_mapping,CVE-2024-38014,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38106,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38107,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38178,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38193,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38213,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38217,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-38812,VMware / vCenter Server
+matched_kev_without_ctid_mapping,CVE-2024-38813,VMware / vCenter Server
+matched_kev_without_ctid_mapping,CVE-2024-40711,Veeam / Backup & Replication
+matched_kev_without_ctid_mapping,CVE-2024-43451,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-43461,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-43572,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-43573,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-49039,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2024-49138,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-24472,Fortinet / FortiOS and FortiProxy
+matched_kev_without_ctid_mapping,CVE-2025-24983,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-24984,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-24990,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-25249,Fortinet / Multiple Products
+matched_kev_without_ctid_mapping,CVE-2025-26633,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-29824,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-33073,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-41244,Broadcom / VMware Aria Operations and VMware Tools
+matched_kev_without_ctid_mapping,CVE-2025-59230,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-59287,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-59718,Fortinet / Multiple Products
+matched_kev_without_ctid_mapping,CVE-2025-60710,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-61624,Fortinet / Multiple Products
+matched_kev_without_ctid_mapping,CVE-2025-62215,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-62221,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2025-68686,Fortinet / FortiOS
+matched_kev_without_ctid_mapping,CVE-2026-123890,Broadcom / VMware vCenter
+matched_kev_without_ctid_mapping,CVE-2026-20045,Cisco / Unified Communications Manager
+matched_kev_without_ctid_mapping,CVE-2026-20230,Cisco / Unified Communications Manager
+matched_kev_without_ctid_mapping,CVE-2026-20805,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-21510,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-21513,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-21519,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-21525,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-21533,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-24858,Fortinet / Multiple Products
+matched_kev_without_ctid_mapping,CVE-2026-32202,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-33824,Microsoft / Internet Key Exchange (IKE) Service Extensions
+matched_kev_without_ctid_mapping,CVE-2026-41709,Broadcom / VMware ESX
+matched_kev_without_ctid_mapping,CVE-2026-59310,Broadcom / VMware vCenter
+matched_kev_without_ctid_mapping,CVE-2026-68820,Microsoft / Windows Ancillary Function Driver for WinSock
+matched_kev_without_ctid_mapping,CVE-2026-81963,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-85880,Microsoft / Windows
+matched_kev_without_ctid_mapping,CVE-2026-96951,Microsoft / Windows
+ctid_technique_join,CVE-2023-36884 T1070.001,Clear Windows Event Logs: remapped via revoked-by to T1685.005

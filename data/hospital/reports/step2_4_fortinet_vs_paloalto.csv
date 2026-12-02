@@ -1,0 +1,3 @@
+firewall_vpn,kev_matched,likely_applies,ransomware_known_all,ransomware_known_likely,ctid_mapped_all,ctid_mapped_likely,distinct_techniques_enabled,newest_added
+Fortinet FortiGate (FortiOS) - loaded,21,21,13,13,10,10,20,2026-10-16
+"Palo Alto (PAN-OS) - variant, not loaded",13,13,6,6,3,3,6,2026-10-14

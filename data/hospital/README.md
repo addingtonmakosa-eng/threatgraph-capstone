@@ -26,13 +26,25 @@ Run order: `extract_hhs_cpg.py` (writes the three `hhs_cpg_*.csv` and `hicp_prac
 | File | Becomes | Source |
 |---|---|---|
 | `hhs_cpg_goals.csv` | `(:Requirement {kind:'HHS_CPG'})`, 20 goals `ESS-01..10`, `ENH-01..10` (IDs are ours; HHS gives names only) | HHS CPG page, saved copy `data/external/hhs_cpg/` |
-| `hicp_practices.csv` | `(:Requirement {kind:'HICP'})`, 10 practices | HICP Technical Volume 2, **2022 Edition** (bookmarks), `data/external/hicp/` |
+| `hicp_practices.csv` | `(:Requirement {kind:'HICP'})`, 10 practices | HICP Technical Volume 2, **2022 Edition** (bookmarks), `data/external/hicp/`. This is the volume the HHS CPG page links to for every sub-practice. HIPAA standards are not loaded (skipped for now). |
 | `hhs_cpg_hicp.csv` | `(HHS_CPG)-[:SUPPORTED_BY]->(HICP)`, sub-practice IDs on the link | HHS CPG page; page spellings normalised to the official practice names |
 | `hhs_cpg_nist.csv` | `(:Requirement {kind:'NIST'})` (121), `(HHS_CPG)-[:MAPS_TO]->(NIST)` | HHS CPG page; duplicates removed, a missing comma ("SR-6 AC-1") split |
 | (raw JSON) | `(NIST)-[:PROTECTS_AGAINST]->(Technique)` | CTID NIST 800-53 rev5 → ATT&CK 16.1, `data/external/ctid/` (commit pinned in `SOURCE.txt`) |
 | `controls.csv` | `(Control)-[:IMPLEMENTS]->(HHS_CPG)` (`assumed`) | our assignment |
 
 Join rules: NIST IDs normalised (CTID `AC-02` = HHS `AC-2`); ATT&CK 16.1 technique IDs missing from v20.1 are remapped only through MITRE's `revoked-by` links (`src/hospital/attack_remap.py`), keeping the original ID on the link (`ctid_technique_ids`, `join`). Everything unmatched is listed in `reports/step2_3_join_report.csv`.
+
+## KEV and platform links (step 2.4)
+Run `src/hospital/load_kev.py` after the loaders above. It rebuilds its own data each run.
+
+| Source | Becomes |
+|---|---|
+| CISA KEV catalog (`data/external/kev/`, catalog version and download time recorded) | `(:Vulnerability)` for KEV entries matching our products |
+| `kev_product_matching.csv` (explicit rules: one row per KEV vendor/product name, `match` or `exclude` with a reason; `scenario` = `base` or `palo_alto_variant`) | `(Vulnerability)-[:AFFECTS]->(Product)`, label `exposure = "potential exposure if unpatched"` (KEV has no versions; patching control C01 is partial). Windows CVEs from before 2021 are kept with `likely_applies = false`. |
+| CTID KEV → ATT&CK 16.1 (`data/external/ctid/`, pinned commit) | `(Vulnerability)-[:ENABLES {mapping_type}]->(Technique)` (exploitation_technique, primary_impact, secondary_impact); revoked IDs remapped via revoked-by |
+| ATT&CK technique `platforms` × product `platforms` | `(Technique)-[:APPLIES_TO]->(System)`, **healthcare-profile techniques only** (`assumed`) |
+
+Every KEV entry from one of our vendors must be covered by a rule; entries without a rule are reported as unreviewed and make the loader fail. Reports: `reports/step2_4_*.csv`.
 
 ## Provenance
 Every hospital-layer node and relationship has `source_type` (`real` | `assumed` | `simulated`) and `source_ref`. Control → Mitigation links (`ALIGNS_WITH`) are always `assumed`: they are our judgment of which ATT&CK mitigation a control represents.

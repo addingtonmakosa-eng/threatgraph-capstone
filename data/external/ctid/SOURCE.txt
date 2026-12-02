@@ -2,3 +2,4 @@ repo: center-for-threat-informed-defense/mappings-explorer
 commit: 69c2e8e00661c965a757d59428b7cf2de5a74523 2026-11-18T19:50:30Z
 file: mappings/nist_800_53/attack-16.1/nist_800_53-rev5/enterprise/nist_800_53-rev5_attack-16.1-enterprise.json
 downloaded: 2026-12-02T05:16Z
+file: mappings/kev/attack-16.1/kev-07.28.2025/enterprise/kev-07.28.2025_attack-16.1-enterprise.json (same commit, downloaded 2026-12-02T05:28Z)

@@ -1,0 +1,18 @@
+product_id,product,kev_matched,likely_applies,ransomware_known_all,ransomware_known_likely,ctid_mapped_all,ctid_mapped_likely,distinct_techniques_enabled,newest_added
+P-WINSRV,Microsoft Windows Server 2022,237,127,73,30,44,42,44,2026-10-13
+P-WIN11,Microsoft Windows 11 Enterprise,236,127,73,30,44,42,44,2026-10-13
+P-ESXI,"VMware vSphere (ESXi hosts, vCenter)",22,22,8,8,11,11,14,2026-11-20
+P-FGT,"Fortinet FortiGate (FortiOS: firewall, SSL-VPN, IPS)",21,21,13,13,10,10,20,2026-10-16
+P-ADDS,Microsoft Active Directory Domain Services,5,5,3,3,1,1,6,2022-08-18
+P-VEEAM,Veeam Backup & Replication,4,4,4,4,3,3,11,2024-10-17
+P-CUCM,Cisco Unified Communications Manager (VoIP and paging),2,2,0,0,0,0,0,2026-06-25
+P-ENTRA,Microsoft Entra ID (synced from AD),0,0,0,0,0,0,0,
+P-EPIC,"Epic (EHR: inpatient, ED, orders, documentation)",0,0,0,0,0,0,0,
+P-CLEAR,Third-party claims clearinghouse (SaaS),0,0,0,0,0,0,0,
+P-ALARIS,BD Alaris infusion system,0,0,0,0,0,0,0,
+P-M365,"Microsoft 365 (Exchange Online, Teams)",0,0,0,0,0,0,0,
+P-MYCHART,Epic MyChart (patient portal),0,0,0,0,0,0,0,
+P-OPTIME,Epic OpTime (surgical scheduling),0,0,0,0,0,0,0,
+P-PACS,Sectra PACS,0,0,0,0,0,0,0,
+P-PYXIS,BD Pyxis MedStation ES (automated dispensing cabinets),0,0,0,0,0,0,0,
+P-BEAKER,Epic Beaker (laboratory),0,0,0,0,0,0,0,

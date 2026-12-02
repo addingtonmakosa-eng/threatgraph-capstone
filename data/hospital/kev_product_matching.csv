@@ -1,0 +1,183 @@
+scenario,product_id,kev_vendorProject,kev_product,cve_filter,decision,reason
+base,P-WIN11,Microsoft,Windows,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Win32k,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv1 server,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv1,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv3,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DirectX Graphics Kernel (DXGKRNL),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DirectX,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Graphics Device Interface (GDI),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Graphics Component,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Enhanced Cryptographic Provider,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Internet Key Exchange (IKE) Service Extensions,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows Ancillary Function Driver for WinSock,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Ancillary Function Driver (afd.sys),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DWM Core Library,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SmartScreen Prompt,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Streaming Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Streaming Service Proxy,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows CNG Key Isolation Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows COM+ Event System Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Update Notification Manager,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,HTTP Protocol Stack,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,HTTP.sys,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Client-Server Run-time Subsystem (CSRSS),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Task Scheduler,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,ATM Font Driver,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,WinVerifyTrust function,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Remote Desktop Services,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,MSHTML,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,XML Core Services,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,WordPad,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Input Method Editor (IME) Japanese,,match,Windows operating system or a built-in Windows component
+base,P-WINSRV,Microsoft,Windows,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Win32k,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv1 server,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv1,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv3,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DirectX Graphics Kernel (DXGKRNL),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DirectX,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Graphics Device Interface (GDI),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Graphics Component,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Enhanced Cryptographic Provider,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Internet Key Exchange (IKE) Service Extensions,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows Ancillary Function Driver for WinSock,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Ancillary Function Driver (afd.sys),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DWM Core Library,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SmartScreen Prompt,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Streaming Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Streaming Service Proxy,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows CNG Key Isolation Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows COM+ Event System Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Update Notification Manager,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,HTTP Protocol Stack,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,HTTP.sys,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Client-Server Run-time Subsystem (CSRSS),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Task Scheduler,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,ATM Font Driver,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,WinVerifyTrust function,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Remote Desktop Services,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,MSHTML,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,XML Core Services,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,WordPad,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Input Method Editor (IME) Japanese,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Internet Information Services (IIS),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-ADDS,Microsoft,Active Directory,,match,"Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,P-ADDS,Microsoft,Kerberos Key Distribution Center (KDC),,match,"Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,P-ADDS,Microsoft,Netlogon,,match,"Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,,Microsoft,Office,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Word,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Excel,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,PowerPoint,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Outlook,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Office Outlook,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Publisher,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Project,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Visual Basic for Applications (VBA),,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Office and WordPad,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,MSCOMCTL.OCX,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Skype for Business,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Exchange Server,,exclude,On-premises Exchange; we use Exchange Online
+base,,Microsoft,Exchange,,exclude,On-premises Exchange; we use Exchange Online
+base,,Microsoft,Internet Explorer,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Internet Explorer Scripting Engine,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Edge and Internet Explorer,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Internet Explorer and Edge,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Edge,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Silverlight,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,SharePoint,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,SharePoint Server,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,".NET Framework, SharePoint, Visual Studio",,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,SQL Server,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,.NET Framework,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,.NET Core and Visual Studio,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Defender,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Malware Protection Engine,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Configuration Manager,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Open Management Infrastructure (OMI),,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Active Directory Federation Services,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Forefront Threat Management Gateway (TMG),,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Hyper-V RemoteFX,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Partner Center,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Power Pages,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Microsoft,,exclude,Product we do not run (not in products.csv)
+base,P-FGT,Fortinet,FortiOS,,match,FortiGate runs FortiOS
+base,P-FGT,Fortinet,FortiOS and FortiProxy,,match,FortiGate runs FortiOS
+base,P-FGT,Fortinet,FortiOS and FortiProxy SSL-VPN,,match,FortiGate runs FortiOS
+base,P-FGT,Fortinet,FortiOS and FortiADC,,match,FortiGate runs FortiOS
+base,P-FGT,Fortinet,Multiple Products,CVE-2025-61624;CVE-2025-25249;CVE-2026-24858;CVE-2025-59718;CVE-2024-23113;CVE-2022-40684,match,Multi-product entry whose description names FortiOS
+base,,Fortinet,Multiple Products,CVE-2025-32756,exclude,Multi-product entry not naming FortiOS
+base,,Fortinet,FortiClient EMS,,exclude,Fortinet product we do not run
+base,,Fortinet,FortiWeb,,exclude,Fortinet product we do not run
+base,,Fortinet,FortiSandbox,,exclude,Fortinet product we do not run
+base,,Fortinet,FortiMail,,exclude,Fortinet product we do not run
+base,,Fortinet,FortiManager,,exclude,Fortinet product we do not run
+base,P-ESXI,VMware,ESXi,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,"ESXi, Workstation, and Fusion",,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,ESXi and Workstation,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,VMware ESXi and Horizon DaaS,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,vCenter Server,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,vCenter Server and Cloud Foundation,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,VMware,Tools,,match,"vSphere: ESXi, vCenter or VMware Tools"
+base,P-ESXI,Broadcom,VMware ESX,,match,vSphere listed under Broadcom (VMware Tools part of the last entry)
+base,P-ESXI,Broadcom,VMware vCenter,,match,vSphere listed under Broadcom (VMware Tools part of the last entry)
+base,P-ESXI,Broadcom,VMware vCenter Server,,match,vSphere listed under Broadcom (VMware Tools part of the last entry)
+base,P-ESXI,Broadcom,VMware Aria Operations and VMware Tools,,match,vSphere listed under Broadcom (VMware Tools part of the last entry)
+base,,VMware,Multiple Products,CVE-2022-22960;CVE-2020-3950;CVE-2020-4006,exclude,Multi-product entries do not name ESXi or vCenter
+base,,VMware,Aria Operations for Networks,,exclude,VMware product we do not run
+base,,VMware,Spring Cloud Gateway,,exclude,VMware product we do not run
+base,,VMware,Workspace ONE Access and Identity Manager,,exclude,VMware product we do not run
+base,,VMware,Spring Framework,,exclude,VMware product we do not run
+base,,VMware,SD-WAN Edge,,exclude,VMware product we do not run
+base,,VMware,vRealize Operations Manager API,,exclude,VMware product we do not run
+base,,Broadcom,VMware Aria Operations,,exclude,Product we do not run
+base,,Broadcom,Brocade Fabric OS,,exclude,Product we do not run
+base,P-VEEAM,Veeam,Backup & Replication,,match,Veeam Backup & Replication
+base,P-CUCM,Cisco,Unified Communications Manager,,match,Cisco Unified Communications Manager
+base,,Cisco,Cisco IP Phones,,exclude,"IP phones are related hardware, not the CUCM product; reported, not counted"
+palo_alto_variant,P-PANOS(variant),Palo Alto Networks,PAN-OS,,match,Palo Alto firewall/VPN runs PAN-OS
+palo_alto_variant,,Palo Alto Networks,Expedition,,exclude,"Migration tool, not the firewall OS"
+base,,Cisco,IOS and IOS XE Software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS XR,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst SD-WAN Manager,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,"Small Business RV160, RV260, RV340, and RV345 Series Routers",,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS and IOS XE,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Adaptive Security Appliance (ASA),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS Software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Identity Services Engine,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS Software and Cisco IOS XE Software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Email Gateway,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Firewall Management Center (FMC),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,AnyConnect Secure,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,"IOS, XR, and XE Software",,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS XE Software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,HyperFlex HX,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Expressway Series,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,BroadWorks,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Firewall ASA Software and Cisco Secure FTD Software,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Firewall Management Center (FMC) and Security Cloud Control (SCC) Firewall Management,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Firewall Adaptive Security Appliance (ASA) and Secure Firewall Threat Defense (FTD),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst SD-WAN,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst SD-WAN Manger,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,SD-WAN,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst SD-WAN Controller and Manager,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Smart Licensing Utility,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Small Business RV Series Routers,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,NX-OS,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Cisco IOS XE Web UI,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,IOS XE Web UI,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Adaptive Security Appliance and Firepower Threat Defense,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,"IOS, IOS XR, and IOS XE",,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,RV Series Routers,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Secure Access Control System (ACS),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,VPN Routers,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Prime Data Center Network Manager (DCNM),,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Small Business RV320 and RV325 Dual Gigabit WAN VPN Routers,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst 4500 Series Switches and Cisco Catalyst 4500-X Series Switches,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Catalyst 6800 Series Switches,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Small Business RV320 and RV325 Routers,,exclude,Cisco networking/security product we do not run (our network is modelled as FortiGate; the only Cisco product is UCM)
+base,,Cisco,Multiple Products,CVE-2025-20393,exclude,"Multi-product entry for email-security appliances, not UCM"
