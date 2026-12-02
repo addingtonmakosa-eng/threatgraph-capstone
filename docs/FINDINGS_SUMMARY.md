@@ -113,12 +113,22 @@ The same ransomware arrives through different playbooks, so the hospital should 
 **91 of the 111 techniques (82%)** that CISA reported in its #StopRansomware advisories for our strains were already in the Phase 1 profile. CISA built those lists from incident response, not from ATT&CK, so this is independent validation. 16 of the other 20 are close relatives of profile techniques. The profile stays at 292; "profile + advisories" (312) is a variant. Four advisory techniques to name: **ESXi Administration Command** (encrypting VMs from the hypervisor) and **Data Destruction** (both truly new), **Password Spraying** and **Adversary-in-the-Middle**.
 - **Section:** 2, 8
 
-## 12. One known flaw to the Emergency Department
-**CVE-2023-28252** (Windows CLFS driver flaw, on CISA's KEV list, used in ransomware) → **Data Encrypted for Impact** (used directly by 18 of the 19 profile strains and groups) → **patient portal** (internet-facing) → **Active Directory** → **EHR** → **Emergency Department**. No implemented control covers encryption on any of those systems; the only mapped control, backups, is partial and helps recovery rather than prevention. The graph finds **82** paths of this shape to a criticality-5 service. Caveat: the portal is patched monthly, so this path matters when patching lags.
+## 12. Covered on paper, not in reality: one known flaw to the Emergency Department
+**Primary example.** **CVE-2024-55591** (Fortinet FortiOS authentication bypass, on CISA's KEV list, used in ransomware) lets an unauthenticated attacker become super-admin on our firewall/VPN appliance → **Valid Accounts** (CTID primary impact; used by 5 profile groups) → **VPN** → **Active Directory** → **EHR** → **Emergency Department**.
+- **On paper, the VPN step is covered.** Four implemented account controls count against Valid Accounts there: training, joiner-mover-leaver, unique credentials and separate admin accounts (plus partial MFA).
+- **In reality, none of them stops this flaw.** It skips login entirely, and a super-admin can create accounts of their own. Only patching the appliance would close it, and patching is not in place on the firewall/VPN.
+- **Lesson:** coverage counts whether a mapped defense exists, not whether it works against a specific flaw. Read the 38.5% headline with this in mind.
 
-**Counterexample, covered on paper:** CVE-2024-55591 (FortiOS authentication bypass) → **Valid Accounts** on the VPN now counts as covered by four account controls (training, joiner-mover-leaver, unique credentials, separate admin accounts). An unauthenticated bypass skips all of them.
+**Second example: what follows a foothold.** **CVE-2023-28252** is a Windows CLFS driver **privilege escalation**, not an entry point: CTID notes it is exploited by "an adversary that has gained local access". CTID maps it in three tiers:
+- **exploitation technique:** Valid Accounts (the attacker needs a login first)
+- **primary impact:** Exploitation for Privilege Escalation (SYSTEM rights)
+- **secondary impacts** (what attackers did next in a reported **Black Basta** intrusion, the ransomware used at Ascension): Data Encrypted for Impact, credential dumping, lateral movement
+
+The path reads: *after an attacker is already on the patient portal server*, the flaw gives SYSTEM rights → the server's AD trust → EHR → **Data Encrypted for Impact** (used by 18 of 19 profile actors; uncovered on every hop, since backups are only partial) → Emergency Department. The link to encryption is a reported follow-on step, not something the flaw does.
+
+- **About the path count:** 82 KEV paths like this one are left uncovered by the strict rule. 38 rest on secondary-impact mappings, 36 on primary impacts and only 8 on how a flaw is exploited. 80 start at the patient portal. Most of them describe what can follow a foothold, not a door from the internet.
 - **Section:** 3.1
-- **Chart:** `hl1_worked_path.png`
+- **Charts:** `hl1_worked_path.png` (Example 1), `hl1b_worked_path_second_stage.png` (Example 2)
 
 ## 13. Compliance is not coverage
 - Compliance view (HHS goals met → NIST → ATT&CK): **69.5%** of the profile.
@@ -150,12 +160,12 @@ The coverage audit, Palo Alto instead of Fortinet and profile + advisories leave
 ## Phase 2 "so what"
 1. **Fix Active Directory first.** Add MFA on admin accounts (today MFA covers email, VPN and the portal, but not AD), tiered admin and central logging. One investment protects all 10 services.
 2. **Extend the system-specific controls to the clinical systems**, starting with pharmacy dispensing (lowest coverage at 28.9%; only the organization-wide account controls reach it; patching, backups and EDR don't).
-3. **Patch the internet-facing edge.** The patient portal and FortiOS are where the KEV paths start.
+3. **Patch the internet-facing edge, starting with the firewall/VPN.** It is the realistic way in (Example 1), and patching is not in place there today. Keep the portal's monthly patching on time, because the uncovered KEV paths start there.
 4. **Break the AD ↔ virtualization loop for recovery:** a break-glass vCenter account, and a domain controller off the shared cluster.
 5. **Measure coverage where it counts:** report per-system coverage (38.5%), not the compliance view (69.5%), and remember the account controls behind most of it are coverage on paper.
 
 ## Phase 2 caveats to say out loud
 - The hospital's systems, controls, dependencies and criticality are assumed. Service ranks below Pharmacy depend on the assumed criticality.
-- Coverage is not protection: account controls count against Valid Accounts on the VPN, yet an authentication bypass skips them. KEV matches mean "potential exposure if unpatched".
+- Coverage is not protection: account controls count against Valid Accounts on the VPN, yet the Fortinet authentication bypass (Example 1) skips them. KEV matches mean "potential exposure if unpatched".
 - Medical devices are invisible to ATT&CK Enterprise.
 - The score rates systems one at a time. Entry points like the VPN (ranked 15th) need the path view.
