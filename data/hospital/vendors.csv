@@ -1,0 +1,10 @@
+vendor_id,name,source_type,source_ref
+V-EPIC,Epic Systems Corporation,real,vendor name
+V-SECTRA,Sectra,real,vendor name
+V-BD,"BD (Becton, Dickinson and Company)",real,vendor name
+V-CISCO,Cisco,real,vendor name
+V-MSFT,Microsoft,real,vendor name
+V-FTNT,Fortinet,real,vendor name
+V-VEEAM,Veeam Software,real,vendor name
+V-BRCM,Broadcom (VMware),real,vendor name
+V-GENERIC,Generic (assumed),assumed,placeholder vendor for a generic third-party service

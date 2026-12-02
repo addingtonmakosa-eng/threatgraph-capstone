@@ -1,0 +1,25 @@
+system_id,service_id,evidence,evidence_type,source_type,source_ref
+SYS-EHR,SVC-ED,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-INPT,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-SURG,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-PHARM,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-LAB,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-RAD,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-REG,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-EHR,SVC-BILL,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-LIS,SVC-LAB,Ascension: some lab systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-SURG,SVC-SURG,Ascension: surgical systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-PHARM,SVC-PHARM,Ascension: medication systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SYS-CLEARING,SVC-BILL,Change Healthcare: claims and payments disrupted,case-study report,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+SYS-CLEARING,SVC-PHARM,Change Healthcare: prescriptions disrupted,case-study report,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+SYS-PACS,SVC-RAD,Assumed: images are stored and read in PACS,assumption,assumed,assumed
+SYS-COMMS,SVC-COMMS,Assumed: paging and phones run on the VoIP system,assumption,assumed,assumed
+SYS-COMMS,SVC-ED,Assumed: the ED relies on phones and paging to coordinate arrivals,assumption,assumed,assumed
+SYS-EMAIL,SVC-COMMS,Assumed: Teams chat and email used for non-urgent care-team messages,assumption,assumed,assumed
+SYS-PORTAL,SVC-PORTAL,Assumed: the portal is the patient-facing service,assumption,assumed,assumed
+SYS-MEDDEV,SVC-INPT,Assumed: infusion pumps on inpatient units,assumption,assumed,assumed
+SYS-MEDDEV,SVC-SURG,Assumed: infusion pumps in the operating rooms,assumption,assumed,assumed
+SYS-WKS,SVC-ED,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+SYS-WKS,SVC-INPT,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+SYS-WKS,SVC-REG,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+SYS-WKS,SVC-BILL,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed

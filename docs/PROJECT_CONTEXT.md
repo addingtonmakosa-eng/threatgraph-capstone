@@ -31,6 +31,8 @@ Feedback on an early presentation: to be meaningful, the work must **answer a sp
 | Healthcare threat profile (Dec 1) | 11 ransomware strains (BlackCat, Black Basta and the FBI IC3 top list) plus the 8 groups ATT&CK links to them; IDs in `src/queries/profile.py`. Notes: thin data for Water Galura and Playcrypt; Moonstone Sleet is state-backed; RansomHub and LockBit have no linked group. |
 | Attribution wording (Dec 1) | Always "groups known to deploy the ransomware used at Change Healthcare / Ascension", never "the attackers". |
 | Where Cypher lives in Phase 1 (Dec 1) | Written directly in notebook cells (the rubric wants each query visible). `src/queries/` holds only shared helpers (db, profile IDs, greedy coverage, GDS cleanup). Queries move into `src/queries/` for the app in Phase 3. |
+| Phase 2 product choices (Dec 2) | EHR Epic; firewall/VPN Fortinet (2.4 also reports a Palo Alto variant); clearinghouse generic; ESS-09 met, ESS-07 partial. |
+| Partial controls and coverage (Dec 2) | Partial controls are modelled by scope: `PROTECTS` where in place, `GAP_ON` where not. Coverage is reported strict (implemented only) and lenient (implemented + partial, on protected systems only). See `data/hospital/README.md`. |
 
 ## Current graph: MITRE ATT&CK Enterprise v20.1 (downloaded Nov 30, 2026)
 Revoked and deprecated objects are filtered out. 706 `detects` relationships were skipped by the ETL; they're planned to be loaded later.
@@ -85,6 +87,7 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
   - [x] Step 10: section 6 conclusions (defense-priority table built from notebook results, limitations, next steps); capability caveats added to sections 3, 4.1, 4.2, 4.4
 - [ ] Phase 2: hospital layer and core exposure query (plan: `docs/PHASE2_PLAN.md`)
   - [x] Step 2.1 (Dec 1): `hospital` database created in the `threatgraph` instance; ATT&CK loaded into it with `NEO4J_DATABASE=hospital` (1,842 / 21,838, all counts OK). Default `neo4j` database and graded notebook untouched; `src/hospital/check_isolation.py` verifies this after every step. Technique `platforms` are present for all 706 techniques (needed for `APPLIES_TO` in 2.4).
+  - [x] Step 2.2 (Dec 2): hospital model NJ-CH-250 in `data/hospital/` (rules in its README) loaded by `src/hospital/load_hospital.py`: 1 hospital, 10 clinical services, 16 systems (5 internet-facing), 17 products, 9 vendors, 22 controls; 313 relationships; no failed joins; idempotent. Products chosen before KEV: Epic, Fortinet FortiGate, Veeam, VMware, Microsoft 365/AD, generic clearinghouse (rationales and sources in `products.csv`). Maturity: essential 7 met / 3 partial; enhanced 8 missing / 2 partial. HHS goal titles taken from the saved HHS page (`data/external/hhs_cpg/`, downloaded 2026-12-02). CMS Hospital General Information blocked automated download (HTTP 403): hospital traits stay `assumed` with `cms_check: pending`.
 - [ ] Phase 3: security workspace (weekly watch, triage)
 - [ ] Phase 4: executive dashboard
 - [ ] Phase 5: alert pipeline

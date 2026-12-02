@@ -1,0 +1,42 @@
+system_id,depends_on_system_id,justification,source_type,source_ref
+SYS-EHR,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-LIS,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-SURG,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-PACS,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-PHARM,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-COMMS,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-WKS,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-VPN,SYS-AD,Staff and service accounts sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-EMAIL,SYS-AD,Microsoft 365 accounts are synchronized from Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,SYS-AD,Portal servers and their admins sign in through Active Directory,assumed,docs/PHASE2_PLAN.md
+SYS-BACKUP,SYS-AD,The backup server is domain-joined (the C08 gap),assumed,docs/PHASE2_PLAN.md
+SYS-VIRT,SYS-AD,vCenter administrators sign in with Active Directory accounts,assumed,docs/PHASE2_PLAN.md
+SYS-EHR,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-LIS,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-SURG,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-PACS,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-PHARM,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-COMMS,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,SYS-VIRT,Runs as virtual machines on the hypervisor hosts,assumed,docs/PHASE2_PLAN.md
+SYS-AD,SYS-VIRT,Domain controllers run as virtual machines (creates an AD <-> virtualization cycle),assumed,docs/PHASE2_PLAN.md
+SYS-EHR,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-LIS,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-SURG,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-PACS,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-PHARM,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-COMMS,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-AD,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-VIRT,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-BACKUP,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-WKS,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-MEDDEV,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-EMAIL,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-CLEARING,SYS-FW,Needs the hospital network and firewalls to reach users and other systems,assumed,docs/PHASE2_PLAN.md
+SYS-VPN,SYS-FW,The VPN runs on the same firewall appliance,assumed,docs/PHASE2_PLAN.md
+SYS-LIS,SYS-EHR,Lab module shares the EHR database and receives orders from it,assumed,docs/PHASE2_PLAN.md
+SYS-SURG,SYS-EHR,Surgical module shares the EHR database,assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,SYS-EHR,Portal shows data from the EHR,assumed,docs/PHASE2_PLAN.md
+SYS-PHARM,SYS-EHR,Dispensing cabinets receive medication orders from the EHR,assumed,docs/PHASE2_PLAN.md
+SYS-PACS,SYS-EHR,Imaging orders come from the EHR,assumed,docs/PHASE2_PLAN.md
+SYS-CLEARING,SYS-EHR,Claims are generated in the EHR and sent to the clearinghouse,assumed,docs/PHASE2_PLAN.md

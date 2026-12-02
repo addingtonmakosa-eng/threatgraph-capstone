@@ -1,0 +1,17 @@
+system_id,name,hosting,internet_facing,description,source_type,source_ref
+SYS-EHR,Electronic health record (EHR),on-premises,false,"Clinical documentation, orders, results, registration, charge capture",assumed,docs/PHASE2_PLAN.md
+SYS-LIS,Laboratory information system,on-premises,false,Lab orders and results (EHR module),assumed,docs/PHASE2_PLAN.md
+SYS-SURG,Surgical scheduling,on-premises,false,Operating-room scheduling (EHR module),assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,Patient portal,on-premises,true,Patient-facing web and app access to records and scheduling,assumed,docs/PHASE2_PLAN.md
+SYS-PACS,Picture archiving and communication system (PACS),on-premises,false,Medical image storage and viewing,assumed,docs/PHASE2_PLAN.md
+SYS-PHARM,Pharmacy and automated dispensing,on-premises,false,Dispensing cabinets and their server,assumed,docs/PHASE2_PLAN.md
+SYS-MEDDEV,Medical-device network,on-premises,false,Networked clinical devices such as infusion pumps,assumed,docs/PHASE2_PLAN.md
+SYS-COMMS,Paging and VoIP phones,on-premises,false,Phones and paging for care teams,assumed,docs/PHASE2_PLAN.md
+SYS-EMAIL,Email and collaboration (Microsoft 365),SaaS,true,"Email, chat, file sharing",assumed,docs/PHASE2_PLAN.md
+SYS-AD,Active Directory / identity,on-premises + SaaS,false,"Sign-in for staff, servers and Microsoft 365",assumed,docs/PHASE2_PLAN.md
+SYS-VPN,VPN / remote access,on-premises,true,Remote access for staff and vendors,assumed,docs/PHASE2_PLAN.md
+SYS-BACKUP,Backups,on-premises,false,Backup server and backup storage,assumed,docs/PHASE2_PLAN.md
+SYS-VIRT,Virtualization hosts,on-premises,false,Hypervisor hosts that run most servers,assumed,docs/PHASE2_PLAN.md
+SYS-CLEARING,Claims clearinghouse connection (third party),third-party SaaS,true,"Claims, eligibility and e-prescribing exchange",assumed,docs/PHASE2_PLAN.md
+SYS-FW,Firewalls and core network,on-premises,true,Perimeter and internal firewalls; the hospital network,assumed,docs/PHASE2_PLAN.md
+SYS-WKS,Workstations,on-premises,false,Clinical and office PCs,assumed,docs/PHASE2_PLAN.md

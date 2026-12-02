@@ -1,0 +1,2 @@
+hospital_id,codename,state,hospital_type,ownership,emergency_services,beds,it_staff,security_staff,real_fields,assumed_fields,cms_check,source_type,source_ref
+H-1,NJ-CH-250,NJ,Acute Care Hospitals,Voluntary non-profit,Yes,250,12,1,,state;hospital_type;ownership;emergency_services;beds;it_staff;security_staff,"pending: CMS Hospital General Information could not be downloaded automatically (HTTP 403); type, ownership and emergency services will be checked against the most common NJ acute-care profile and upgraded to real",assumed,docs/PHASE2_PLAN.md

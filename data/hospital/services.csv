@@ -1,0 +1,11 @@
+service_id,name,criticality,criticality_source_type,evidence,source_type,source_ref
+SVC-ED,Emergency Department,5,assumed,Ascension: some hospitals diverted ambulances,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SVC-INPT,Inpatient Care,5,assumed,Ascension: loss of electronic health records,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SVC-SURG,Surgery,5,assumed,Ascension: surgical systems lost,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SVC-PHARM,Pharmacy and Medication Administration,5,assumed,Ascension: medication systems lost; Change Healthcare: prescriptions disrupted,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack; https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+SVC-LAB,Laboratory,4,assumed,Ascension: some lab systems lost,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+SVC-RAD,Radiology / Imaging,4,assumed,Assumed: imaging orders and results flow through the EHR and PACS,assumed,assumed
+SVC-COMMS,Clinical Communications (paging and phones),4,assumed,Assumed: care-team paging and phones,assumed,assumed
+SVC-REG,Registration and Scheduling,3,assumed,Assumed: patient registration runs in the EHR,assumed,assumed
+SVC-BILL,Billing and Claims,2,assumed,Change Healthcare: claims and payments disrupted nationwide,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+SVC-PORTAL,Patient Portal,1,assumed,"Assumed: patient messaging, results and scheduling online",assumed,assumed
