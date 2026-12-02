@@ -81,7 +81,8 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
   - [x] Step 1: `src/queries/` helpers (`db.py`, `profile.py`); notebook setup uses them; EDA outputs unchanged
   - [x] Step 2: notebook section 3 (Change Healthcare and Ascension case studies with sources, FBI IC3 2025 context, profile queries 3A–3C, chart `hc_threat_profile.png`)
   - [x] Steps 3–6: section 4 deeper Cypher (4.1 hidden capabilities, 4.2 defense coverage with greedy top 3 via `src/queries/coverage.py`, 4.3 shared toolkits, 4.4 unmitigated chokepoints); charts `dc1_`–`dc4_*.png`
-  - [ ] Steps 7–10: GDS (Node Similarity, Louvain, PageRank + Personalized PageRank), conclusions
+  - [x] Steps 7–9: section 5 GDS (5.1 Node Similarity with degreeCutoff 10, mutate; 5.2 Louvain on undirected SIMILAR, write `louvain_community`; 5.3 PageRank + Personalized PageRank, write `pagerank` and `ppr_healthcare`); projections dropped after each section; counts stay 1,842 / 21,838; charts `gds1_`–`gds3_*.png`
+  - [ ] Step 10: conclusions and defense-priority table
 - [ ] Phase 2: hospital layer and core exposure query
 - [ ] Phase 3: security workspace (weekly watch, triage)
 - [ ] Phase 4: executive dashboard
@@ -103,9 +104,9 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
 | Finding | Result |
 |---|---|
 | Healthcare threat profile | 11 ransomware strains + 8 groups can use 292 techniques (41% of ATT&CK); 61 (20.9%) have no mitigation vs 15.7% graph-wide; 30 of those 61 are Discovery techniques |
-| Top techniques (PageRank / Personalized PageRank) | TBD |
-| Most similar groups | TBD |
-| Number / type of communities | TBD |
+| Top techniques (PageRank / Personalized PageRank) | Global: Ingress Tool Transfer, Web Protocols, System Information Discovery. Healthcare PPR: Data Encrypted for Impact (global #35), File and Directory Discovery, Inhibit System Recovery (global #58), Service Stop (#66); only 4 techniques in both top 10s |
+| Most similar groups | Overall: Sidewinder–Confucius (Jaccard 0.34). Healthcare: Akira, INC Ransom, Play, Medusa Group form a tight cluster (0.16–0.25); Medusa's nearest is BlackByte (0.31). Medusa only marginally the hub once size-adjusted; Scattered Spider falls 2nd → 5th. Water Galura excluded (degreeCutoff 10) |
+| Number / type of communities | 4 communities, modularity 0.411: A phishing-led smaller espionage groups (53); B internet-facing intruders, China-heavy (31; Storm-1811); C ransomware and financial crime (30; Akira, INC, Play, Medusa); D heavily documented broad-playbook groups (24; Scattered Spider) |
 | Best mitigation overall | Privileged Account Management: in the greedy top 3 for Scattered Spider, Storm-1811, the whole profile and the shared core |
 | Top 3 defenses for our hospital's threat profile | User Account Management, Privileged Account Management, Network Intrusion Prevention: 124 of 292 techniques (42.5%) vs 39.7% for top 3 by count; ceiling with every mitigation 79.1% |
 | Hidden capabilities | Storm-1811 31 direct → 147 with software (79% hidden; Cobalt Strike, QakBot); Scattered Spider 64 → 163 (61%; mostly Vidar, not BlackCat); 7 of 8 profile groups have more hidden than direct |
