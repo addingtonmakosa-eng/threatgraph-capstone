@@ -1,0 +1,2 @@
+scenario,kev_matched,likely_applies,ransomware_known_all,ransomware_known_likely,ctid_mapped_all,ctid_mapped_likely,distinct_techniques_enabled,newest_added
+Office entries alone,47,47,5,5,5,5,7,2026-11-10

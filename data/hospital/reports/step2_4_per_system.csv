@@ -2,16 +2,16 @@ system,internet_facing,profile_techniques_applicable,kev_matched,kev_likely_appl
 SYS-AD,False,262,242,132,33,in place
 SYS-BACKUP,False,253,241,131,34,in place
 SYS-EHR,False,260,237,127,30,in place
+SYS-PORTAL,True,253,237,127,30,in place
 SYS-PACS,False,253,237,127,30,in place
+SYS-PHARM,False,253,237,127,30,GAP (not in place)
 SYS-WKS,False,253,236,127,30,in place
 SYS-VIRT,False,186,22,22,8,GAP (not in place)
-SYS-VPN,True,50,21,21,13,GAP (not in place)
 SYS-FW,True,50,21,21,13,GAP (not in place)
+SYS-VPN,True,50,21,21,13,GAP (not in place)
 SYS-COMMS,False,186,2,2,0,GAP (not in place)
 SYS-LIS,False,260,0,0,0,in place
 SYS-SURG,False,260,0,0,0,in place
-SYS-PORTAL,True,253,0,0,0,in place
-SYS-PHARM,False,253,0,0,0,GAP (not in place)
 SYS-EMAIL,True,39,0,0,0,in place
 SYS-CLEARING,True,31,0,0,0,out of scope
 SYS-MEDDEV,False,0,0,0,0,out of scope

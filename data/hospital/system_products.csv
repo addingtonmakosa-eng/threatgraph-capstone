@@ -20,3 +20,5 @@ SYS-BACKUP,P-VEEAM,assumed,docs/PHASE2_PLAN.md
 SYS-BACKUP,P-WINSRV,assumed,docs/PHASE2_PLAN.md
 SYS-VIRT,P-ESXI,assumed,docs/PHASE2_PLAN.md
 SYS-CLEARING,P-CLEAR,assumed,docs/PHASE2_PLAN.md
+SYS-PORTAL,P-WINSRV,assumed,consistency correction found in step 2.4 (2026-12-02): see data/hospital/README.md
+SYS-PHARM,P-WINSRV,assumed,consistency correction found in step 2.4 (2026-12-02): see data/hospital/README.md

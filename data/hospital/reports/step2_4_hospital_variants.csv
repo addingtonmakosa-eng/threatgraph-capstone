@@ -1,0 +1,4 @@
+scenario,kev_matched,likely_applies,ransomware_known_all,ransomware_known_likely,ctid_mapped_all,ctid_mapped_likely,distinct_techniques_enabled,newest_added
+"as loaded (Fortinet, no desktop Office)",291,181,101,58,69,67,66,2026-11-20
+variant: Palo Alto instead of Fortinet,283,173,94,51,62,60,58,2026-11-20
+variant: + desktop Office apps under Microsoft 365,338,228,106,63,74,72,68,2026-11-20

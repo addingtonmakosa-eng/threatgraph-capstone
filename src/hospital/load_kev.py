@@ -45,11 +45,18 @@ def cve_year(cve):
 
 def match_kev(kev, rules, scenario):
     """Return (matches, excluded, unreviewed) for one scenario, applying the explicit rule table."""
-    rules = [r for r in rules if r["scenario"] in ("base", scenario)] if scenario != "base" else \
-            [r for r in rules if r["scenario"] == "base"]
     by_name = defaultdict(list)
     for r in rules:
-        by_name[(r["kev_vendorProject"], r["kev_product"])].append(r)
+        if r["scenario"] == "base":
+            by_name[(r["kev_vendorProject"], r["kev_product"])].append(r)
+    if scenario != "base":
+        # A variant's rules REPLACE the base rules for the same KEV product name (e.g. Office: exclude -> match)
+        variant = defaultdict(list)
+        for r in rules:
+            if r["scenario"] == scenario:
+                variant[(r["kev_vendorProject"], r["kev_product"])].append(r)
+        by_name.update(variant)
+    rules = [r for rs in by_name.values() for r in rs]
     vendors = {r["kev_vendorProject"] for r in rules}
     matches, excluded, unreviewed = [], [], []
     for v in kev:
@@ -198,9 +205,17 @@ def main():
     whole_pan = summarize(others + [(v, r) for v, r in variant if r["product_id"] == "P-PANOS(variant)"])
     comparison = pd.DataFrame([{"firewall_vpn": "Fortinet FortiGate (FortiOS) - loaded", **fgt},
                                {"firewall_vpn": "Palo Alto (PAN-OS) - variant, not loaded", **pan}])
-    hospital_totals = pd.DataFrame([{"scenario": "with Fortinet (loaded)", **whole_fgt},
-                                    {"scenario": "with Palo Alto (variant)", **whole_pan}])
+    # Desktop Office (sensitivity variant; not loaded): Office-family KEV entries counted against Microsoft 365
+    office_matches, _, _ = match_kev(kev, rules, "office_variant")
+    office_only = [(v, r) for v, r in office_matches if r["product_id"] == "P-M365(variant)"]
+    whole_office = summarize(matches + office_only)
+    hospital_totals = pd.DataFrame([{"scenario": "as loaded (Fortinet, no desktop Office)", **whole_fgt},
+                                    {"scenario": "variant: Palo Alto instead of Fortinet", **whole_pan},
+                                    {"scenario": "variant: + desktop Office apps under Microsoft 365", **whole_office}])
     comparison.to_csv(REPORTS / "step2_4_fortinet_vs_paloalto.csv", index=False)
+    pd.DataFrame([{"scenario": "Office entries alone", **summarize(office_only)}]).to_csv(
+        REPORTS / "step2_4_office_variant.csv", index=False)
+    hospital_totals.to_csv(REPORTS / "step2_4_hospital_variants.csv", index=False)
 
     excl = Counter((r["kev_vendorProject"], r["kev_product"], r["reason"]) for _, r in excluded)
     no_match_products = [p for p in by_product.itertuples() if p.kev_matched == 0]
@@ -228,7 +243,8 @@ def main():
     print("\nPer product:"); print(by_product.to_string(index=False))
     print("\nPer system:"); print(per_system.to_string(index=False))
     print("\nFirewall/VPN: Fortinet vs Palo Alto:"); print(comparison.to_string(index=False))
-    print("\nWhole hospital under each choice:"); print(hospital_totals.to_string(index=False))
+    print("\nWhole hospital under each variant:"); print(hospital_totals.to_string(index=False))
+    print("\nDesktop Office entries alone (variant):"); print(summarize(office_only))
     print("\nExcluded KEV product names (top):")
     for (vendor, prod, reason), n in excl.most_common(8):
         print(f"  {n:3}  {vendor} / {prod}: {reason}")

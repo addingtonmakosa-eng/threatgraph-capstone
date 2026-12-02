@@ -40,7 +40,7 @@ Run `src/hospital/load_kev.py` after the loaders above. It rebuilds its own data
 | Source | Becomes |
 |---|---|
 | CISA KEV catalog (`data/external/kev/`, catalog version and download time recorded) | `(:Vulnerability)` for KEV entries matching our products |
-| `kev_product_matching.csv` (explicit rules: one row per KEV vendor/product name, `match` or `exclude` with a reason; `scenario` = `base` or `palo_alto_variant`) | `(Vulnerability)-[:AFFECTS]->(Product)`, label `exposure = "potential exposure if unpatched"` (KEV has no versions; patching control C01 is partial). Windows CVEs from before 2021 are kept with `likely_applies = false`. |
+| `kev_product_matching.csv` (explicit rules: one row per KEV vendor/product name, `match` or `exclude` with a reason; `scenario` = `base`, `palo_alto_variant` or `office_variant`; a variant's rules replace the base rules for the same KEV product name) | `(Vulnerability)-[:AFFECTS]->(Product)`, label `exposure = "potential exposure if unpatched"` (KEV has no versions; patching control C01 is partial). Windows CVEs from before 2021 are kept with `likely_applies = false`. |
 | CTID KEV → ATT&CK 16.1 (`data/external/ctid/`, pinned commit) | `(Vulnerability)-[:ENABLES {mapping_type}]->(Technique)` (exploitation_technique, primary_impact, secondary_impact); revoked IDs remapped via revoked-by |
 | ATT&CK technique `platforms` × product `platforms` | `(Technique)-[:APPLIES_TO]->(System)`, **healthcare-profile techniques only** (`assumed`) |
 
@@ -64,3 +64,14 @@ A technique is **covered on a system** when a control that `PROTECTS` that syste
 - **Lenient:** `implemented` and `partial` controls count, but only on the systems they `PROTECT` (never on their `GAP_ON` systems).
 
 Coverage is a prioritization aid, not a guarantee of protection (same caveat as Phase 1).
+
+## Corrections log
+| Date | Found in | Change | Why |
+|---|---|---|---|
+| 2026-12-02 | Step 2.4 (KEV per-system report) | Added `(SYS-PORTAL)-[:RUNS]->(P-WINSRV)` and `(SYS-PHARM)-[:RUNS]->(P-WINSRV)` in `system_products.csv` | Consistency correction, not a new product choice: the portal (Epic MyChart, assumed on IIS) and the dispensing-cabinet server were already modelled as Windows-based (their product `platforms` include Windows, and IIS flaws were matched to Windows Server "for the portal"), but had no RUNS link to Windows Server, so their KEV exposure showed 0. |
+
+## Known limitations
+- **Desktop Office is not counted.** Microsoft 365 subscriptions often include the desktop Office apps, but the step 2.2 product definition (Exchange Online, Teams) does not, and products were not widened after seeing KEV. The effect is reported as a sensitivity variant (`office_variant` in `kev_product_matching.csv`; `reports/step2_4_hospital_variants.csv` and `step2_4_office_variant.csv`), like the Palo Alto variant.
+- **KEV has no version information.** A match means "potential exposure if unpatched", never a confirmed vulnerability; Windows CVEs from before 2021 are flagged `likely_applies = false`.
+- **CTID KEV mappings lag the catalog.** The mapping snapshot is Jul 2025; the KEV catalog is Nov 2026, so most recent KEV entries have no technique mapping.
+- **Platform overlap does not rank systems.** All Windows systems get a similar number of `APPLIES_TO` links; step 2.6 ranks exposure by uncovered techniques after controls, likely KEV flaws, internet exposure, dependencies and service criticality instead.
