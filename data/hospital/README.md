@@ -10,7 +10,7 @@ The anonymized hospital **NJ-CH-250**. Loaded into the Neo4j database `hospital`
 ## Files
 | File | Becomes | Notes |
 |---|---|---|
-| `hospital.csv` | `(:Hospital)` | `real_fields` / `assumed_fields` say which traits come from data. `cms_check` stays "pending" until CMS Hospital General Information is downloaded. |
+| `hospital.csv` | `(:Hospital)` | `real_fields` (type, ownership, emergency services) come from CMS Hospital General Information, the most common NJ acute-care profile; see `real_fields_source_ref` and `cms_evidence` (`data/external/cms/`). `assumed_fields` (state, beds, staff) are assumptions. The node's overall `source_type` stays `assumed` because it mixes both. |
 | `services.csv` | `(:ClinicalService)`, `(Hospital)-[:PROVIDES]->(ClinicalService)` | `criticality` 1–5 is assumed (used for Phase 4 risk weighting). `evidence` cites the case study where it applies. |
 | `systems.csv` | `(:System)` | `internet_facing` true/false. |
 | `system_services.csv` | `(System)-[:SUPPORTS]->(ClinicalService)` | All links are `assumed` (our hospital is fictional). `evidence_type` says whether a case-study report backs the link; the report is in `source_ref`. |

@@ -1,0 +1,22 @@
+{
+  "source_url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
+  "dataset": "CMS Provider Data Catalog: Hospital General Information (xubh-q36u)",
+  "retrieved": "2026-12-02T05:11:48Z",
+  "method": "Counts computed in the browser from the full CSV; no individual hospital is stored here.",
+  "total_rows_national": 5435,
+  "nj_rows": 79,
+  "nj_by_type": {"Acute Care Hospitals": 61, "Acute Care - Veterans Administration": 1, "Long-term": 1, "Childrens": 2, "Psychiatric": 14},
+  "nj_acute_care": {
+    "n": 61,
+    "ownership": {"Voluntary non-profit - Private": 49, "Proprietary": 6, "Voluntary non-profit - Church": 3, "Government - State": 2, "Voluntary non-profit - Other": 1},
+    "emergency_services": {"Yes": 55, "No": 6},
+    "birthing_friendly": {"Y": 45, "blank": 16},
+    "overall_rating": {"1": 5, "2": 11, "3": 20, "4": 17, "5": 7, "Not Available": 1}
+  },
+  "national_acute_care": {
+    "n": 3094,
+    "ownership": {"Voluntary non-profit - Private": 1503, "Proprietary": 644, "Voluntary non-profit - Other": 235, "Government - Hospital District or Authority": 222, "Voluntary non-profit - Church": 197, "Government - Local": 135, "Physician": 72, "Government - State": 52, "Government - Federal": 25, "Tribal": 9},
+    "emergency_services": {"Yes": 2818, "No": 276},
+    "overall_rating": {"1": 175, "2": 570, "3": 842, "4": 777, "5": 290, "Not Available": 440}
+  }
+}
