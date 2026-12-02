@@ -89,6 +89,13 @@ Every hospital node carries `source_type` (real, assumed, simulated) and `source
 **Phase 4: Executive dashboard**
 
 - KPIs: coverage of healthcare ransomware techniques, HHS goals met, top 3 exposed clinical services, open critical alerts, coverage trend.
+- **Budget planner** (added Dec 1): "We have $X this year: what do we buy, and what does it get us?"
+  - Inputs: for each missing or partial Control, a cost range (low / likely / high) for one-time setup, yearly cost and staff hours. Costs come from public sources and are tagged `assumed`. The hospital can type in its own quotes, and the plan updates.
+  - Risk weight per technique: its Personalized PageRank score (`ppr_healthcare`) × the importance of the clinical services it threatens (e.g. Emergency Department above Patient Portal).
+  - Method: budgeted greedy selection. Repeatedly pick the control with the highest *weighted risk reduction per dollar* (only counting techniques not already covered) until the budget runs out. This extends the Phase 1 greedy coverage helper (`src/queries/coverage.py`).
+  - Outputs: funded vs deferred controls; coverage and weighted risk reduction gained; a diminishing-returns curve (spend vs risk reduced); a tight-budget scenario next to a fully funded one; low / likely / high cost bands.
+  - Context, not prediction: real incident costs for comparison (e.g. Ascension's fiscal-year results showed a $1.8 billion operating loss, largely due to the 2024 attack; cite the source).
+  - Wording rule: "a $250k budget is best spent on…"; never present the cost estimates as exact prices.
 - Deliverable: a second view in the same app.
 
 **Phase 5: Alert pipeline**

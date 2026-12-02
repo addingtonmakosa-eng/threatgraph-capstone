@@ -95,6 +95,7 @@ Add `DEPENDS_ON` links (most systems depend on Active Directory, the network and
 **Controls (about 20)**
 - One or more per HHS goal, with `status` = implemented | partial | missing (per decision 2).
 - Each control links to its HHS goal(s), the systems it protects, and the ATT&CK Mitigation IDs it represents.
+- **Cost columns, for the Phase 4 budget planner** (add them now to avoid rework; filling them in can wait until Phase 4): `cost_onetime_low`, `cost_onetime_likely`, `cost_onetime_high`, `cost_annual_low`, `cost_annual_likely`, `cost_annual_high`, `staff_hours_per_year`, `cost_source_type`, `cost_source_ref`. Leave them empty rather than guessing; costs are researched from public sources in Phase 4.
 
 ## Data sources for Phase 2
 - **HHS HPH Cybersecurity Performance Goals:** the 20 goals, each with its NIST controls and HICP sub-practices. https://hhscyber.hhs.gov/cybersecurity-performance-goals.html (extract from the page; don't retype from memory)
