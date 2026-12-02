@@ -77,12 +77,12 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
 - [x] 9 EDA charts produced (confirm all 10 EDA questions are complete in the notebook)
 - [x] Hospital pivot and architecture decided (Dec 1)
 - [x] Set up on Addington's Mac (Dec 1): venv at `~/capstone-venv` (Python 3.15), Neo4j 2026.10.2 + GDS 2026.10.2; data reloaded and counts validated (1,842 / 21,838); all 10 EDA questions in the notebook run cleanly and match the written findings. EDA 1–9 have saved charts; EDA 10 (campaigns per group) is a table only.
-- [ ] **Phase 1:** case-study notebook (finish EDA, 4 deeper Cypher, 3 GDS, healthcare framing)
+- [x] **Phase 1:** case-study notebook (finish EDA, 4 deeper Cypher, 3 GDS, healthcare framing). Complete Dec 1; runs top to bottom from a clean kernel; key findings in `docs/FINDINGS_SUMMARY.md`
   - [x] Step 1: `src/queries/` helpers (`db.py`, `profile.py`); notebook setup uses them; EDA outputs unchanged
   - [x] Step 2: notebook section 3 (Change Healthcare and Ascension case studies with sources, FBI IC3 2025 context, profile queries 3A–3C, chart `hc_threat_profile.png`)
   - [x] Steps 3–6: section 4 deeper Cypher (4.1 hidden capabilities, 4.2 defense coverage with greedy top 3 via `src/queries/coverage.py`, 4.3 shared toolkits, 4.4 unmitigated chokepoints); charts `dc1_`–`dc4_*.png`
   - [x] Steps 7–9: section 5 GDS (5.1 Node Similarity with degreeCutoff 10, mutate; 5.2 Louvain on undirected SIMILAR, write `louvain_community`; 5.3 PageRank + Personalized PageRank, write `pagerank` and `ppr_healthcare`); projections dropped after each section; counts stay 1,842 / 21,838; charts `gds1_`–`gds3_*.png`
-  - [ ] Step 10: conclusions and defense-priority table
+  - [x] Step 10: section 6 conclusions (defense-priority table built from notebook results, limitations, next steps); capability caveats added to sections 3, 4.1, 4.2, 4.4
 - [ ] Phase 2: hospital layer and core exposure query
 - [ ] Phase 3: security workspace (weekly watch, triage)
 - [ ] Phase 4: executive dashboard
@@ -112,7 +112,8 @@ Revoked and deprecated objects are filtered out. 706 `detects` relationships wer
 | Hidden capabilities | Storm-1811 31 direct → 147 with software (79% hidden; Cobalt Strike, QakBot); Scattered Spider 64 → 163 (61%; mostly Vidar, not BlackCat); 7 of 8 profile groups have more hidden than direct |
 | Shared toolkits | All 28 group pairs share something; PsExec (5 of 8 groups), Mimikatz and Rclone (4); common core of 28 techniques used by ≥3 groups, 7 unmitigated |
 | Unmitigated chokepoints | 27 techniques used by ≥10 groups with no mitigation (15 Discovery); 25 used by the profile; File and Directory Discovery (T1083) used by all 11 strains and all 8 groups |
-| Clinical services most exposed | TBD |
+| Prevention ceiling | Every mitigation together covers 79.1% of the profile; the rest needs detection |
+| Clinical services most exposed | Phase 2 (needs the hospital layer) |
 
 ## Timeline
 - **Dec 9:** Phase 1 complete
