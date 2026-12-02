@@ -1,0 +1,83 @@
+kind,id,detail
+hicp_practice_not_referenced_by_any_goal,HICP-09,Network Connected Medical Devices
+nist_control_without_ctid_mapping,AC-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AC-24,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AT-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AT-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-12,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-13,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-14,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-16,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-6,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,AU-7,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CA-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CA-5,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CA-8,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CM-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CM-4,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CM-9,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CP-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,CP-8,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,IA-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,IA-10,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,IR-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,IR-4,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,IR-8,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-4,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-5,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-6,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,MP-8,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PE-19,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-12,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-13,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-14,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-15,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-16,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-28,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-30,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-4,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-5,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PM-9,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-4,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-5,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-6,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-7,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-8,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,PS-9,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,RA-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,RA-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,RA-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,RA-7,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SA-21,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SA-5,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SC-11,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SC-15,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SC-47,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SR-1,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SR-2,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SR-3,named by an HHS goal; CTID has no ATT&CK mapping for it
+nist_control_without_ctid_mapping,SR-6,named by an HHS goal; CTID has no ATT&CK mapping for it
+technique_not_in_attack_v20_1,T1521.003,SSL Pinning; 1 CTID rows (whole file); no revoked-by replacement
+technique_remapped_via_revoked_by,T1070.001,-> T1685.005 Clear Windows Event Logs
+technique_remapped_via_revoked_by,T1070.002,-> T1685.006 Clear Linux or Mac System Logs
+technique_remapped_via_revoked_by,T1562,-> T1685 Disable or Modify Tools
+technique_remapped_via_revoked_by,T1562.001,-> T1685 Disable or Modify Tools
+technique_remapped_via_revoked_by,T1562.002,-> T1685.001 Disable or Modify Windows Event Log
+technique_remapped_via_revoked_by,T1562.003,-> T1690 Prevent Command History Logging
+technique_remapped_via_revoked_by,T1562.004,-> T1686 Disable or Modify System Firewall
+technique_remapped_via_revoked_by,T1562.006,-> T1685 Disable or Modify Tools
+technique_remapped_via_revoked_by,T1562.007,-> T1686.001 Cloud Firewall
+technique_remapped_via_revoked_by,T1562.008,-> T1685.002 Disable or Modify Cloud Log
+technique_remapped_via_revoked_by,T1562.009,-> T1688 Safe Mode Boot
+technique_remapped_via_revoked_by,T1562.010,-> T1689 Downgrade Attack
+technique_remapped_via_revoked_by,T1562.011,-> T1685.003 Modify or Spoof Tool UI
+technique_remapped_via_revoked_by,T1562.012,-> T1685.004 Disable or Modify Linux Audit System Log
+technique_remapped_via_revoked_by,T1574.002,-> T1574.001 DLL

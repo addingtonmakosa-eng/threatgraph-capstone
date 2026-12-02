@@ -1,0 +1,5 @@
+scenario,compliance_view_NIST,mitigation_view
+Strict: only met goals / implemented controls,203 (69.5%),163 (55.8%)
+Lenient: met + partial,203 (69.5%),176 (60.3%)
+If all 20 goals were met,204 (69.9%),202 (69.2%)
+Ceiling: every ATT&CK mitigation (Phase 1),,231 (79.1%)

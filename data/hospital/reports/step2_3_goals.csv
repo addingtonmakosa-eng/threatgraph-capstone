@@ -1,0 +1,21 @@
+goal_id,tier,title,status,nist_controls,nist_with_ctid_mapping,techniques_via_nist,techniques_via_mitigations,profile_via_nist,profile_via_mitigations,breadth_ratio
+ESS-01,essential,Mitigate Known Vulnerabilities,partial,24,10,411,42,185,15,9.8
+ESS-02,essential,Email Security,met,41,27,451,81,202,43,5.6
+ESS-03,essential,Multifactor Authentication,partial,12,10,201,48,99,23,4.2
+ESS-04,essential,Basic Cybersecurity Training,met,4,0,0,64,0,37,0.0
+ESS-05,essential,Strong Encryption,met,2,1,19,33,7,14,0.6
+ESS-06,essential,"Revoke Credentials for Departing Workforce Members, Including Employees, Contractors, Affiliates, and Volunteers",met,21,9,200,123,99,57,1.6
+ESS-07,essential,Basic Incident Planning and Preparedness,partial,8,3,16,10,6,4,1.6
+ESS-08,essential,Unique Credentials,met,11,9,200,52,99,27,3.8
+ESS-09,essential,Separate User and Privileged Accounts,met,8,6,324,115,142,54,2.8
+ESS-10,essential,Vendor/Supplier Cybersecurity Requirements,met,5,3,27,0,13,0,
+ENH-01,enhanced,Asset Inventory,missing,10,8,407,0,185,0,
+ENH-02,enhanced,Third Party Vulnerability Disclosure,missing,10,3,34,0,15,0,
+ENH-03,enhanced,Third Party Incident Reporting,missing,9,4,35,0,16,0,
+ENH-04,enhanced,Cybersecurity Testing,missing,6,2,208,0,109,0,
+ENH-05,enhanced,Cybersecurity Mitigation,missing,6,2,208,42,109,15,5.0
+ENH-06,enhanced,"Detect and Respond to Relevant Threats and Tactics, Techniques, and Procedures",partial,12,7,401,148,183,72,2.7
+ENH-07,enhanced,Network Segmentation,missing,18,15,238,48,116,21,5.0
+ENH-08,enhanced,Centralized Log Collection,missing,9,0,0,111,0,46,0.0
+ENH-09,enhanced,Centralized Incident Planning and Preparedness,partial,3,2,49,0,16,0,
+ENH-10,enhanced,Configuration Management,missing,9,6,394,168,174,76,2.3
