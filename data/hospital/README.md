@@ -46,6 +46,13 @@ Run `src/hospital/load_kev.py` after the loaders above. It rebuilds its own data
 
 Every KEV entry from one of our vendors must be covered by a rule; entries without a rule are reported as unreviewed and make the loader fail. Reports: `reports/step2_4_*.csv`.
 
+## CISA #StopRansomware advisories (step 2.5)
+Run `src/hospital/load_advisories.py`; it rebuilds its own data from the saved pages in `data/external/cisa_advisories/` (download time in `DOWNLOADED_AT.txt`; CISA search for missing strains in `SEARCH_NOTES.txt`).
+
+- 8 advisories for 7 profile strains: AA23-353A (BlackCat), AA24-131A (Black Basta), AA24-109A (Akira), AA25-071A (Medusa), AA24-242A (RansomHub), AA23-352A (Play), AA23-075A and AA23-325A (LockBit 3.0; both kept: the first is the general profile, the second is narrow, about Citrix Bleed). No #StopRansomware advisory exists for Qilin, INC/Lynx or LockBit 2.0 (CISA search, recorded in `SEARCH_NOTES.txt`).
+- `(Advisory)-[:DESCRIBES]->(Software)`, `(Advisory)-[:REPORTS]->(Technique)`. The source of record is each advisory's **ATT&CK tables**; the STIX file is only a cross-check (STIX-only IDs, mostly retired ATT&CK IDs, are reported, not loaded).
+- Each `REPORTS` link is flagged `in_attack_software`, `in_attack_groups` (a group ATT&CK links to that ransomware), `new` (neither), and `new_but_parent_or_sibling_known`. Retired IDs are remapped via revoked-by. Reports: `reports/step2_5_*.csv`.
+
 ## Provenance
 Every hospital-layer node and relationship has `source_type` (`real` | `assumed` | `simulated`) and `source_ref`. Control → Mitigation links (`ALIGNS_WITH`) are always `assumed`: they are our judgment of which ATT&CK mitigation a control represents.
 

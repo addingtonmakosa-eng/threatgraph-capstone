@@ -1,0 +1,9 @@
+advisory,ransomware,title,date,techniques_reported,already_linked_to_ransomware,linked_only_via_groups,new,new_but_parent_or_sibling_known,attack_software_techniques,attack_techniques_not_in_advisory,groups_known_to_deploy_it
+AA23-353A,BlackCat,#StopRansomware: ALPHV Blackcat,2024-02-27,5,0,1,4,1,21,21,Scattered Spider
+AA24-131A,Black Basta,#StopRansomware: Black Basta,2024-11-08,11,3,2,6,3,26,23,Storm-1811
+AA24-109A,"Akira, Akira _v2",#StopRansomware: Akira Ransomware,2025-11-13,62,6,10,46,9,14,8,Akira
+AA25-071A,Medusa Ransomware,#StopRansomware: Medusa Ransomware,2026-08-18,47,10,18,19,12,22,12,Medusa Group
+AA24-242A,RansomHub,#StopRansomware: RansomHub Ransomware,2024-08-29,27,4,0,23,5,21,17,(none in ATT&CK)
+AA23-352A,Playcrypt,#StopRansomware: Play Ransomware,2025-06-04,21,1,11,9,5,3,2,Play
+AA23-075A,LockBit 3.0,#StopRansomware: LockBit 3.0,2023-03-16,32,7,0,25,10,34,27,(none in ATT&CK)
+AA23-325A,LockBit 3.0,#StopRansomware: LockBit 3.0 Ransomware Affiliates Exploit CVE 2023-4966 Citrix Bleed Vulnerability,2023-11-21,4,1,0,3,0,34,33,(none in ATT&CK)

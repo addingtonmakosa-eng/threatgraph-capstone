@@ -1,0 +1,210 @@
+advisory,technique_id,technique,advisory_ids,in_attack_software,in_attack_groups,new,new_but_parent_or_sibling_known
+AA23-353A,T1555,Credentials from Password Stores,T1555,False,False,True,True
+AA23-353A,T1557,Adversary-in-the-Middle,T1557,False,False,True,False
+AA23-353A,T1558,Steal or Forge Kerberos Tickets,T1558,False,False,True,False
+AA23-353A,T1586,Compromise Accounts,T1586,False,False,True,False
+AA23-353A,T1598,Phishing for Information,T1598,False,True,False,False
+AA24-131A,T1036,Masquerading,T1036,False,True,False,False
+AA24-131A,T1059,Command and Scripting Interpreter,T1059,False,False,True,True
+AA24-131A,T1059.001,PowerShell,T1059.001,True,True,False,False
+AA24-131A,T1068,Exploitation for Privilege Escalation,T1068,False,False,True,False
+AA24-131A,T1190,Exploit Public-Facing Application,T1190,False,False,True,False
+AA24-131A,T1204,User Execution,T1204,False,False,True,True
+AA24-131A,T1486,Data Encrypted for Impact,T1486,True,True,False,False
+AA24-131A,T1490,Inhibit System Recovery,T1490,True,False,False,False
+AA24-131A,T1566,Phishing,T1566,False,False,True,True
+AA24-131A,T1566.004,Spearphishing Voice,T1566.004,False,True,False,False
+AA24-131A,T1685,Disable or Modify Tools,T1562;T1562.001,False,False,True,False
+AA24-109A,T1003,OS Credential Dumping,T1003,False,False,True,False
+AA24-109A,T1003.001,LSASS Memory,T1003.001,False,False,True,False
+AA24-109A,T1003.002,Security Account Manager,T1003.002,False,False,True,False
+AA24-109A,T1003.003,NTDS,T1003.003,False,False,True,False
+AA24-109A,T1016,System Network Configuration Discovery,T1016,False,False,True,False
+AA24-109A,T1018,Remote System Discovery,T1018,False,True,False,False
+AA24-109A,T1021,Remote Services,T1021,False,False,True,True
+AA24-109A,T1021.001,Remote Desktop Protocol,T1021.001,False,True,False,False
+AA24-109A,T1021.004,SSH,T1021.004,False,False,True,True
+AA24-109A,T1027,Obfuscated Files or Information,T1027,False,False,True,True
+AA24-109A,T1027.015,Compression,T1027.015,False,False,True,True
+AA24-109A,T1036,Masquerading,T1036,False,False,True,True
+AA24-109A,T1046,Network Service Discovery,T1046,False,False,True,False
+AA24-109A,T1048,Exfiltration Over Alternative Protocol,T1048,False,False,True,False
+AA24-109A,T1057,Process Discovery,T1057,True,False,False,False
+AA24-109A,T1059,Command and Scripting Interpreter,T1059,False,False,True,True
+AA24-109A,T1059.001,PowerShell,T1059.001,True,True,False,False
+AA24-109A,T1059.003,Windows Command Shell,T1059.003,True,False,False,False
+AA24-109A,T1059.005,Visual Basic,T1059.005,False,False,True,True
+AA24-109A,T1068,Exploitation for Privilege Escalation,T1068,False,False,True,False
+AA24-109A,T1069,Permission Groups Discovery,T1069,False,False,True,False
+AA24-109A,T1069.001,Local Groups,T1069.001,False,False,True,False
+AA24-109A,T1069.002,Domain Groups,T1069.002,False,False,True,False
+AA24-109A,T1078,Valid Accounts,T1078,False,True,False,False
+AA24-109A,T1082,System Information Discovery,T1082,True,False,False,False
+AA24-109A,T1087,Account Discovery,T1087,False,False,True,False
+AA24-109A,T1087.002,Domain Account,T1087.002,False,False,True,False
+AA24-109A,T1090,Proxy,T1090,False,False,True,False
+AA24-109A,T1098,Account Manipulation,T1098,False,False,True,False
+AA24-109A,T1105,Ingress Tool Transfer,T1105,False,False,True,False
+AA24-109A,T1110,Brute Force,T1110,False,False,True,False
+AA24-109A,T1110.003,Password Spraying,T1110.003,False,False,True,False
+AA24-109A,T1133,External Remote Services,T1133,False,True,False,False
+AA24-109A,T1136,Create Account,T1136,False,False,True,False
+AA24-109A,T1136.001,Local Account,T1136.001,False,False,True,False
+AA24-109A,T1136.002,Domain Account,T1136.002,False,False,True,False
+AA24-109A,T1190,Exploit Public-Facing Application,T1190,False,False,True,False
+AA24-109A,T1219,Remote Access Tools,T1219,False,True,False,False
+AA24-109A,T1222,File and Directory Permissions Modification,T1222,False,False,True,False
+AA24-109A,T1222.001,Windows Permissions,T1222.001,False,False,True,False
+AA24-109A,T1482,Domain Trust Discovery,T1482,False,True,False,False
+AA24-109A,T1486,Data Encrypted for Impact,T1486,True,True,False,False
+AA24-109A,T1490,Inhibit System Recovery,T1490,True,False,False,False
+AA24-109A,T1537,Transfer Data to Cloud Account,T1537,False,False,True,False
+AA24-109A,T1550,Use Alternate Authentication Material,T1550,False,False,True,False
+AA24-109A,T1550.002,Pass the Hash,T1550.002,False,False,True,False
+AA24-109A,T1555,Credentials from Password Stores,T1555,False,False,True,False
+AA24-109A,T1555.003,Credentials from Web Browsers,T1555.003,False,False,True,False
+AA24-109A,T1555.004,Windows Credential Manager,T1555.004,False,False,True,False
+AA24-109A,T1560,Archive Collected Data,T1560,False,False,True,True
+AA24-109A,T1560.001,Archive via Utility,T1560.001,False,True,False,False
+AA24-109A,T1566,Phishing,T1566,False,False,True,False
+AA24-109A,T1566.001,Spearphishing Attachment,T1566.001,False,False,True,False
+AA24-109A,T1566.002,Spearphishing Link,T1566.002,False,False,True,False
+AA24-109A,T1567,Exfiltration Over Web Service,T1567,False,False,True,True
+AA24-109A,T1567.002,Exfiltration to Cloud Storage,T1567.002,False,True,False,False
+AA24-109A,T1569,System Services,T1569,False,False,True,False
+AA24-109A,T1569.002,Service Execution,T1569.002,False,False,True,False
+AA24-109A,T1572,Protocol Tunneling,T1572,False,False,True,False
+AA24-109A,T1657,Financial Theft,T1657,False,True,False,False
+AA24-109A,T1685,Disable or Modify Tools,T1562;T1562.001,False,True,False,False
+AA24-109A,T1686,Disable or Modify System Firewall,T1562.004,False,False,True,False
+AA25-071A,T1003,OS Credential Dumping,T1003,False,False,True,True
+AA25-071A,T1003.001,LSASS Memory,T1003.001,False,True,False,False
+AA25-071A,T1006,Direct Volume Access,T1006,False,False,True,False
+AA25-071A,T1016,System Network Configuration Discovery,T1016,False,True,False,False
+AA25-071A,T1021,Remote Services,T1021,False,False,True,True
+AA25-071A,T1021.001,Remote Desktop Protocol,T1021.001,False,True,False,False
+AA25-071A,T1027,Obfuscated Files or Information,T1027,False,False,True,True
+AA25-071A,T1027.013,Encrypted/Encoded File,T1027.013,True,False,False,False
+AA25-071A,T1033,System Owner/User Discovery,T1033,False,True,False,False
+AA25-071A,T1046,Network Service Discovery,T1046,False,True,False,False
+AA25-071A,T1047,Windows Management Instrumentation,T1047,False,True,False,False
+AA25-071A,T1049,System Network Connections Discovery,T1049,False,False,True,False
+AA25-071A,T1059,Command and Scripting Interpreter,T1059,False,False,True,True
+AA25-071A,T1059.001,PowerShell,T1059.001,True,True,False,False
+AA25-071A,T1059.003,Windows Command Shell,T1059.003,True,True,False,False
+AA25-071A,T1069,Permission Groups Discovery,T1069,False,False,True,True
+AA25-071A,T1069.002,Domain Groups,T1069.002,False,True,False,False
+AA25-071A,T1070,Indicator Removal,T1070,False,False,True,True
+AA25-071A,T1070.003,Clear Command History,T1070.003,False,True,False,False
+AA25-071A,T1071,Application Layer Protocol,T1071,False,False,True,True
+AA25-071A,T1071.001,Web Protocols,T1071.001,False,True,False,False
+AA25-071A,T1072,Software Deployment Tools,T1072,False,True,False,False
+AA25-071A,T1082,System Information Discovery,T1082,True,True,False,False
+AA25-071A,T1083,File and Directory Discovery,T1083,True,True,False,False
+AA25-071A,T1105,Ingress Tool Transfer,T1105,False,True,False,False
+AA25-071A,T1135,Network Share Discovery,T1135,True,True,False,False
+AA25-071A,T1136,Create Account,T1136,False,False,True,True
+AA25-071A,T1136.002,Domain Account,T1136.002,False,True,False,False
+AA25-071A,T1190,Exploit Public-Facing Application,T1190,False,True,False,False
+AA25-071A,T1219,Remote Access Tools,T1219,False,True,False,False
+AA25-071A,T1484,Domain or Tenant Policy Modification,T1484,False,False,True,False
+AA25-071A,T1484.001,Group Policy Modification,T1484.001,False,False,True,False
+AA25-071A,T1486,Data Encrypted for Impact,T1486,True,True,False,False
+AA25-071A,T1489,Service Stop,T1489,True,True,False,False
+AA25-071A,T1490,Inhibit System Recovery,T1490,True,True,False,False
+AA25-071A,T1529,System Shutdown/Reboot,T1529,False,True,False,False
+AA25-071A,T1558,Steal or Forge Kerberos Tickets,T1558,False,False,True,False
+AA25-071A,T1564,Hide Artifacts,T1564,False,False,True,True
+AA25-071A,T1564.012,File/Path Exclusions,T1564.012,False,False,True,True
+AA25-071A,T1566,Phishing,T1566,False,False,True,False
+AA25-071A,T1567,Exfiltration Over Web Service,T1567,False,False,True,True
+AA25-071A,T1567.002,Exfiltration to Cloud Storage,T1567.002,False,True,False,False
+AA25-071A,T1569,System Services,T1569,False,False,True,True
+AA25-071A,T1569.002,Service Execution,T1569.002,False,True,False,False
+AA25-071A,T1657,Financial Theft,T1657,False,True,False,False
+AA25-071A,T1675,ESXi Administration Command,T1675,False,False,True,False
+AA25-071A,T1685,Disable or Modify Tools,T1685,True,True,False,False
+AA24-242A,T1003,OS Credential Dumping,T1003,False,False,True,False
+AA24-242A,T1018,Remote System Discovery,T1018,True,False,False,False
+AA24-242A,T1021,Remote Services,T1021,False,False,True,True
+AA24-242A,T1021.001,Remote Desktop Protocol,T1021.001,False,False,True,True
+AA24-242A,T1036,Masquerading,T1036,False,False,True,False
+AA24-242A,T1046,Network Service Discovery,T1046,False,False,True,False
+AA24-242A,T1047,Windows Management Instrumentation,T1047,False,False,True,False
+AA24-242A,T1048,Exfiltration Over Alternative Protocol,T1048,False,False,True,False
+AA24-242A,T1048.002,Exfiltration Over Asymmetric Encrypted Non-C2 Protocol,T1048.002,False,False,True,False
+AA24-242A,T1048.003,Exfiltration Over Unencrypted Non-C2 Protocol,T1048.003,False,False,True,False
+AA24-242A,T1059,Command and Scripting Interpreter,T1059,False,False,True,True
+AA24-242A,T1059.001,PowerShell,T1059.001,True,False,False,False
+AA24-242A,T1070,Indicator Removal,T1070,False,False,True,True
+AA24-242A,T1098,Account Manipulation,T1098,False,False,True,False
+AA24-242A,T1110,Brute Force,T1110,False,False,True,False
+AA24-242A,T1110.003,Password Spraying,T1110.003,False,False,True,False
+AA24-242A,T1136,Create Account,T1136,False,False,True,False
+AA24-242A,T1190,Exploit Public-Facing Application,T1190,False,False,True,False
+AA24-242A,T1210,Exploitation of Remote Services,T1210,False,False,True,False
+AA24-242A,T1219,Remote Access Tools,T1219,False,False,True,False
+AA24-242A,T1486,Data Encrypted for Impact,T1486,True,False,False,False
+AA24-242A,T1490,Inhibit System Recovery,T1490,True,False,False,False
+AA24-242A,T1537,Transfer Data to Cloud Account,T1537,False,False,True,False
+AA24-242A,T1566,Phishing,T1566,False,False,True,False
+AA24-242A,T1588,Obtain Capabilities,T1588,False,False,True,False
+AA24-242A,T1588.005,Exploits,T1588.005,False,False,True,False
+AA24-242A,T1685,Disable or Modify Tools,T1562;T1562.001,False,False,True,True
+AA23-352A,T1003,OS Credential Dumping,T1003,False,False,True,True
+AA23-352A,T1016,System Network Configuration Discovery,T1016,False,True,False,False
+AA23-352A,T1048,Exfiltration Over Alternative Protocol,T1048,False,True,False,False
+AA23-352A,T1059,Command and Scripting Interpreter,T1059,False,False,True,True
+AA23-352A,T1059.001,PowerShell,T1059.001,False,True,False,False
+AA23-352A,T1070,Indicator Removal,T1070,False,False,True,True
+AA23-352A,T1078,Valid Accounts,T1078,False,True,False,False
+AA23-352A,T1133,External Remote Services,T1133,False,True,False,False
+AA23-352A,T1190,Exploit Public-Facing Application,T1190,False,True,False,False
+AA23-352A,T1484,Domain or Tenant Policy Modification,T1484,False,False,True,False
+AA23-352A,T1484.001,Group Policy Modification,T1484.001,False,False,True,False
+AA23-352A,T1486,Data Encrypted for Impact,T1486,True,False,False,False
+AA23-352A,T1518,Software Discovery,T1518,False,False,True,True
+AA23-352A,T1518.001,Security Software Discovery,T1518.001,False,True,False,False
+AA23-352A,T1552,Unsecured Credentials,T1552,False,False,True,False
+AA23-352A,T1560,Archive Collected Data,T1560,False,False,True,True
+AA23-352A,T1560.001,Archive via Utility,T1560.001,False,True,False,False
+AA23-352A,T1570,Lateral Tool Transfer,T1570,False,False,True,False
+AA23-352A,T1657,Financial Theft,T1657,False,True,False,False
+AA23-352A,T1685,Disable or Modify Tools,T1562;T1562.001,False,True,False,False
+AA23-352A,T1685.005,Clear Windows Event Logs,T1070.001,False,True,False,False
+AA23-075A,T1003,OS Credential Dumping,T1003,False,False,True,False
+AA23-075A,T1003.001,LSASS Memory,T1003.001,False,False,True,False
+AA23-075A,T1021,Remote Services,T1021,False,False,True,True
+AA23-075A,T1021.001,Remote Desktop Protocol,T1021.001,False,False,True,True
+AA23-075A,T1027,Obfuscated Files or Information,T1027,False,False,True,True
+AA23-075A,T1046,Network Service Discovery,T1046,False,False,True,False
+AA23-075A,T1048,Exfiltration Over Alternative Protocol,T1048,False,False,True,False
+AA23-075A,T1070,Indicator Removal,T1070,False,False,True,True
+AA23-075A,T1070.004,File Deletion,T1070.004,True,False,False,False
+AA23-075A,T1071,Application Layer Protocol,T1071,False,False,True,True
+AA23-075A,T1071.002,File Transfer Protocols,T1071.002,False,False,True,True
+AA23-075A,T1072,Software Deployment Tools,T1072,False,False,True,False
+AA23-075A,T1078,Valid Accounts,T1078,False,False,True,True
+AA23-075A,T1082,System Information Discovery,T1082,True,False,False,False
+AA23-075A,T1133,External Remote Services,T1133,False,False,True,False
+AA23-075A,T1189,Drive-by Compromise,T1189,False,False,True,False
+AA23-075A,T1190,Exploit Public-Facing Application,T1190,False,False,True,False
+AA23-075A,T1480,Execution Guardrails,T1480,True,False,False,False
+AA23-075A,T1480.001,Environmental Keying,T1480.001,False,False,True,True
+AA23-075A,T1485,Data Destruction,T1485,False,False,True,False
+AA23-075A,T1486,Data Encrypted for Impact,T1486,True,False,False,False
+AA23-075A,T1489,Service Stop,T1489,True,False,False,False
+AA23-075A,T1490,Inhibit System Recovery,T1490,True,False,False,False
+AA23-075A,T1491,Defacement,T1491,False,False,True,False
+AA23-075A,T1491.001,Internal Defacement,T1491.001,False,False,True,False
+AA23-075A,T1547,Boot or Logon Autostart Execution,T1547,False,False,True,True
+AA23-075A,T1566,Phishing,T1566,False,False,True,False
+AA23-075A,T1567,Exfiltration Over Web Service,T1567,False,False,True,False
+AA23-075A,T1567.002,Exfiltration to Cloud Storage,T1567.002,False,False,True,False
+AA23-075A,T1572,Protocol Tunneling,T1572,False,False,True,False
+AA23-075A,T1614,System Location Discovery,T1614,False,False,True,True
+AA23-075A,T1614.001,System Language Discovery,T1614.001,True,False,False,False
+AA23-325A,T1082,System Information Discovery,T1082,True,False,False,False
+AA23-325A,T1539,Steal Web Session Cookie,T1539,False,False,True,False
+AA23-325A,T1556,Modify Authentication Process,T1556,False,False,True,False
+AA23-325A,T1556.006,Multi-Factor Authentication,T1556.006,False,False,True,False

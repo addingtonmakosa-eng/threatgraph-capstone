@@ -1,0 +1,26 @@
+advisory,kind,id,detail
+AA24-131A,technique_remapped_via_revoked_by,T1562,-> T1685 Disable or Modify Tools
+AA24-131A,technique_remapped_via_revoked_by,T1562.001,-> T1685 Disable or Modify Tools
+AA24-109A,technique_remapped_via_revoked_by,T1562,-> T1685 Disable or Modify Tools
+AA24-109A,technique_remapped_via_revoked_by,T1562.001,-> T1685 Disable or Modify Tools
+AA24-109A,technique_remapped_via_revoked_by,T1562.004,-> T1686 Disable or Modify System Firewall
+AA24-109A,technique_not_in_attack_v20_1,T1604,no revoked-by replacement; not loaded
+AA24-109A,stix_only_id_not_loaded,T1005,in the STIX file but not in the advisory's ATT&CK tables
+AA24-109A,stix_only_id_not_loaded,T1047,in the STIX file but not in the advisory's ATT&CK tables
+AA24-109A,stix_only_id_not_loaded,T1055.009,in the STIX file but not in the advisory's ATT&CK tables
+AA24-109A,stix_only_id_not_loaded,T1203,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1017,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1035,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1076,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1086,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1089,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1146,in the STIX file but not in the advisory's ATT&CK tables
+AA25-071A,stix_only_id_not_loaded,T1562.001,in the STIX file but not in the advisory's ATT&CK tables
+AA24-242A,technique_remapped_via_revoked_by,T1562,-> T1685 Disable or Modify Tools
+AA24-242A,technique_remapped_via_revoked_by,T1562.001,-> T1685 Disable or Modify Tools
+AA24-242A,stix_only_id_not_loaded,T1027,in the STIX file but not in the advisory's ATT&CK tables
+AA23-352A,technique_remapped_via_revoked_by,T1070.001,-> T1685.005 Clear Windows Event Logs
+AA23-352A,technique_remapped_via_revoked_by,T1562,-> T1685 Disable or Modify Tools
+AA23-352A,technique_remapped_via_revoked_by,T1562.001,-> T1685 Disable or Modify Tools
+AA23-352A,stix_only_id_not_loaded,T1057,in the STIX file but not in the advisory's ATT&CK tables
+AA23-075A,no_stix_json,,advisory page offers no STIX JSON; tables only

@@ -1,0 +1,1 @@
+CISA advisory search (https://www.cisa.gov/news-events/cybersecurity-advisories?search_api_fulltext=<term>) run 2026-12-02T05:40Z: no #StopRansomware advisory for Qilin, INC Ransom or Lynx; LockBit returns AA23-075A and AA23-325A (both LockBit 3.0).
