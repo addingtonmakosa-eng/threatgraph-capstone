@@ -15,6 +15,9 @@ notebooks/Hospital_Layer.ipynb: every system and service score and rank, the sha
 weightings in the top 3, the KEV path counts by entry system, and each system's own coverage
 on the "Look at one system" card (selected one by one in the running page). The entry-door split
 of KEV flaws and paths (from the internet / once inside / not classified) must add up to the totals.
+
+Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
+catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
 """
 import json
 import re
@@ -99,6 +102,7 @@ def numbers_match_notebook():
         ok &= good
         print(f"{'OK ' if good else 'BAD'} {kind}: share of random weightings in the top 3 matches "
               f"({len(shown)} rows shown in the notebook)")
+    ok &= threat_watch_ok(c)
     ok &= coverage_cards_match(text)
     ok &= entry_doors_add_up(c)
     paths = c.kev_paths()
@@ -107,6 +111,43 @@ def numbers_match_notebook():
     good = f"{len(paths)} (flaw, technique, hub) combinations" in text and str(by_entry) == nb_line
     ok &= good
     print(f"{'OK ' if good else 'BAD'} KEV paths: {len(paths)} in total, by entry {by_entry}")
+    return ok
+
+
+def threat_watch_ok(c):
+    """Threat watch data, the offline update check and the 'CISA unreachable' fallback."""
+    import copy
+    from alerts import kev_feed
+
+    items, adv = c.kev_items(), c.advisories_with_actions()
+    good = len(items) == 181 and len(adv) == 8 and items["date_added"].is_monotonic_decreasing
+    print(f"{'OK ' if good else 'BAD'} threat watch: {len(items)} likely KEV flaws (newest first), {len(adv)} advisories")
+    ok = good
+
+    loaded = kev_feed.loaded_catalog()
+    newer = copy.deepcopy(loaded)
+    newer["catalogVersion"] = "TEST"
+    newer["vulnerabilities"] += [
+        {"cveID": "CVE-2099-0001", "vendorProject": "Fortinet", "product": "FortiOS", "vulnerabilityName": "test",
+         "dateAdded": "2099-01-01", "dueDate": "2099-01-22", "knownRansomwareCampaignUse": "Known"},
+        {"cveID": "CVE-2099-0002", "vendorProject": "Fortinet", "product": "FortiNewThing", "vulnerabilityName": "test",
+         "dateAdded": "2099-01-01", "dueDate": "2099-01-22", "knownRansomwareCampaignUse": "Unknown"},
+        {"cveID": "CVE-2099-0003", "vendorProject": "Acme", "product": "Widget", "vulnerabilityName": "test",
+         "dateAdded": "2099-01-01", "dueDate": "2099-01-22", "knownRansomwareCampaignUse": "Unknown"}]
+    summary, table = kev_feed.new_since_loaded(newer, loaded)
+    good = (summary["new_entries"] == 3 and summary["new_matching_us"] == 1 and summary["new_needing_review"] == 1
+            and table.iloc[0]["product_id"] == "P-FGT")
+    ok &= good
+    print(f"{'OK ' if good else 'BAD'} update check (offline test): 3 new entries -> 1 matches our products, "
+          "1 needs review, 1 other vendor ignored")
+
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at.run()
+    at.session_state["kev_update"] = OSError("network unreachable")   # what a failed download leaves behind
+    at.switch_page("screens/2_threat_watch.py").run()
+    good = not at.exception and any("Couldn't reach CISA" in i.value for i in at.info)
+    ok &= good
+    print(f"{'OK ' if good else 'BAD'} threat watch falls back to the loaded data when CISA is unreachable")
     return ok
 
 

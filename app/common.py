@@ -20,6 +20,7 @@ from queries import db  # noqa: E402
 from queries import exposure  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import paths  # noqa: E402
+from queries import threat_watch as tw  # noqa: E402
 
 HOSPITAL = "NJ-CH-250"
 ROLES = ["Security officer", "Executive"]
@@ -197,3 +198,31 @@ def worked_example(key):
     plt.close(fig)
     return {"png": buf.getvalue(), "detail": detail, "hops": hops,
             "mappings": paths.cve_mappings(d, ex["cve"], ex["entry"], profile_techniques())}
+
+
+# ---------------------------------------------------------------- threat watch
+@st.cache_data(show_spinner="Loading known-exploited flaws in our products…")
+def kev_items(include_unlikely=False):
+    return tw.kev_items(driver(), profile_techniques(), include_unlikely)
+
+
+@st.cache_data(show_spinner="Loading CISA advisories…")
+def advisories_with_actions():
+    """Each advisory plus how its techniques land on our systems and the controls that would help most."""
+    d = driver()
+    adv = tw.advisories(d)
+    pairs = hq.technique_pairs(d, set(profile_techniques()) | hq.advisory_techniques(d))
+    controls = tw.fixable_controls(d)
+    out = []
+    for _, a in adv.iterrows():
+        summary, best = tw.advisory_actions(a["techniques"], pairs, controls, profile_techniques())
+        out.append({**a.to_dict(), **summary, "actions": best})
+    # newest revision first; advisories with no recorded date last
+    out.sort(key=lambda a: a["last_revised"], reverse=True)
+    out.sort(key=lambda a: a["last_revised"] == "not recorded")   # stable: keeps the date order
+    return out
+
+
+@st.cache_data(show_spinner=False)
+def product_names():
+    return hq.run(driver(), "MATCH (p:Product) RETURN p.id AS id, p.name AS name").set_index("id")["name"].to_dict()
