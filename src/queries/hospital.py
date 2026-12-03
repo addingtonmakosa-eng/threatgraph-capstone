@@ -1,0 +1,240 @@
+"""Hospital-layer queries shared by notebooks/Hospital_Layer.ipynb and the Streamlit app (Phase 3).
+
+Every function here reads the `hospital` database, named explicitly (never the default `neo4j`
+database, and never NEO4J_DATABASE from .env). The Cypher text is kept in module-level constants
+so the notebook can print it next to its output (the rubric asks for visible Cypher).
+
+Coverage rule (data/hospital/README.md): a technique is covered on a system when a control that
+PROTECTS the system ALIGNS_WITH a mitigation that MITIGATES the technique.
+  strict  = implemented controls only
+  lenient = implemented + partial controls, on the systems they PROTECT
+  ceiling = any ATT&CK mitigation exists for the technique
+"""
+import numpy as np
+import pandas as pd
+
+from . import profile
+
+DATABASE = "hospital"
+
+
+def run(driver, cypher, **params):
+    """Run a read query against the hospital database and return a pandas DataFrame."""
+    return driver.execute_query(cypher, params, database_=DATABASE,
+                                result_transformer_=lambda r: r.to_df())
+
+
+# ---------------------------------------------------------------- threat profile
+PROFILE_Q = """
+CALL () {
+  MATCH (s:Software)-[:USES]->(t:Technique) WHERE s.id IN $software RETURN t
+  UNION
+  MATCH (g:Group)-[:USES]->(t:Technique) WHERE g.id IN $groups RETURN t
+  UNION
+  MATCH (g:Group)-[:USES]->(:Software)-[:USES]->(t:Technique) WHERE g.id IN $groups RETURN t
+}
+RETURN collect(DISTINCT t.id) AS ids
+"""
+ADVISORY_Q = "MATCH (:Advisory)-[:REPORTS]->(t:Technique) RETURN collect(DISTINCT t.id) AS ids"
+
+
+def profile_techniques(driver):
+    """The 292-technique healthcare threat profile (Phase 1), rebuilt from the graph."""
+    return set(run(driver, PROFILE_Q, software=profile.SOFTWARE_IDS, groups=profile.GROUP_IDS)["ids"][0])
+
+
+def advisory_techniques(driver):
+    """Techniques reported in the CISA #StopRansomware advisories for profile strains."""
+    return set(run(driver, ADVISORY_Q)["ids"][0])
+
+
+# ---------------------------------------------------------------- whole-profile coverage views
+GOAL_STATUS_Q = """
+MATCH (g:Requirement {kind: 'HHS_CPG'})<-[:IMPLEMENTS]-(c:Control)
+WITH g, collect(c.status) AS st
+WITH g, CASE WHEN all(s IN st WHERE s = 'implemented') THEN 'met'
+             WHEN all(s IN st WHERE s = 'missing') THEN 'missing' ELSE 'partial' END AS status
+"""
+COMPLIANCE_Q = GOAL_STATUS_Q + """
+WHERE status IN $statuses
+MATCH (g)-[:MAPS_TO]->(:Requirement {kind: 'NIST'})-[:PROTECTS_AGAINST]->(t:Technique)
+WHERE t.id IN $techniques
+RETURN count(DISTINCT t) AS n
+"""
+MITIGATION_Q = """
+MATCH (c:Control)-[:ALIGNS_WITH]->(:Mitigation)-[:MITIGATES]->(t:Technique)
+WHERE c.status IN $statuses AND t.id IN $techniques
+RETURN count(DISTINCT t) AS n
+"""
+CEILING_Q = """
+MATCH (:Mitigation)-[:MITIGATES]->(t:Technique) WHERE t.id IN $techniques
+RETURN count(DISTINCT t) AS n
+"""
+
+
+def compliance_view(driver, goal_statuses, techniques):
+    """Techniques named (via CTID NIST mappings) under HHS goals with the given statuses."""
+    return int(run(driver, COMPLIANCE_Q, statuses=goal_statuses, techniques=sorted(techniques))["n"][0])
+
+
+def mitigation_view(driver, control_statuses, techniques):
+    """Techniques mitigated by a control with the given statuses, on any system."""
+    return int(run(driver, MITIGATION_Q, statuses=control_statuses, techniques=sorted(techniques))["n"][0])
+
+
+def ceiling(driver, techniques):
+    """Techniques that any ATT&CK mitigation covers (the Phase 1 ceiling)."""
+    return int(run(driver, CEILING_Q, techniques=sorted(techniques))["n"][0])
+
+
+def coverage_views(driver, techniques):
+    """The compliance view, the mitigation view and the ceiling, as % of `techniques`."""
+    rows = [
+        ("Compliance view: met goals", compliance_view(driver, ["met"], techniques)),
+        ("Compliance view: met + partial goals", compliance_view(driver, ["met", "partial"], techniques)),
+        ("Compliance view: all 20 goals met", compliance_view(driver, ["met", "partial", "missing"], techniques)),
+        ("Mitigation view: strict (implemented)", mitigation_view(driver, ["implemented"], techniques)),
+        ("Mitigation view: lenient (+ partial)", mitigation_view(driver, ["implemented", "partial"], techniques)),
+        ("Mitigation view: all 22 controls in place",
+         mitigation_view(driver, ["implemented", "partial", "missing"], techniques)),
+        ("Phase 1 ceiling: every ATT&CK mitigation", ceiling(driver, techniques)),
+    ]
+    out = pd.DataFrame(rows, columns=["view", "techniques_covered"])
+    out["pct"] = (100 * out["techniques_covered"] / len(techniques)).round(1)
+    return out
+
+
+# ---------------------------------------------------------------- per-system coverage
+# The platform rule is written out (instead of reading APPLIES_TO) so the same query works for the
+# "profile + advisories" variant, whose extra techniques have no APPLIES_TO links.
+PAIRS_Q = """
+MATCH (s:System)-[:RUNS]->(p:Product)
+WITH s, collect(p.platforms) AS lists
+WITH s, reduce(acc = [], l IN lists | acc + [x IN l WHERE NOT x IN acc]) AS platforms
+MATCH (t:Technique) WHERE t.id IN $techniques AND any(x IN t.platforms WHERE x IN platforms)
+RETURN s.id AS system, t.id AS technique,
+       EXISTS { MATCH (c:Control {status: 'implemented'})-[p:PROTECTS]->(s),
+                      (c)-[:ALIGNS_WITH]->(:Mitigation)-[:MITIGATES]->(t)
+                WHERE $orgwide OR p.basis = 'listed' } AS strict,
+       EXISTS { MATCH (c:Control)-[p:PROTECTS]->(s) WHERE c.status IN ['implemented', 'partial']
+                                                    AND ($orgwide OR p.basis = 'listed')
+                MATCH (c)-[:ALIGNS_WITH]->(:Mitigation)-[:MITIGATES]->(t) } AS lenient,
+       EXISTS { (:Mitigation)-[:MITIGATES]->(t) } AS ceiling
+"""
+SYSTEMS_Q = """
+MATCH (s:System)
+RETURN s.id AS system, s.name AS name, s.internet_facing AS internet_facing,
+       s.hosting AS hosting, s.source_type AS source_type
+ORDER BY system
+"""
+
+
+def technique_pairs(driver, techniques, orgwide=True):
+    """One row per (system, technique) pair where the technique can run, with strict / lenient / ceiling flags.
+
+    orgwide=False ignores the PROTECTS links added by the coverage audit: the "before the audit" numbers.
+    """
+    return run(driver, PAIRS_Q, techniques=sorted(techniques), orgwide=orgwide)
+
+
+def systems(driver):
+    """Every system with its name, internet exposure, hosting and provenance."""
+    return run(driver, SYSTEMS_Q)
+
+
+def coverage_by_system(pairs, system_table):
+    """Per-system counts and % for strict, lenient and ceiling coverage, plus uncovered (strict) techniques."""
+    by = (pairs.groupby("system")[["strict", "lenient", "ceiling"]].sum()
+               .join(pairs.groupby("system").size().rename("applicable")))
+    by = system_table.set_index("system")[["name", "internet_facing"]].join(by).fillna(0)
+    for c in ["strict", "lenient", "ceiling"]:
+        by[f"{c}_pct"] = (100 * by[c] / by["applicable"].replace(0, np.nan)).round(1)
+    by["uncovered_strict"] = by["applicable"] - by["strict"]
+    return by.astype({c: int for c in ["applicable", "strict", "lenient", "ceiling", "uncovered_strict"]})
+
+
+# ---------------------------------------------------------------- dependencies and KEV
+DEPENDENCY_Q = """
+MATCH (s:System)
+OPTIONAL MATCH (x:System)-[:DEPENDS_ON*1..]->(s) WHERE x <> s
+WITH s, count(DISTINCT x) AS systems_depending
+OPTIONAL MATCH (s)<-[:DEPENDS_ON*0..]-(:System)-[:SUPPORTS]->(c:ClinicalService)
+RETURN s.id AS id, s.name AS system, COUNT { (s)<-[:DEPENDS_ON]-() } AS direct_dependents,
+       systems_depending, count(DISTINCT c) AS services_affected, coalesce(max(c.criticality), 0) AS max_criticality
+ORDER BY systems_depending DESC, services_affected DESC
+"""
+LIKELY_KEV_Q = """
+MATCH (s:System)-[:RUNS]->(p:Product)<-[a:AFFECTS]-(v:Vulnerability)
+WHERE a.likely_applies
+RETURN s.id AS system, v.id AS cve, v.vendor AS vendor, v.known_ransomware_use = 'Known' AS ransomware
+"""
+SERVICE_REACH_Q = """
+MATCH (c:ClinicalService)<-[:SUPPORTS]-(d:System)
+OPTIONAL MATCH (d)-[:DEPENDS_ON*1..]->(x:System)
+WITH c, collect(DISTINCT d.id) AS direct, collect(DISTINCT x.id) AS via
+RETURN c.id AS id, c.name AS service, c.criticality AS criticality, direct,
+       [x IN via WHERE NOT x IN direct] AS via_dependencies
+ORDER BY criticality DESC, service
+"""
+
+
+def dependencies(driver):
+    """Per system: how many systems depend on it (directly or not) and which services would lose something."""
+    return run(driver, DEPENDENCY_Q)
+
+
+def likely_kev(driver):
+    """One row per (system, KEV flaw) where the flaw affects a product the system runs and likely applies."""
+    return run(driver, LIKELY_KEV_Q)
+
+
+def kev_sets(kev_rows):
+    """{system id: set of likely-applicable CVE IDs}."""
+    return kev_rows.groupby("system")["cve"].apply(set).to_dict()
+
+
+def service_reach(driver):
+    """Per clinical service: the systems supporting it directly, and the further systems those depend on."""
+    return run(driver, SERVICE_REACH_Q).set_index("id")
+
+
+# ---------------------------------------------------------------- exposure factors
+def build_factors(pairs, kev_by_system, system_table, deps, reach):
+    """Factor tables for the exposure score (src/queries/exposure.py), for systems and for services.
+
+    pairs          technique_pairs(...)
+    kev_by_system  kev_sets(likely_kev(...)), or a variant of it
+    system_table   systems(...)
+    deps           dependencies(...)
+    reach          service_reach(...)
+    """
+    ids = list(system_table["system"])
+    internet = set(system_table.loc[system_table["internet_facing"], "system"])
+    impact = deps.set_index("id")[["systems_depending", "max_criticality"]]
+    uncovered = pairs[~pairs["strict"]].groupby("system")["technique"].apply(set).to_dict()
+
+    sys_f = pd.DataFrame({
+        "uncovered_techniques": {s: len(uncovered.get(s, ())) for s in ids},
+        "likely_kev": {s: len(kev_by_system.get(s, ())) for s in ids},
+        "internet_facing": {s: int(s in internet) for s in ids},
+        "dependencies": impact["systems_depending"].to_dict(),
+        "criticality": impact["max_criticality"].to_dict(),
+    })
+    sys_f.index.name = "system"
+
+    rows = {}
+    for sid, r in reach.iterrows():
+        allsys = list(r["direct"]) + list(r["via_dependencies"])
+        rows[sid] = {
+            "uncovered_techniques": len(set().union(*(uncovered.get(s, set()) for s in allsys))),
+            "likely_kev": len(set().union(*(kev_by_system.get(s, set()) for s in allsys))),
+            "internet_facing": sum(s in internet for s in allsys),
+            "dependencies": len(allsys),
+            "criticality": r["criticality"],
+            # the same counts using only the systems that support the service directly
+            "uncovered_direct_only": len(set().union(*(uncovered.get(s, set()) for s in r["direct"]))),
+            "likely_kev_direct_only": len(set().union(*(kev_by_system.get(s, set()) for s in r["direct"]))),
+        }
+    svc_f = pd.DataFrame(rows).T.astype(int)
+    svc_f.index.name = "service"
+    return sys_f, svc_f

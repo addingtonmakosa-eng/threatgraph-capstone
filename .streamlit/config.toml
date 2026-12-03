@@ -1,0 +1,9 @@
+# Streamlit settings for the ThreatGraph app (read when the app is started from the project folder).
+[client]
+toolbarMode = "minimal"      # hide the "Deploy" button and developer menu during the demo
+
+[browser]
+gatherUsageStats = false     # no usage data sent to Streamlit (the app must also work offline)
+
+[theme]
+primaryColor = "#1f4e79"     # same blue as "covered" in every chart

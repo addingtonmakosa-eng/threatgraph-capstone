@@ -32,7 +32,11 @@ def database():
     return os.environ.get("NEO4J_DATABASE", "neo4j")
 
 
-def run(driver, cypher, **params):
-    """Run a Cypher query and return the result as a pandas DataFrame."""
-    return driver.execute_query(cypher, params, database_=database(),
+def run(driver, cypher, database_name=None, **params):
+    """Run a Cypher query and return the result as a pandas DataFrame.
+
+    database_name names the database explicitly (the hospital layer always passes 'hospital');
+    when omitted, database() decides, as in Phase 1.
+    """
+    return driver.execute_query(cypher, params, database_=database_name or database(),
                                 result_transformer_=lambda r: r.to_df())
