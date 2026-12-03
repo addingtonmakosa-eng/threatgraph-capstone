@@ -299,16 +299,45 @@ def system_services(driver, system_id):
     return run(driver, SYSTEM_SERVICES_Q, system=system_id)
 
 
-def entry_doors(system_table, kev_rows, by_system, kev_paths):
-    """Internet-facing systems: the ways in. One row per system, most likely KEV flaws first.
+# Where a KEV flaw can be used from, judged only from CTID's `exploitation_technique` mapping:
+#   internet = exploited through Exploit Public-Facing Application (T1190) or External Remote Services (T1133)
+#   inside   = CTID-mapped, but exploited some other way (privilege escalation, a valid login, a user
+#              opening a file or link, ...): it helps an attacker who already has a foothold
+#   not classified = CTID has no mapping for the flaw (mappings lag the KEV catalog)
+INTERNET_TECHNIQUES = ["T1190", "T1133"]
+KEV_ROUTE_Q = """
+MATCH (v:Vulnerability)
+WITH v, [(v)-[e:ENABLES]->(t:Technique) WHERE e.mapping_type = 'exploitation_technique' | t.id] AS exploited_via,
+     EXISTS { (v)-[:ENABLES]->() } AS ctid_mapped
+RETURN v.id AS cve, exploited_via,
+       CASE WHEN any(x IN exploited_via WHERE x IN $internet) THEN 'internet'
+            WHEN ctid_mapped THEN 'inside' ELSE 'not classified' END AS route
+"""
+ROUTE_LABELS = {"internet": "usable from the internet", "inside": "once inside", "not classified": "not classified"}
 
-    kev_rows  likely_kev(...); by_system  coverage_by_system(...); kev_paths  paths.kev_paths(...)
+
+def kev_routes(driver):
+    """Per KEV flaw: CTID exploitation techniques and route ('internet', 'inside' or 'not classified')."""
+    return run(driver, KEV_ROUTE_Q, internet=INTERNET_TECHNIQUES).set_index("cve")
+
+
+def entry_doors(system_table, kev_rows, by_system, kev_paths, routes):
+    """Internet-facing systems: the ways in. One row per system.
+
+    Likely KEV flaws and uncovered paths are split by route (see KEV_ROUTE_Q).
+    kev_rows likely_kev(...); by_system coverage_by_system(...); kev_paths paths.kev_paths(...); routes kev_routes(...)
     """
     doors = system_table[system_table["internet_facing"]].set_index("system")[["name"]]
-    kev = kev_rows.groupby("system").agg(likely_kev=("cve", "nunique"),
-                                         ransomware_kev=("ransomware", "sum"))
-    doors = doors.join(kev).join(by_system[["uncovered_strict"]])
-    doors["uncovered_kev_paths"] = kev_paths.groupby("entry_id").size()
-    doors = doors.fillna(0).astype({c: int for c in ["likely_kev", "ransomware_kev", "uncovered_strict",
-                                                     "uncovered_kev_paths"]})
-    return doors.sort_values(["ransomware_kev", "likely_kev"], ascending=False)
+    kev = kev_rows.drop_duplicates(["system", "cve"]).join(routes["route"], on="cve")
+    counts = kev.pivot_table(index="system", columns="route", values="cve", aggfunc="count")
+    for route, col in [("internet", "kev_internet"), ("inside", "kev_inside"), ("not classified", "kev_unclassified")]:
+        doors[col] = counts[route] if route in counts else 0
+    doors["kev_ransomware"] = kev.groupby("system")["ransomware"].sum()
+    doors["likely_kev"] = kev.groupby("system").size()
+    doors = doors.join(by_system[["uncovered_strict"]])
+    p = kev_paths.join(routes["route"], on="cve")
+    doors["paths_internet"] = p[p["route"] == "internet"].groupby("entry_id").size()
+    doors["paths_inside"] = p[p["route"] != "internet"].groupby("entry_id").size()
+    num = [c for c in doors.columns if c != "name"]
+    doors[num] = doors[num].fillna(0).astype(int)
+    return doors.sort_values(["kev_internet", "likely_kev"], ascending=False)

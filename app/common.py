@@ -152,8 +152,13 @@ def kev_paths():
 
 
 @st.cache_data(show_spinner=False)
+def kev_routes():
+    return hq.kev_routes(driver())
+
+
+@st.cache_data(show_spinner=False)
 def entry_doors():
-    return hq.entry_doors(systems(), likely_kev(), exposure_tables()["coverage"], kev_paths())
+    return hq.entry_doors(systems(), likely_kev(), exposure_tables()["coverage"], kev_paths(), kev_routes())
 
 
 @st.cache_data(show_spinner=False)
@@ -170,7 +175,8 @@ def system_detail(system_id):
     unc = pairs[(pairs["system"] == system_id) & ~pairs["strict"]].set_index("technique")
     unc = info.loc[unc.index].assign(lenient=unc["lenient"]).sort_values(
         ["profile_users_direct", "name"], ascending=[False, True])
-    return {"uncovered": unc, "kev": hq.system_kev(d, system_id),
+    kev = hq.system_kev(d, system_id).join(kev_routes()["route"].map(hq.ROUTE_LABELS), on="cve")
+    return {"uncovered": unc, "kev": kev,
             "controls": hq.system_controls(d, system_id), "services": hq.system_services(d, system_id)}
 
 

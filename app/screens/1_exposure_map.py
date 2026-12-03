@@ -36,7 +36,7 @@ kev_paths = c.kev_paths()
 short = lambda name: name.split(" (")[0]   # "Claims clearinghouse connection (third party)" -> without brackets
 top3 = ex["sys_top3"].reindex(sys_scored.index).fillna(0)
 
-left, right = st.columns(2)
+left, right = st.columns([0.8, 1.2])
 with left:
     st.subheader("Most exposed systems")
     st.markdown("Score 0–1 from five visible factors: uncovered techniques, likely KEV flaws, internet-facing, "
@@ -46,10 +46,10 @@ with left:
         hide_index=True,
         column_config={
             "rank": st.column_config.NumberColumn("#", width=35),
-            "name": st.column_config.TextColumn("System", width=215),
-            "score": st.column_config.ProgressColumn("Score", format="%.2f", min_value=0, max_value=1, width=115),
+            "name": st.column_config.TextColumn("System", width=150),
+            "score": st.column_config.ProgressColumn("Score", format="%.2f", min_value=0, max_value=1, width=100),
             "top3": st.column_config.NumberColumn(
-                "Top-3 share", format="%.0f%%", width=90,
+                "Top-3 share", format="%.0f%%", width=85,
                 help="Top 3 in this share of 1,000 random weightings of the five factors. "
                      "High = the rank doesn't depend on our choice of weights."),
         })
@@ -61,28 +61,46 @@ with right:
     st.subheader("Entry doors")
     st.markdown("Internet-facing systems: where an attack from outside starts. The score rates systems one at a "
                 "time, so a door with little behind it can rank low and still matter.")
+    st.markdown("Known-exploited flaws likely to apply, **by where they can be used** (CTID's mapping of how each "
+                "flaw is exploited), then the uncovered paths to critical care they start (**Paths**: internet / inside).")
+    kev_help = ("Known-exploited flaws (CISA KEV) likely to apply: potential exposure if unpatched. ")
     st.dataframe(
-        doors.assign(name=lambda d: d["name"].map(short))[["name", "likely_kev", "ransomware_kev",
-                                                          "uncovered_kev_paths"]],
+        doors.assign(name=lambda d: d["name"].map(short),
+                     paths=lambda d: d["paths_internet"].astype(str) + " / " + d["paths_inside"].astype(str))[
+            ["name", "kev_internet", "kev_inside", "kev_unclassified", "paths"]],
         hide_index=True,
         column_config={
-            "name": st.column_config.TextColumn("System", width=215),
-            "likely_kev": st.column_config.NumberColumn("KEV flaws", width=75,
-                                                        help="Known-exploited flaws likely to apply: "
-                                                             "potential exposure if unpatched"),
-            "ransomware_kev": st.column_config.NumberColumn("Ransomware", width=85,
-                                                            help="Of those, flaws CISA flags as used in ransomware"),
-            "uncovered_kev_paths": st.column_config.NumberColumn(
-                "Paths", width=60,
-                help="Uncovered paths to critical care: ransomware-linked flaw → technique not covered here (strict) → shared hub (e.g. AD) → a system "
-                     "supporting a criticality-5 service. Counts (flaw, technique, hub) combinations."),
+            "name": st.column_config.TextColumn("System", width=150),
+            "kev_internet": st.column_config.NumberColumn(
+                "From internet", width=80,
+                help=kev_help + "Usable from the internet: CTID says the flaw is exploited through Exploit "
+                                "Public-Facing Application (T1190) or External Remote Services (T1133)."),
+            "kev_inside": st.column_config.NumberColumn(
+                "Once inside", width=75,
+                help=kev_help + "CTID maps the flaw, but it is exploited another way (privilege escalation, a valid "
+                                "login, a user opening a file or link): it helps an attacker who already has a "
+                                "foothold."),
+            "kev_unclassified": st.column_config.NumberColumn(
+                "Unclassified", width=80,
+                help=kev_help + "CTID has no mapping for these yet (its mappings lag the KEV catalog), so we can't "
+                                "say how they are used."),
+            "paths": st.column_config.TextColumn(
+                "Paths", width=70,
+                help="Uncovered paths to critical care, split by the flaw they start with (usable from the internet / "
+                     "once inside). A path is: ransomware-linked flaw → technique not covered here (strict) → shared "
+                     "hub (e.g. AD) → a system supporting a criticality-5 service; counted as (flaw, technique, hub) "
+                     "combinations."),
         })
+    portal, vpn = doors.loc["SYS-PORTAL"], doors.loc["SYS-VPN"]
     vpn_rank = int(sys_scored.loc["SYS-VPN", "rank"])
-    st.caption(f"The **VPN** ranks #{vpn_rank} on the score but is a real door: its Fortinet flaws are used by "
-               "ransomware, and its logins are Active Directory accounts. Few of its paths count as uncovered "
-               "because account controls cover Valid Accounts **on paper** (Example 1 below). "
-               f"Of {len(kev_paths)} uncovered paths, {int(doors.loc['SYS-PORTAL', 'uncovered_kev_paths'])} start at "
-               "the patient portal, mostly follow-on steps after a foothold (Example 2).")
+    st.caption(
+        f"Only flaws CTID has mapped can be classified ({int(doors['kev_unclassified'].sum())} of "
+        f"{int(doors['likely_kev'].sum())} here are not yet). The **patient portal**'s flaws are mostly Windows Server "
+        f"flaws that help **once inside** (like CLFS, Example 2): {portal['kev_internet']} usable from the internet, "
+        f"and all {portal['paths_inside']} of its uncovered paths start once inside. The **VPN** (#{vpn_rank} on the "
+        f"score) is the real door: {vpn['kev_internet']} flaws usable from the internet. Caveat: CTID's exploitation "
+        "mapping puts two Fortinet login bypasses under *once inside*, including **CVE-2024-55591** (Example 1, "
+        "mapped as privilege escalation) and CVE-2020-12812, so *From internet* is a lower bound.")
 
 with st.expander("What makes up each system's score (all 16 systems, every factor)"):
     fig = go.Figure()
@@ -112,13 +130,20 @@ src = c.systems().set_index("system").loc[sid, "source_type"]
 
 m = st.columns(5)
 m[0].metric("Exposure score", f"{row['score']:.2f}", help=f"Rank #{row['rank']} of {len(sys_scored)}")
-m[1].metric("Coverage here (strict)", f"{cov['strict_pct']:.1f}%",
-            help=f"{cov['strict']} of {cov['applicable']} profile techniques that can run here are covered by an "
-                 "implemented control (on paper).")
+if cov["applicable"]:
+    m[1].metric("Coverage on this system", f"{cov['strict_pct']:.1f}%",
+                help=f"{cov['strict']} of {cov['applicable']} profile techniques that can run on this system are "
+                     "covered by an implemented control (strict, on paper).")
+else:
+    m[1].metric("Coverage on this system", "n/a",
+                help="No ATT&CK Enterprise technique applies (medical devices are outside ATT&CK Enterprise).")
 m[2].metric("Uncovered techniques", int(row["uncovered_techniques"]))
 m[3].metric("Likely KEV flaws", int(row["likely_kev"]), help="Potential exposure if unpatched")
 m[4].metric("Internet-facing", "yes" if row["internet_facing"] else "no")
-st.caption(c.source_badge(src) + ". Threat data (ATT&CK, KEV) is real.")
+hospital_wide = c.headline_coverage()["strict"]
+st.caption((f"Coverage on this system: **{cov['strict']} of {cov['applicable']}** applicable techniques covered "
+            f"(hospital-wide: {hospital_wide}% of all technique-system pairs). " if cov["applicable"] else "")
+           + c.source_badge(src) + ". Threat data (ATT&CK, KEV) is real.")
 
 t1, t2, t3, t4 = st.tabs([f"Uncovered techniques ({len(det['uncovered'])})",
                           f"Known-exploited flaws ({len(det['kev'])})",
@@ -139,6 +164,9 @@ with t2:
     st.dataframe(det["kev"], hide_index=True, column_config={
         "cve": "CVE", "flaw": "Flaw", "product": "Product", "kev_added": "Added to KEV",
         "ransomware_linked": st.column_config.CheckboxColumn("Used by ransomware"),
+        "route": st.column_config.TextColumn(
+            "Usable", help="From CTID's mapping of how the flaw is exploited: from the internet (T1190 / T1133), "
+                           "once inside (anything else CTID maps), or not classified (no CTID mapping yet)"),
         "enables": st.column_config.ListColumn("Techniques it enables (CTID)"),
         "source_type": "Source"})
 with t3:

@@ -12,7 +12,9 @@ The overview must also show the headline numbers from src/queries/hospital.py
 
 Finally, the Exposure map's numbers are compared with the saved output of
 notebooks/Hospital_Layer.ipynb: every system and service score and rank, the share of random
-weightings in the top 3, and the KEV path counts by entry system.
+weightings in the top 3, the KEV path counts by entry system, and each system's own coverage
+on the "Look at one system" card (selected one by one in the running page). The entry-door split
+of KEV flaws and paths (from the internet / once inside / not classified) must add up to the totals.
 """
 import json
 import re
@@ -25,9 +27,9 @@ from streamlit.testing.v1 import AppTest
 APP = Path(__file__).resolve().parent
 NOTEBOOK = APP.parent / "notebooks" / "Hospital_Layer.ipynb"
 PAGES = {
-    "Security officer": ["pages/overview.py", "pages/1_exposure_map.py", "pages/2_threat_watch.py",
-                         "pages/3_incident_triage.py"],
-    "Executive": ["pages/overview.py", "pages/4_scorecard.py", "pages/5_budget_planner.py"],
+    "Security officer": ["screens/overview.py", "screens/1_exposure_map.py", "screens/2_threat_watch.py",
+                         "screens/3_incident_triage.py"],
+    "Executive": ["screens/overview.py", "screens/4_scorecard.py", "screens/5_budget_planner.py"],
 }
 
 
@@ -51,7 +53,7 @@ def main():
             ok &= fine
             print(f"{'OK ' if fine else 'BAD'} {role:16} {page:28} {took:5.2f} s  {at.title[0].value if at.title else ''}"
                   + "".join(f"\n      {e}" for e in errors))
-            if page == "pages/overview.py":
+            if page == "screens/overview.py":
                 metrics = {m.label: m.value for m in at.metric}
                 expect = {"Threat-profile techniques": "292",
                           "Covered where they run": "38.5%",
@@ -97,6 +99,8 @@ def numbers_match_notebook():
         ok &= good
         print(f"{'OK ' if good else 'BAD'} {kind}: share of random weightings in the top 3 matches "
               f"({len(shown)} rows shown in the notebook)")
+    ok &= coverage_cards_match(text)
+    ok &= entry_doors_add_up(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -104,6 +108,40 @@ def numbers_match_notebook():
     ok &= good
     print(f"{'OK ' if good else 'BAD'} KEV paths: {len(paths)} in total, by entry {by_entry}")
     return ok
+
+
+def coverage_cards_match(text):
+    """Select every system on the Exposure map and compare its coverage card with the notebook's table."""
+    # per-system coverage rows: "SYS-PHARM  Pharmacy ...  False  73  73  192  253  28.9  28.9  75.9  180"
+    nb = {m[0]: m[1] for m in re.findall(
+        r"^(SYS-\S+)\s.*?(?:True|False)\s+\d+\s+\d+\s+\d+\s+\d+\s+(\S+)\s+\S+\s+\S+\s+\d+$", text, re.M)}
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at.run()
+    at.switch_page("screens/1_exposure_map.py").run()
+    bad = {}
+    for sid, expected in nb.items():
+        at.selectbox(key="exposure_system").set_value(sid).run()
+        shown = next(m.value for m in at.metric if m.label == "Coverage on this system")
+        if shown != ("n/a" if expected == "NaN" else f"{expected}%") or at.exception:
+            bad[sid] = (expected, shown)
+    good = len(nb) == 16 and not bad
+    print(f"{'OK ' if good else 'BAD'} each system's coverage card shows its own figure ({len(nb)} systems, "
+          f"e.g. pharmacy {nb.get('SYS-PHARM')}%)" + (f"\n      {bad}" if bad else ""))
+    return good
+
+
+def entry_doors_add_up(c):
+    """KEV flaws and paths split by route must add up to the unsplit totals."""
+    doors, paths = c.entry_doors(), c.kev_paths()
+    kev_ok = (doors[["kev_internet", "kev_inside", "kev_unclassified"]].sum(axis=1) == doors["likely_kev"]).all()
+    by_entry = paths.groupby("entry_id").size().reindex(doors.index).fillna(0).astype(int)
+    paths_ok = (doors["paths_internet"] + doors["paths_inside"] == by_entry).all()
+    good = bool(kev_ok and paths_ok)
+    p = doors.loc["SYS-PORTAL"]
+    print(f"{'OK ' if good else 'BAD'} entry doors: route split adds up (portal: {p['kev_internet']} from internet, "
+          f"{p['kev_inside']} once inside, {p['kev_unclassified']} unclassified; paths "
+          f"{p['paths_internet']} internet / {p['paths_inside']} inside)")
+    return good
 
 
 if __name__ == "__main__":
