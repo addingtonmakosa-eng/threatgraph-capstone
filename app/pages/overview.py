@@ -34,23 +34,24 @@ n_profile = len(c.profile_techniques())
 elapsed = time.perf_counter() - t0
 
 n = ov["counts"]
-cols = st.columns(5)
+cols = st.columns([1, 1, 1, 2.2])   # the KEV figure is a phrase, so it gets a wide column
 cols[0].metric("Systems", n.get("System", 0))
 cols[1].metric("Clinical services", n.get("ClinicalService", 0))
 cols[2].metric("Security controls", n.get("Control", 0))
-cols[3].metric("Known-exploited flaws", n.get("Vulnerability", 0),
-               help="CISA Known Exploited Vulnerabilities that match a product we run. A match means "
+cols[3].metric("Known-exploited flaws", f"{ov['kev_likely']} likely to apply",
+               help=f"{n.get('Vulnerability', 0)} matched in total (older Windows flaws flagged unlikely). "
+                    "CISA Known Exploited Vulnerabilities in products we run; a match means "
                     "'potential exposure if unpatched', not a confirmed vulnerability.")
-cols[4].metric("CISA ransomware advisories", n.get("Advisory", 0))
 
-cols = st.columns(3)
-cols[0].metric("Techniques in the healthcare threat profile", n_profile,
-               help="Everything the 11 hospital ransomware strains and the 8 groups known to deploy them can do.")
-cols[1].metric("Threats covered on the system where they run", f"{cov['strict']}%",
-               help=f"Across {cov['pairs']:,} technique-system pairs, the share where an implemented control "
+cols = st.columns(4)
+cols[3].metric("CISA advisories", n.get("Advisory", 0))
+cols[0].metric("Threat-profile techniques", n_profile,
+               help="The healthcare threat profile: everything the 11 hospital ransomware strains and the 8 groups known to deploy them can do.")
+cols[1].metric("Covered where they run", f"{cov['strict']}%",
+               help=f"Threats covered on the system where they run: across {cov['pairs']:,} technique-system pairs, the share where an implemented control "
                     "maps to an ATT&CK mitigation. This is coverage on paper: a mapped control may still "
                     "fail against a specific flaw.")
-cols[2].metric("…counting partial controls too", f"{cov['lenient']}%")
+cols[2].metric("…with partial controls", f"{cov['lenient']}%")
 
 with st.expander("Sources and versions"):
     st.markdown(
@@ -66,5 +67,5 @@ st.markdown("A **fictional** 250-bed community hospital in New Jersey. Every pie
 st.markdown("\n".join(f"- **{k}**: {v}" for k, v in c.SOURCE_TYPES.items()))
 st.dataframe(c.hospital_fields(ov["hospital"]), hide_index=True,
              column_config={"field": "Field", "value": "Value", "source_type": "Source"})
-st.caption("Wording rule: we say “groups known to deploy the ransomware used at Change Healthcare / Ascension”, "
-           "never “the attackers”. Nothing here identifies who attacked those hospitals.")
+st.caption("Groups named here are known to deploy the ransomware used at Change Healthcare and Ascension. "
+           "Nothing here identifies who attacked those hospitals.")

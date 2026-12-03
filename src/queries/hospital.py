@@ -238,3 +238,77 @@ def build_factors(pairs, kev_by_system, system_table, deps, reach):
     svc_f = pd.DataFrame(rows).T.astype(int)
     svc_f.index.name = "service"
     return sys_f, svc_f
+
+
+# ---------------------------------------------------------------- one system in detail (app: Exposure map)
+TECHNIQUE_INFO_Q = """
+MATCH (t:Technique) WHERE t.id IN $techniques
+RETURN t.id AS technique, t.name AS name,
+       [(t)-[:PART_OF]->(ta:Tactic) | ta.name] AS tactics,
+       size([(x)-[:USES]->(t) WHERE x.id IN $seeds | x]) AS profile_users_direct,
+       COUNT { (:Mitigation)-[:MITIGATES]->(t) } > 0 AS has_mitigation
+"""
+SYSTEM_KEV_Q = """
+MATCH (s:System {id: $system})-[:RUNS]->(p:Product)<-[a:AFFECTS]-(v:Vulnerability)
+WHERE a.likely_applies
+RETURN v.id AS cve, v.name AS flaw, p.name AS product, toString(v.date_added) AS kev_added,
+       v.known_ransomware_use = 'Known' AS ransomware_linked,
+       [(v)-[:ENABLES]->(t:Technique) | t.id] AS enables,
+       v.source_type AS source_type
+ORDER BY ransomware_linked DESC, kev_added DESC
+"""
+SYSTEM_CONTROLS_Q = """
+MATCH (c:Control)-[r:PROTECTS|GAP_ON]->(:System {id: $system})
+RETURN c.id AS control, c.name AS name, c.status AS status,
+       CASE type(r) WHEN 'PROTECTS' THEN 'in place here' ELSE 'gap: should apply, not in place' END AS here,
+       coalesce(r.basis, '') AS basis, coalesce(r.justification, '') AS why,
+       [(c)-[:ALIGNS_WITH]->(m:Mitigation) | m.name] AS mitigations,
+       r.source_type AS source_type
+ORDER BY here DESC, status, control
+"""
+SYSTEM_SERVICES_Q = """
+MATCH (s:System {id: $system})
+OPTIONAL MATCH (s)<-[:DEPENDS_ON*0..]-(x:System)-[sp:SUPPORTS]->(c:ClinicalService)
+WITH c, min(CASE WHEN x = s THEN 0 ELSE 1 END) AS indirect,
+     collect(DISTINCT CASE WHEN x <> s THEN x.name END) AS through
+WHERE c IS NOT NULL
+RETURN c.name AS service, c.criticality AS criticality,
+       CASE indirect WHEN 0 THEN 'directly' ELSE 'through systems that depend on it' END AS how,
+       [n IN through WHERE n IS NOT NULL] AS through_systems, c.source_type AS source_type
+ORDER BY indirect, criticality DESC, service
+"""
+
+
+def technique_info(driver, techniques):
+    """Name, tactics, number of profile strains/groups using it directly, and whether any mitigation exists."""
+    return run(driver, TECHNIQUE_INFO_Q, techniques=sorted(techniques), seeds=profile.SEED_IDS).set_index("technique")
+
+
+def system_kev(driver, system_id):
+    """Likely-applicable KEV flaws on one system ('potential exposure if unpatched')."""
+    return run(driver, SYSTEM_KEV_Q, system=system_id)
+
+
+def system_controls(driver, system_id):
+    """Controls in place on one system (PROTECTS) and the gaps (GAP_ON)."""
+    return run(driver, SYSTEM_CONTROLS_Q, system=system_id)
+
+
+def system_services(driver, system_id):
+    """Clinical services that need one system, directly or through systems that depend on it."""
+    return run(driver, SYSTEM_SERVICES_Q, system=system_id)
+
+
+def entry_doors(system_table, kev_rows, by_system, kev_paths):
+    """Internet-facing systems: the ways in. One row per system, most likely KEV flaws first.
+
+    kev_rows  likely_kev(...); by_system  coverage_by_system(...); kev_paths  paths.kev_paths(...)
+    """
+    doors = system_table[system_table["internet_facing"]].set_index("system")[["name"]]
+    kev = kev_rows.groupby("system").agg(likely_kev=("cve", "nunique"),
+                                         ransomware_kev=("ransomware", "sum"))
+    doors = doors.join(kev).join(by_system[["uncovered_strict"]])
+    doors["uncovered_kev_paths"] = kev_paths.groupby("entry_id").size()
+    doors = doors.fillna(0).astype({c: int for c in ["likely_kev", "ransomware_kev", "uncovered_strict",
+                                                     "uncovered_kev_paths"]})
+    return doors.sort_values(["ransomware_kev", "likely_kev"], ascending=False)

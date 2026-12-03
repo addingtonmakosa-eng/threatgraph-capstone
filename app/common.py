@@ -17,7 +17,9 @@ import streamlit as st
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from queries import exposure  # noqa: E402
 from queries import hospital as hq  # noqa: E402
+from queries import paths  # noqa: E402
 
 HOSPITAL = "NJ-CH-250"
 ROLES = ["Security officer", "Executive"]
@@ -77,7 +79,9 @@ def overview():
     meta = hq.run(d, "MATCH (m:Metadata {name: 'ThreatGraph'}) RETURN m.attack_version AS v")["v"][0]
     kev = hq.run(d, "MATCH (v:Vulnerability) RETURN v.source_ref AS ref, max(v.date_added) AS latest")
     hospital = hq.run(d, "MATCH (h:Hospital) RETURN properties(h) AS p")["p"][0]
-    return {"counts": counts, "attack_version": meta, "kev_ref": kev["ref"][0],
+    likely = hq.run(d, """MATCH (v:Vulnerability) WHERE EXISTS { (v)-[a:AFFECTS]->() WHERE a.likely_applies }
+                           RETURN count(v) AS n""")["n"][0]
+    return {"counts": counts, "kev_likely": int(likely), "attack_version": meta, "kev_ref": kev["ref"][0],
             "kev_latest": str(kev["latest"][0]), "hospital": hospital}
 
 
@@ -112,3 +116,78 @@ def hospital_fields(h):
              "source_type": "real" if key in h.get("real_fields", []) else "assumed"}
             for key, label in labels.items()]
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------- exposure (same pipeline as Hospital_Layer.ipynb)
+@st.cache_data(show_spinner="Scoring exposure…")
+def exposure_tables():
+    """Scores, factors and the sensitivity check for systems and services, exactly as in the notebook.
+
+    Returns a dict of DataFrames: sys_scored, svc_scored, sys_top3, svc_top3, coverage (per system).
+    """
+    d = driver()
+    pairs, table = technique_pairs(), systems()
+    deps, reach = hq.dependencies(d), hq.service_reach(d)
+    sys_f, svc_f = hq.build_factors(pairs, hq.kev_sets(likely_kev()), table, deps, reach)
+    _, _, sys_top3 = exposure.sensitivity(sys_f)
+    _, _, svc_top3 = exposure.sensitivity(svc_f[exposure.FACTORS])
+    names = table.set_index("system")["name"]
+    sys_scored = exposure.score(sys_f)
+    sys_scored.insert(0, "name", names)
+    svc_scored = exposure.score(svc_f[exposure.FACTORS])
+    svc_scored.insert(0, "name", reach["service"])
+    svc_scored = svc_scored.join(svc_f[["uncovered_direct_only"]])
+    return {"sys_scored": sys_scored, "svc_scored": svc_scored, "sys_top3": sys_top3, "svc_top3": svc_top3,
+            "coverage": hq.coverage_by_system(pairs, table)}
+
+
+@st.cache_data(show_spinner=False)
+def likely_kev():
+    return hq.likely_kev(driver())
+
+
+@st.cache_data(show_spinner="Finding attack paths from known-exploited flaws…")
+def kev_paths():
+    return paths.kev_paths(driver(), profile_techniques())
+
+
+@st.cache_data(show_spinner=False)
+def entry_doors():
+    return hq.entry_doors(systems(), likely_kev(), exposure_tables()["coverage"], kev_paths())
+
+
+@st.cache_data(show_spinner=False)
+def technique_info():
+    return hq.technique_info(driver(), profile_techniques())
+
+
+@st.cache_data(show_spinner=False)
+def system_detail(system_id):
+    """Everything the 'look at one system' panel shows, for one system."""
+    d = driver()
+    pairs = technique_pairs()
+    info = technique_info()
+    unc = pairs[(pairs["system"] == system_id) & ~pairs["strict"]].set_index("technique")
+    unc = info.loc[unc.index].assign(lenient=unc["lenient"]).sort_values(
+        ["profile_users_direct", "name"], ascending=[False, True])
+    return {"uncovered": unc, "kev": hq.system_kev(d, system_id),
+            "controls": hq.system_controls(d, system_id), "services": hq.system_services(d, system_id)}
+
+
+@st.cache_data(show_spinner="Drawing the worked example…")
+def worked_example(key):
+    """Detail tables and the picture (PNG bytes) for one worked example in paths.EXAMPLES."""
+    import io
+
+    import matplotlib
+    matplotlib.use("Agg")   # draw off-screen; the app shows the PNG
+    import matplotlib.pyplot as plt
+
+    d, ex = driver(), paths.EXAMPLES[key]
+    detail, hops = paths.example_detail(d, ex), paths.hop_coverage(d, ex)
+    fig = paths.draw_path(ex, detail, hops)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return {"png": buf.getvalue(), "detail": detail, "hops": hops,
+            "mappings": paths.cve_mappings(d, ex["cve"], ex["entry"], profile_techniques())}

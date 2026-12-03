@@ -1,14 +1,230 @@
-"""Exposure map (Security workspace: where are we most exposed, and how could an attack get in?). Placeholder until step 3.2."""
+"""Screen 1: Exposure map (Security workspace).
+
+Where are we most exposed, and how could an attack get in? Every number comes from the same
+functions as notebooks/Hospital_Layer.ipynb (src/queries/hospital.py, exposure.py, paths.py).
+"""
+import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
 
+FACTOR_LABELS = {
+    "uncovered_techniques": "Uncovered techniques",
+    "likely_kev": "Likely KEV flaws",
+    "internet_facing": "Internet-facing",
+    "dependencies": "Dependencies",
+    "criticality": "Service criticality",
+}
+FACTOR_HELP = {
+    "uncovered_techniques": "Threat-profile techniques that can run here and that no implemented control covers",
+    "likely_kev": "Known-exploited flaws (CISA KEV) in products here that likely apply: potential exposure if unpatched",
+    "internet_facing": "Reachable from the internet (1 = yes)",
+    "dependencies": "Systems that depend on it, directly or indirectly",
+    "criticality": "Highest criticality (1–5, assumed) of the clinical services that need it",
+}
+FACTOR_COLORS = dict(zip(FACTOR_LABELS, ["#1f4e79", "#cc0000", "#e69138", "#6aa84f", "#8e7cc3"]))
+
 st.title("Exposure map")
-st.caption("Security workspace: where are we most exposed, and how could an attack get in?")
-c.coming_soon("3.2", [
-    "Most exposed systems (five-factor score, each factor visible) and how stable the ranking is",
-    "Entry doors: internet-facing systems with known-exploited flaws, and the paths that start there",
-    "Click a system: uncovered techniques, likely KEV flaws, controls in place vs gaps, services it supports",
-    "The two worked attack paths (Fortinet: covered on paper, not in reality; CLFS: after a foothold)",
-    "Clinical services ranking (Pharmacy first; the order below it is not meaningful)",
-])
+st.caption("Where are we most exposed, and how could an attack get in?")
+
+ex = c.exposure_tables()
+sys_scored, svc_scored = ex["sys_scored"], ex["svc_scored"]
+doors = c.entry_doors()
+kev_paths = c.kev_paths()
+
+# ------------------------------------------------------------------ the two lists, side by side
+short = lambda name: name.split(" (")[0]   # "Claims clearinghouse connection (third party)" -> without brackets
+top3 = ex["sys_top3"].reindex(sys_scored.index).fillna(0)
+
+left, right = st.columns(2)
+with left:
+    st.subheader("Most exposed systems")
+    st.markdown("Score 0–1 from five visible factors: uncovered techniques, likely KEV flaws, internet-facing, "
+                "dependencies and service criticality (full breakdown below).")
+    st.dataframe(
+        sys_scored.head(8).assign(name=lambda d: d["name"].map(short), top3=top3)[["rank", "name", "score", "top3"]],
+        hide_index=True,
+        column_config={
+            "rank": st.column_config.NumberColumn("#", width=35),
+            "name": st.column_config.TextColumn("System", width=215),
+            "score": st.column_config.ProgressColumn("Score", format="%.2f", min_value=0, max_value=1, width=115),
+            "top3": st.column_config.NumberColumn(
+                "Top-3 share", format="%.0f%%", width=90,
+                help="Top 3 in this share of 1,000 random weightings of the five factors. "
+                     "High = the rank doesn't depend on our choice of weights."),
+        })
+    ad = sys_scored.iloc[0]
+    st.caption(f"**{short(ad['name'])}** is #1 and the robust result: top 3 in {top3.iloc[0]:.0f}% of random "
+               "weightings. Below it, the order depends on the weights.")
+
+with right:
+    st.subheader("Entry doors")
+    st.markdown("Internet-facing systems: where an attack from outside starts. The score rates systems one at a "
+                "time, so a door with little behind it can rank low and still matter.")
+    st.dataframe(
+        doors.assign(name=lambda d: d["name"].map(short))[["name", "likely_kev", "ransomware_kev",
+                                                          "uncovered_kev_paths"]],
+        hide_index=True,
+        column_config={
+            "name": st.column_config.TextColumn("System", width=215),
+            "likely_kev": st.column_config.NumberColumn("KEV flaws", width=75,
+                                                        help="Known-exploited flaws likely to apply: "
+                                                             "potential exposure if unpatched"),
+            "ransomware_kev": st.column_config.NumberColumn("Ransomware", width=85,
+                                                            help="Of those, flaws CISA flags as used in ransomware"),
+            "uncovered_kev_paths": st.column_config.NumberColumn(
+                "Paths", width=60,
+                help="Uncovered paths to critical care: ransomware-linked flaw → technique not covered here (strict) → shared hub (e.g. AD) → a system "
+                     "supporting a criticality-5 service. Counts (flaw, technique, hub) combinations."),
+        })
+    vpn_rank = int(sys_scored.loc["SYS-VPN", "rank"])
+    st.caption(f"The **VPN** ranks #{vpn_rank} on the score but is a real door: its Fortinet flaws are used by "
+               "ransomware, and its logins are Active Directory accounts. Few of its paths count as uncovered "
+               "because account controls cover Valid Accounts **on paper** (Example 1 below). "
+               f"Of {len(kev_paths)} uncovered paths, {int(doors.loc['SYS-PORTAL', 'uncovered_kev_paths'])} start at "
+               "the patient portal, mostly follow-on steps after a foothold (Example 2).")
+
+with st.expander("What makes up each system's score (all 16 systems, every factor)"):
+    fig = go.Figure()
+    ordered = sys_scored.iloc[::-1]
+    for f, label in FACTOR_LABELS.items():
+        fig.add_bar(y=ordered["name"].map(short), x=ordered[f"contrib_{f}"], name=label, orientation="h",
+                    marker_color=FACTOR_COLORS[f], hovertemplate="%{y}<br>" + label + ": %{x:.3f}<extra></extra>")
+    fig.update_layout(barmode="stack", height=520, margin=dict(l=10, r=10, t=10, b=10),
+                      xaxis_title="exposure score (0–1)", legend=dict(orientation="h", y=-0.12))
+    st.plotly_chart(fig, width="stretch")
+    st.dataframe(
+        sys_scored[["rank", "name", "score"] + list(FACTOR_LABELS)].assign(top3=top3), hide_index=True,
+        column_config={
+            "rank": "#", "name": "System", "score": st.column_config.NumberColumn("Score", format="%.3f"),
+            **{f: st.column_config.NumberColumn(FACTOR_LABELS[f], help=FACTOR_HELP[f]) for f in FACTOR_LABELS},
+            "top3": st.column_config.NumberColumn("Top 3 in random weightings", format="%.1f%%")})
+
+# ------------------------------------------------------------------ one system in detail
+st.divider()
+st.subheader("Look at one system")
+names = sys_scored["name"]
+sid = st.selectbox("System", list(names.index), format_func=lambda i: f"#{sys_scored.loc[i, 'rank']}  {names[i]}",
+                   key="exposure_system")
+row, cov = sys_scored.loc[sid], ex["coverage"].loc[sid]
+det = c.system_detail(sid)
+src = c.systems().set_index("system").loc[sid, "source_type"]
+
+m = st.columns(5)
+m[0].metric("Exposure score", f"{row['score']:.2f}", help=f"Rank #{row['rank']} of {len(sys_scored)}")
+m[1].metric("Coverage here (strict)", f"{cov['strict_pct']:.1f}%",
+            help=f"{cov['strict']} of {cov['applicable']} profile techniques that can run here are covered by an "
+                 "implemented control (on paper).")
+m[2].metric("Uncovered techniques", int(row["uncovered_techniques"]))
+m[3].metric("Likely KEV flaws", int(row["likely_kev"]), help="Potential exposure if unpatched")
+m[4].metric("Internet-facing", "yes" if row["internet_facing"] else "no")
+st.caption(c.source_badge(src) + ". Threat data (ATT&CK, KEV) is real.")
+
+t1, t2, t3, t4 = st.tabs([f"Uncovered techniques ({len(det['uncovered'])})",
+                          f"Known-exploited flaws ({len(det['kev'])})",
+                          "Controls in place vs gaps",
+                          f"Clinical services that need it ({len(det['services'])})"])
+with t1:
+    st.markdown("Threat-profile techniques that can run on this system and that **no implemented control** covers. "
+                "Most-used by the healthcare profile first.")
+    st.dataframe(det["uncovered"].reset_index(), hide_index=True, column_config={
+        "technique": "ATT&CK ID", "name": "Technique", "tactics": "Tactic",
+        "profile_users_direct": st.column_config.NumberColumn(
+            "Used directly by (of 19)", help="Ransomware strains and groups in the healthcare profile using it directly"),
+        "has_mitigation": st.column_config.CheckboxColumn("Any ATT&CK mitigation exists"),
+        "lenient": st.column_config.CheckboxColumn("Covered by a partial control")})
+with t2:
+    st.markdown("**Potential exposure if unpatched.** CISA's catalog has no version numbers, so a match means "
+                "the product is affected by a flaw attackers have used, not that ours is vulnerable.")
+    st.dataframe(det["kev"], hide_index=True, column_config={
+        "cve": "CVE", "flaw": "Flaw", "product": "Product", "kev_added": "Added to KEV",
+        "ransomware_linked": st.column_config.CheckboxColumn("Used by ransomware"),
+        "enables": st.column_config.ListColumn("Techniques it enables (CTID)"),
+        "source_type": "Source"})
+with t3:
+    st.markdown("**In place here**: the control protects this system (`listed` = named for it; "
+                "`org-wide scope rule` = an organization-wide control that reaches it). "
+                "**Gap**: the control should apply here but is not in place.")
+    st.dataframe(det["controls"], hide_index=True, column_config={
+        "control": "ID", "name": "Control", "status": "Status overall", "here": "On this system",
+        "basis": "Why it counts here", "why": "Scope rule", "mitigations": st.column_config.ListColumn(
+            "ATT&CK mitigations it represents"), "source_type": "Source"})
+with t4:
+    st.markdown("Services that use this system directly, or use a system that depends on it.")
+    st.dataframe(det["services"], hide_index=True, column_config={
+        "service": "Clinical service", "criticality": st.column_config.NumberColumn("Criticality (1–5, assumed)"),
+        "how": "Needs it", "through_systems": st.column_config.ListColumn("Through"), "source_type": "Source"})
+
+# ------------------------------------------------------------------ worked paths
+st.divider()
+st.subheader("Two attack paths, step by step")
+tab1, tab2 = st.tabs(["Example 1: Fortinet VPN flaw (covered on paper, not in reality)",
+                      "Example 2: Windows CLFS flaw (after an attacker is already on the portal server)"])
+
+with tab1:
+    w = c.worked_example("fortinet")
+    hops = w["hops"].set_index("id")
+    vpn_controls = int(hops.loc["SYS-VPN", "implemented_controls_covering_it"])
+    st.image(w["png"], width="stretch")
+    st.markdown(f"""
+**CVE-2024-55591** lets an attacker with **no login** become super-admin on the Fortinet appliance that runs our
+firewall and VPN. CISA lists it as known-exploited and used by ransomware.
+
+- **On paper, covered.** CTID maps the flaw's main effect to *Valid Accounts*. {vpn_controls} implemented account
+  controls (training, joiner-mover-leaver, unique credentials, separate admin accounts) count against Valid Accounts
+  on the VPN, so the coverage metric calls this step covered.
+- **In reality, not.** Those controls protect how accounts are used. This flaw **skips login entirely**, and a
+  super-admin can create accounts of their own. Only patching the appliance would close it, and patching is
+  **not in place** on the firewall/VPN.
+- **Why it reaches patient care.** VPN logins are Active Directory accounts; the EHR signs staff in through the same
+  AD; the Emergency Department runs on the EHR.
+
+**Lesson:** coverage counts whether a mapped defense exists, not whether it works against this specific flaw.""")
+    with st.expander("The data behind the picture"):
+        st.dataframe(w["hops"], hide_index=True)
+        st.dataframe(w["mappings"], hide_index=True)
+
+with tab2:
+    w = c.worked_example("clfs")
+    st.image(w["png"], width="stretch")
+    st.markdown("""
+**CVE-2023-28252** is a Windows CLFS **privilege escalation**, not a way in. An attacker who **already has a
+foothold** on a Windows machine uses it to become SYSTEM (full control). It shows up here because the patient portal
+runs Windows Server 2022.
+
+How CTID maps it:
+- **how it's exploited:** *Valid Accounts* (the attacker needs a login first);
+- **main effect:** *Exploitation for Privilege Escalation* (SYSTEM rights);
+- **follow-on steps:** *Data Encrypted for Impact*, credential dumping, lateral movement. These come from a reported
+  **Black Basta** intrusion (the ransomware used at Ascension): what attackers did next, not what the flaw does.
+
+So read the path as: **after an attacker is already on the portal server**, the flaw gives full control; with the
+server's AD access, the attacker can reach the EHR and encrypt it. No implemented control covers encryption on any of
+these systems; backups are only partial. The portal is patched monthly, so this matters if patching lags.""")
+    with st.expander("The data behind the picture"):
+        st.dataframe(w["hops"], hide_index=True)
+        st.dataframe(w["mappings"], hide_index=True)
+
+# ------------------------------------------------------------------ clinical services
+st.divider()
+st.subheader("Clinical services most exposed")
+first, rest = svc_scored.iloc[0], svc_scored.iloc[1:6]
+spread = rest["score"].max() - rest["score"].min()
+st.markdown(f"**{first['name']}** is the most exposed service (score {first['score']:.2f}); it is in the top 3 in "
+            f"{ex['svc_top3'].get(svc_scored.index[0], 0):.0f}% of random weightings. Both case studies hit it: "
+            f"Ascension lost medication systems, and Change Healthcare disrupted prescriptions.")
+st.info(f"**The order below {first['name'].split(' and ')[0]} is not meaningful:** the next five services score within "
+        f"{spread:.2f} of each other ({rest['score'].min():.2f}–{rest['score'].max():.2f}), and their order depends on "
+        "the assumed criticality.", icon="ℹ️")
+fig = go.Figure()
+ordered = svc_scored.iloc[::-1]
+colors = [c.COLORS["uncovered"] if i == svc_scored.index[0] else c.COLORS["service"] for i in ordered.index]
+fig.add_bar(y=ordered["name"], x=ordered["score"], orientation="h", marker_color=colors,
+            text=ordered["score"].map("{:.2f}".format), textposition="outside",
+            customdata=ordered[["uncovered_direct_only", "uncovered_techniques", "criticality"]],
+            hovertemplate="%{y}<br>score %{x:.3f}<br>uncovered techniques: %{customdata[0]} from its own systems, "
+                          "%{customdata[1]} with dependencies<br>criticality %{customdata[2]}<extra></extra>")
+fig.update_layout(height=380, margin=dict(l=10, r=40, t=10, b=10), xaxis=dict(range=[0, 1.1], title="exposure score"))
+st.plotly_chart(fig, width="stretch")
+st.caption("Criticality is assumed (1–5). Uncovered techniques count every system a service needs, including "
+           "shared infrastructure (AD, virtualization, firewall, EHR).")
