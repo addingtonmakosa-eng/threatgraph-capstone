@@ -1,5 +1,7 @@
 # App Plan: Phases 3 and 4 (ThreatGraph app)
 
+> **Replaced for the presentation by `STORY_APP_PLAN.md` (Dec 6).** The app built from this plan stays in `app/` (git tag `full-version-app`).
+
 *Agreed Dec 2, 2026. Read with `PROJECT_CONTEXT.md`, `ARCHITECTURE.md`, `PHASE2_PLAN.md` and `FINDINGS_SUMMARY.md`.*
 
 ## Goal

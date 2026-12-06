@@ -10,14 +10,17 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 - `notebooks/`: analysis notebook (EDA, deeper Cypher, GDS)
 - `data/hospital/`, `data/external/`: the fictional hospital NJ-CH-250 and the public data it is checked against
 - `src/hospital/`: hospital-layer loaders; `src/queries/`: queries shared by the notebooks and the app
-- `app/`: Streamlit app (Security officer and Executive views)
+- `story/`: the presentation app, ThreatGraph as an 8-chapter visual story about Willowmere Community Hospital (`docs/STORY_APP_PLAN.md`)
+- `app/`: the full analyst tool (Security officer and Executive views; git tag `full-version-app`)
 - `docs/`: proposal, plans, findings (`FINDINGS_SUMMARY.md`), demo script
 
 ## Run
 ```bash
 ~/capstone-venv/bin/python src/etl.py data/raw/enterprise-attack.json data/processed
 ~/capstone-venv/bin/python src/load_neo4j.py data/processed      # reads the Neo4j login from .env
-~/capstone-venv/bin/streamlit run app/Home.py                    # the app (after the setup below)
+~/capstone-venv/bin/streamlit run story/Home.py                  # the presentation app (after the setup below)
+~/capstone-venv/bin/streamlit run app/Home.py                    # the full analyst tool
+~/capstone-venv/bin/python story/smoke_test.py                   # story app checks (no browser)
 ```
 
 ## Setup on a new laptop
