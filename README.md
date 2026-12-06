@@ -8,13 +8,96 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 - `src/etl.py`: parses STIX into nodes and relationships, dropping revoked and deprecated objects
 - `src/load_neo4j.py`: loads the CSVs into Neo4j, creates uniqueness constraints and validates the counts
 - `notebooks/`: analysis notebook (EDA, deeper Cypher, GDS)
-- `docs/`: proposal
+- `data/hospital/`, `data/external/`: the fictional hospital NJ-CH-250 and the public data it is checked against
+- `src/hospital/`: hospital-layer loaders; `src/queries/`: queries shared by the notebooks and the app
+- `app/`: Streamlit app (Security officer and Executive views)
+- `docs/`: proposal, plans, findings (`FINDINGS_SUMMARY.md`), demo script
 
 ## Run
 ```bash
 ~/capstone-venv/bin/python src/etl.py data/raw/enterprise-attack.json data/processed
-NEO4J_PASSWORD=... ~/capstone-venv/bin/python src/load_neo4j.py data/processed
+~/capstone-venv/bin/python src/load_neo4j.py data/processed      # reads the Neo4j login from .env
+~/capstone-venv/bin/streamlit run app/Home.py                    # the app (after the setup below)
 ```
+
+## Setup on a new laptop
+
+From an empty laptop to the working app, in order. Takes about 30 minutes, most of it downloads. Every
+script checks its own counts and prints `OK` or `BAD`; stop at the first `BAD`. Tested on Dec 5, 2026 from a
+fresh copy of this repo, a new virtual environment and an empty Neo4j 2026.10.2 Enterprise server with GDS:
+every count matched and the smoke test passed.
+
+**1. Neo4j Desktop and GDS**
+1. Install [Neo4j Desktop](https://neo4j.com/download/) (free).
+2. Create a local instance named `threatgraph`, version **2026.10.x**, and choose a password. Keep the password
+   to yourself: it goes only into `.env` (step 3), never into code, chat or git.
+3. In the instance's **Plugins** panel, install **Graph Data Science**, then start the instance.
+4. Open the query window, switch to the `system` database and create the second database:
+   ```cypher
+   CREATE DATABASE hospital IF NOT EXISTS WAIT
+   ```
+   Then `SHOW DATABASES` should list `neo4j`, `hospital` and `system`, all `online`. (Desktop instances are
+   Enterprise developer editions, so they allow more than one database.)
+
+**2. Code and Python packages**
+```bash
+git clone <repo URL> ThreatGraph && cd ThreatGraph   # or copy the project folder (without its .env)
+python3 -m venv ~/capstone-venv                       # tested with Python 3.15
+~/capstone-venv/bin/pip install -r requirements.txt
+```
+All commands below run from the `ThreatGraph` folder.
+
+**3. The `.env` file** (login for every script, notebook and the app; `.gitignore` keeps it out of git).
+Create a file named `.env` in the `ThreatGraph` folder with these three lines, then replace the placeholder
+with your own Neo4j password:
+```
+NEO4J_URI=bolt://localhost:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=PUT_YOUR_PASSWORD_HERE
+```
+Don't add `NEO4J_DATABASE` to `.env`. It is used once, on the command line, in step 5.
+
+**4. ATT&CK into the default database** (Phase 1, the graded notebook's graph)
+```bash
+~/capstone-venv/bin/python src/load_neo4j.py data/processed
+```
+Expect `All counts match.` (1,842 nodes, 21,838 relationships). The ETL output in `data/processed/` is in git.
+To rebuild it from the STIX file first: `~/capstone-venv/bin/python src/etl.py data/raw/enterprise-attack.json data/processed`
+(only the `source_file` path in `summary.json` changes).
+
+**5. ATT&CK into the `hospital` database** (the same graph, which the hospital layer builds on)
+```bash
+NEO4J_DATABASE=hospital ~/capstone-venv/bin/python src/load_neo4j.py data/processed
+```
+
+**6. The hospital layer, in this order** (each script names the `hospital` database itself and uses MERGE, so
+re-running one is safe)
+```bash
+~/capstone-venv/bin/python src/hospital/load_hospital.py      # hospital, services, systems, products, controls
+~/capstone-venv/bin/python src/hospital/load_requirements.py  # HHS goals, HICP, NIST, CTID mappings
+~/capstone-venv/bin/python src/hospital/load_kev.py           # CISA KEV flaws in our products
+~/capstone-venv/bin/python src/hospital/load_advisories.py    # CISA #StopRansomware advisories
+~/capstone-venv/bin/python src/hospital/snapshot.py           # scorecard baseline
+~/capstone-venv/bin/python src/hospital/snapshot.py --plan    # scorecard "after the planned budget" bar
+```
+All inputs are saved in `data/external/` and `data/hospital/`, so nothing is downloaded. Notices such as
+"property key does not exist" on a first run are harmless.
+
+**7. Check**
+```bash
+~/capstone-venv/bin/python src/hospital/check_isolation.py   # expect: hospital total 2,370 nodes, 30,349 relationships
+~/capstone-venv/bin/python app/smoke_test.py                 # expect: every line starts with OK (27 lines)
+```
+
+**8. Use it**
+- App: `~/capstone-venv/bin/streamlit run app/Home.py`, then open the address it prints. It works offline;
+  only the Threat watch "check for new KEV entries" button goes online, and it falls back to the saved data.
+- Notebooks: `~/capstone-venv/bin/jupyter lab`. `ThreatGraph_Analysis.ipynb` (graded) uses the default
+  database; `Hospital_Layer.ipynb` uses `hospital`. Both run top to bottom.
+- Demo click-path: `docs/DEMO_SCRIPT.md`; backup screenshots: `outputs/app_screens/final/`.
+
+Optional, only when the source data changes: `src/hospital/extract_hhs_cpg.py` rebuilds the HHS goal CSVs from
+the saved HHS page; `src/hospital/cost_table.py --write` refills the cost columns of `controls.csv`.
 
 ## Graph (ATT&CK v20.1)
 | Nodes | Count | Relationships | Count |

@@ -38,8 +38,9 @@ RANK_NAMES = {"dollar": "risk per dollar", "hour": "risk per staff hour"}
 
 # Contractor hours (optional): GSA CALC+ ceiling rates for "information security analyst" labor categories,
 # 646 records, downloaded 2026-12-05 (data/external/gsa_calc/summary.json). 25th percentile / median /
-# 75th percentile for the low / likely / high cost cases. Confidence medium: a government source, but
-# ceiling prices for federal buyers used as a proxy for what a hospital would pay a contractor or MSSP.
+# 75th percentile for the low / likely / high cost cases. Confidence medium under the rule "government source
+# used as a proxy = medium" (src/queries/costs.py): ceiling prices for federal buyers, standing in for what a
+# hospital would pay a contractor or MSSP.
 CONTRACTOR_RATE = {"low": 107.08, "likely": 131.23, "high": 160.19}
 CONTRACTOR_CONFIDENCE = "medium"
 CONTRACTOR_SOURCE = ("GSA CALC+ ceiling rates, information security analyst labor categories (646 records, "

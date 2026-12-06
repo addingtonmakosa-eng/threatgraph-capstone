@@ -169,3 +169,46 @@ The coverage audit, Palo Alto instead of Fortinet and profile + advisories leave
 - Coverage is not protection: account controls count against Valid Accounts on the VPN, yet the Fortinet authentication bypass (Example 1) skips them. KEV matches mean "potential exposure if unpatched".
 - Medical devices are invisible to ATT&CK Enterprise.
 - The score rates systems one at a time. Entry points like the VPN (ranked 15th) need the path view.
+
+---
+
+# App: what the live demo shows
+
+*From the Streamlit app (`app/`, run `~/capstone-venv/bin/streamlit run app/Home.py`), reading the `hospital` database. Click-path: `docs/DEMO_SCRIPT.md`; backup screenshots: `outputs/app_screens/final/`. Every number below was checked in the running app on Dec 5, 2026.*
+
+## 17. Covered on paper is visible in the app, not just the notebook
+The Exposure map draws finding 12 as a picture. CVE-2024-55591 (Fortinet login bypass, known-exploited, used by ransomware) → *Valid Accounts*, which **4 account controls cover on paper**. But the flaw skips login, and the firewall/VPN has no patching. From there it reaches the VPN → Active Directory → EHR → Emergency Department.
+- **Screen:** Exposure map, Example 1
+
+## 18. The newest known-exploited flaw lands on a single point of failure
+The newest KEV entry in our products, **CVE-2026-123890** (vCenter authentication bypass, added Nov 20, 2026), affects the virtualization hosts. They have **no patching process**, and **all 10 clinical services** need them. In total, 22 likely KEV flaws apply to the virtualization hosts, 8 of them used by ransomware.
+- **Screen:** Threat watch
+
+## 19. Triage turns observed steps into likely next steps and exposed systems
+Eight Black Basta-style steps (email bombing, fake help desk, Quick Assist, LSASS dumping) match **Storm-1811 on 8 of 8**. Storm-1811 is a group known to deploy Black Basta, the ransomware used at Ascension.
+- The top groups' other techniques give **20 likely, not certain, next steps**. **9 of them have no implemented control on any system** where they can run, including encryption (T1486, none of 11 systems).
+- **8 of 13 life-critical systems** are at risk.
+- A second scenario, from CISA's Akira advisory (AA24-109A), ranks the Akira group 3rd. So the method is not circular.
+- **Screen:** Incident triage
+
+## 20. Three ways to count, one gap
+Compliance (HHS goals met) **69.5%**, defenses we have **55.8%**, on the system where techniques run **38.5%**: the gap from 69.5 to 38.5 is the gap between passing an audit and being protected. HHS essential goals met: 7 of 10. Single points of failure: firewall, Active Directory, virtualization hosts.
+- **Screen:** Scorecard
+
+## 21. People, not money, limit the plan
+At **$250k cash and 1,000 staff hours** (likely costs), the best plan funds offsite backups (C08), configuration baselines (C22), server EDR (C17) and a managed SIEM (C20).
+- Coverage on the system rises from **38.5% to 51.7%** (weighted risk covered: 34.1% → 49.0%).
+- It uses **only $26k** of the cash: staff hours run out first.
+- **Not one assumption deep:** at 500 / 1,000 / 2,000 staff hours the plan reaches 48.6% / 51.7% / 54.7%. The budget is never spent: $48k / $26k / $175k.
+- **Contractor hours** bought with leftover cash (GSA CALC+ median $131/h, medium confidence): 53.6%, with cash then the limit.
+- **Fully funded**, all 14 controls (about $437k cash, 3,414 staff hours), coverage stops at **54.7%**. The rest of the way to the 76.2% ceiling needs defenses that no control on our list provides.
+- C19b, medical-device access control, adds nothing to these figures, because ATT&CK Enterprise does not model medical devices.
+- **For scale:** Ascension reported a $1.8 billion operating loss for FY2024, including the effects of its May 2024 ransomware attack.
+- **Screen:** Budget planner
+
+## App caveats to say out loud
+- **The hospital is fictional and its controls are assumed.** Threat data is real; costs are researched **ranges**, not quotes, each with a confidence rating.
+- **Triage next steps are likely, not certain:** ATT&CK records which techniques a group uses, not their order.
+- **The planner is a greedy heuristic with two limits** (cash and staff hours), not a guaranteed optimum. It tries two ranking rules and keeps the better plan.
+- **The two planner percentages differ:** *coverage on the system* is the headline; *weighted risk covered* (technique importance × service criticality) is what the planner ranks by.
+

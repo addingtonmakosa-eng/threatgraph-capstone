@@ -6,7 +6,7 @@ Uses Streamlit's built-in AppTest, which runs the app script in-process exactly 
 would. Two kinds of check:
 - the router (Home.py): banner and role switch are drawn, and the default page (Overview) loads;
 - each page on its own (AppTest.switch_page runs the page file directly, without the router):
-  no exception and a title.
+  no exception and a title, and opened a second time it loads in under 2 s.
 The overview must also show the headline numbers from src/queries/hospital.py
 (292 profile techniques, 38.5% per-system coverage).
 
@@ -50,6 +50,7 @@ from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parent
 NOTEBOOK = APP.parent / "notebooks" / "Hospital_Layer.ipynb"
+MAX_SECONDS = 2.0   # every page, after its first load (step 4.4)
 PAGES = {
     "Security officer": ["screens/overview.py", "screens/1_exposure_map.py", "screens/2_threat_watch.py",
                          "screens/3_incident_triage.py"],
@@ -73,10 +74,13 @@ def main():
             at.switch_page(page).run()
             took = time.perf_counter() - t0
             errors = [e.value for e in at.exception]
-            fine = not errors and len(at.title) == 1
+            t0 = time.perf_counter()
+            at.switch_page(page).run()      # again, after the first load (the demo target: under ~2 s)
+            again = time.perf_counter() - t0
+            fine = not errors and not at.exception and len(at.title) == 1 and again < MAX_SECONDS
             ok &= fine
-            print(f"{'OK ' if fine else 'BAD'} {role:16} {page:28} {took:5.2f} s  {at.title[0].value if at.title else ''}"
-                  + "".join(f"\n      {e}" for e in errors))
+            print(f"{'OK ' if fine else 'BAD'} {role:16} {page:28} {took:5.2f} s, again {again:4.2f} s  "
+                  f"{at.title[0].value if at.title else ''}" + "".join(f"\n      {e}" for e in errors))
             if page == "screens/overview.py":
                 metrics = {m.label: m.value for m in at.metric}
                 expect = {"Threat-profile techniques": "292",
@@ -314,7 +318,7 @@ def planner_ok(c):
     at.run()
     at.switch_page("screens/5_budget_planner.py").run()
     page = {m.label: m.value for m in at.metric}
-    page_ok = (not at.exception and page.get("On-the-system coverage") == f"{default['after']['coverage_on_system']}%"
+    page_ok = (not at.exception and page.get("Coverage on the system") == f"{default['after']['coverage_on_system']}%"
                and any("Staff hours ran out first" in m.value for m in at.markdown))
     # edit: make C19a free in cash and time -> it must be funded at the default budget
     at.session_state["planner_edits"] = {"likely": c.pl.pd.DataFrame({"cash": [0.0], "hours": [0.0]}, index=["C19a"])}
@@ -352,7 +356,7 @@ def planner_ok(c):
     at_planner.toggle[0].set_value(True).run()
     shown_on = {m.label: m.value for m in at_planner.metric}
     toggle_ok = (not at_planner.exception
-                 and shown_on.get("On-the-system coverage") == f"{bought['after']['coverage_on_system']}%")
+                 and shown_on.get("Coverage on the system") == f"{bought['after']['coverage_on_system']}%")
     refine_ok = sens_ok and rate_ok and contractor_ok and rank_ok and page_refine and toggle_ok
     print(f"{'OK ' if refine_ok else 'BAD'} planner refinements: at $250k, 500 / 1,000 / 2,000 h -> "
           + " / ".join(f"{sens[h]['after']['coverage_on_system']}% ({k_(sens[h]['cash_used'])})" for h in sens)
@@ -388,7 +392,8 @@ def route_overrides_ok(c):
     labelled = bool(c.kev_items().set_index("cve").loc[sorted(OVERRIDES), "route_detail"]
                     .eq("usable from the internet (KEV description)").all())
     vpn = c.entry_doors().loc["SYS-VPN"]
-    good = applied and ctid_only and reported and labelled
+    no_nan = not c.kev_items()["route_detail"].str.contains("nan").any()   # "not classified (nan)" bug, Dec 5
+    good = applied and ctid_only and reported and labelled and no_nan
     print(f"{'OK ' if good else 'BAD'} route overrides: {sorted(OVERRIDES)} -> internet (KEV description), "
           f"in join report; all other {len(others)} routes from CTID alone (VPN now {vpn['kev_internet']} from "
           f"internet, paths {vpn['paths_internet']} / {vpn['paths_inside']})")

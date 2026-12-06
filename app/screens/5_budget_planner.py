@@ -50,7 +50,7 @@ with st.container(border=True):
              f"provider for the remaining work. Rate: {c.pl.CONTRACTOR_SOURCE[0]}: 25th percentile / median / 75th "
              f"percentile = ${c.pl.CONTRACTOR_RATE['low']:,.0f} / ${c.pl.CONTRACTOR_RATE['likely']:,.0f} / "
              f"${c.pl.CONTRACTOR_RATE['high']:,.0f} an hour for the low / likely / high cost case. Confidence: "
-             f"{c.pl.CONTRACTOR_CONFIDENCE} (a government source, but ceiling prices for federal buyers, used as a "
+             f"{c.pl.CONTRACTOR_CONFIDENCE} (government source used as a proxy: ceiling prices for federal buyers, standing in for "
              "proxy for what a hospital would pay). Some work, such as planning clinical downtime, can't really "
              "be handed to a contractor.")
 contractor_rate = rate if contractors else None
@@ -97,15 +97,15 @@ bands = {cs: model.plan(c.pl.scenario_costs(table, cs, st.session_state.get("pla
          for cs in ["low", "likely", "high"]}
 band_txt = lambda key: f"Range across cost cases: {bands['high'][key]}% (high costs) to {bands['low'][key]}% (low costs)"
 with m[0].container(border=True):
-    st.metric("On-the-system coverage", f"{after['coverage_on_system']}%",
+    st.metric("Coverage on the system", f"{after['coverage_on_system']}%",
               f"{after['coverage_on_system'] - before['coverage_on_system']:+.1f} points from {before['coverage_on_system']}%")
-    st.caption(band_txt("coverage_on_system"))
+    st.caption("**The headline figure**, as on the Scorecard. " + band_txt("coverage_on_system") + ".")
 with m[1].container(border=True):
     st.metric("Weighted risk covered", f"{after['risk_covered']}%",
               f"{after['risk_covered'] - before['risk_covered']:+.1f} points from {before['risk_covered']}%",
               help="Each (system, technique) pair weighted by how central the technique is to hospital "
                    "ransomware (Personalized PageRank) x how critical the system's clinical services are (1-5).")
-    st.caption(band_txt("risk_covered"))
+    st.caption("**What the planner ranks by, not the headline.** " + band_txt("risk_covered") + ".")
 with m[2].container(border=True):
     st.metric("Cash used", k(plan["cash_used"]))
     st.caption(f"Of {k(budget)}. {case.capitalize()} costs{' (with your edits)' if edited else ''}; first year, one-time + yearly.")
@@ -113,6 +113,13 @@ with m[3].container(border=True):
     st.metric("Staff hours used", f"{plan['hours_used']:,.0f}")
     st.caption(f"Of {hours:,}. Our own people's time, valued separately from cash."
                + (f" Plus {plan['contractor_hours']:,.0f} contractor hours." if plan["contractor_hours"] else ""))
+
+st.caption("**Two different percentages.** *Coverage on the system* is the headline used on every screen: the "
+           "share of (system, attacker technique) pairs where a control in place there stops the technique "
+           f"(today {before['coverage_on_system']}%). *Weighted risk covered* counts the same pairs, but weights "
+           "each by how central the technique is to hospital ransomware and how critical the system's clinical "
+           f"services are (today {before['risk_covered']}%). The planner ranks controls by weighted risk; the "
+           "headline is reported alongside.")
 
 # ------------------------------------------------------------------ funded vs deferred
 st.subheader("Funded and deferred")
@@ -129,7 +136,8 @@ colcfg = {"control": st.column_config.TextColumn("Control", width="small"),
           "risk_gain": st.column_config.NumberColumn("Risk covered (+ points)", format="%.1f",
                                                      help="Extra weighted risk covered, in the order funded"),
           "confidence": st.column_config.TextColumn(
-              "Cost confidence", help="high = public price list or government source; medium = published survey; "
+              "Cost confidence", help="high = public price list or government source; medium = published survey, "
+                                      "or a government source used as a proxy; "
                                       "low = vendor blog / vendor-affiliated estimate, or our assumption"),
           "why": st.column_config.TextColumn("Why", width="large")}
 st.markdown(f"**Funded ({len(funded)})**, in the order chosen")
@@ -157,8 +165,8 @@ for label, p in compare.items():
     rows[label] = {"Controls funded": f"{len(ids)}: {', '.join(ids) if ids else 'none'}",
                    "Cash used": k(p["cash_used"]), "Staff hours used": f"{p['hours_used']:,.0f}"
                    + (f" + {p['contractor_hours']:,.0f} contractor" if p["contractor_hours"] else ""),
-                   "On-the-system coverage": f"{p['after']['coverage_on_system']}%",
-                   "Weighted risk covered": f"{p['after']['risk_covered']}%",
+                   "Coverage on the system (headline)": f"{p['after']['coverage_on_system']}%",
+                   "Weighted risk covered (ranking)": f"{p['after']['risk_covered']}%",
                    "Compliance view": f"{p['after']['coverage_compliance']}%",
                    "Limit that bound": p["binding"]}
 st.dataframe(pd.DataFrame(rows), width="stretch", column_config={"_index": st.column_config.TextColumn("")})
@@ -175,9 +183,9 @@ for h in SENS_HOURS:
     own, bought = model.plan(costs, budget, h), model.plan(costs, budget, h, contractor_rate=rate)
     sens.append({"Staff hours a year": f"{h:,}" + (" (yours)" if h == hours else ""),
                  "Controls funded": f"{len(own['funded'])}: {', '.join(own['funded']['control'])}",
-                 "Cash spent": k(own["cash_used"]), "On the system": f"{own['after']['coverage_on_system']}%",
-                 "Weighted risk": f"{own['after']['risk_covered']}%", "Limit that bound": own["binding"],
-                 "With contractor hours": f"{bought['after']['coverage_on_system']}% on the system; "
+                 "Cash spent": k(own["cash_used"]), "Coverage on the system": f"{own['after']['coverage_on_system']}%",
+                 "Weighted risk covered": f"{own['after']['risk_covered']}%", "Limit that bound": own["binding"],
+                 "With contractor hours": f"{bought['after']['coverage_on_system']}% coverage on the system; "
                                           f"{k(bought['cash_used'])} spent ({bought['contractor_hours']:,.0f} h bought)"})
 sens = pd.DataFrame(sens)
 st.dataframe(sens, hide_index=True, width="stretch", column_config={
@@ -201,8 +209,8 @@ with st.expander("How the planner chooses (and why it is not a guaranteed best p
     rc = plan["rank_compare"]
     st.dataframe(pd.DataFrame([{"Ranking rule": c.pl.RANK_NAMES[r] + (" (used)" if r == plan["rank"] else ""),
                                 "Controls funded": ", ".join(v["funded"]), "Cash used": k(v["cash_used"]),
-                                "On the system": f"{v['coverage_on_system']}%",
-                                "Weighted risk": f"{v['risk_covered']}%"} for r, v in rc.items()]),
+                                "Weighted risk covered (decides)": f"{v['risk_covered']}%",
+                                "Coverage on the system": f"{v['coverage_on_system']}%"} for r, v in rc.items()]),
                  hide_index=True, width="stretch")
     st.markdown(
         "The planner runs two greedy rules at your settings and keeps the one that covers more weighted risk "
@@ -232,7 +240,7 @@ fig.add_hline(y=before["risk_covered"], line_dash="dot", line_color=c.COLORS["un
               annotation_text=f"today {before['risk_covered']}%", annotation_position="top left")
 fig.update_layout(height=380, margin={"t": 20, "b": 10, "l": 10, "r": 10}, plot_bgcolor="white",
                   xaxis={"title": "Cash budget, first year", "tickprefix": "$", "tickformat": "~s"},
-                  yaxis={"title": "Weighted risk covered", "ticksuffix": "%"},
+                  yaxis={"title": "Weighted risk covered (not the headline)", "ticksuffix": "%"},
                   legend={"orientation": "h", "y": -0.25})
 st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 st.caption("Each line is the best greedy plan at every cash budget, for a given number of staff hours. The "

@@ -4,7 +4,7 @@
 
 - **Data:** `data/hospital/control_costs.csv`, one row per cost component, each with its source.
 - **Totals:** `src/queries/costs.py` (shared with the budget planner); `src/hospital/cost_table.py` writes `data/hospital/reports/step4_2_cost_table.csv`.
-- **Confidence** (column `confidence`, shown in the planner): **high** = public price list or government source; **medium** = published survey; **low** = vendor blog / vendor-affiliated estimate, or our assumption. A control's confidence is the lowest among the cash components that carry its likely cost.
+- **Confidence** (column `confidence`, shown in the planner): **high** = public price list or government source; **medium** = published survey, or a government source used as a proxy (e.g. GSA contract ceiling rates standing in for hospital prices); **low** = vendor blog / vendor-affiliated estimate, or our assumption. A control's confidence is the lowest among the cash components that carry its likely cost.
 
 ## Size assumptions (used everywhere below)
 

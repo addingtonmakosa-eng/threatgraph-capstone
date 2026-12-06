@@ -86,6 +86,6 @@ A simple role switch in the sidebar: **Security officer** or **Executive**. It i
 | 4.1 | Screen 4: Scorecard and the baseline snapshot | KPIs match `FINDINGS_SUMMARY.md` |
 | 4.2 | Cost research for missing or partial controls. **Stop and show me the cost table with sources before building the planner.** | Every cost has a source or an `assumed` reason |
 | 4.3 | Screen 5: Budget planner | A tight and a full budget produce different, sensible plans; the curve flattens |
-| 4.4 | Demo polish: a `docs/DEMO_SCRIPT.md` (a 3–4 minute click-path for the presentation), a final check of every page, and screenshots of each screen in `outputs/app_screens/` as a backup in case the live demo fails | All pages load in under ~2 s after the first load |
+| 4.4 | Demo polish: a `docs/DEMO_SCRIPT.md` (a 3–4 minute click-path for the presentation), a final check of every page, and screenshots of each screen in `outputs/app_screens/` as a backup in case the live demo fails | All pages load in under ~2 s after the first load. **Done Dec 5:** 0.2–0.4 s after the first load, offline; checked by the smoke test |
 
 After 4.4: update `PROJECT_CONTEXT.md` (Progress) and add an "App" section to `FINDINGS_SUMMARY.md`.

@@ -339,7 +339,9 @@ def kev_routes(driver):
 def route_label(row):
     """'usable from the internet (KEV description)': the route, plus its source when it is not CTID."""
     label = ROUTE_LABELS[row["route"]]
-    return label + (f" ({row['route_source']})" if row["route_source"] not in (None, "CTID") else "")
+    source = row["route_source"]
+    shown = isinstance(source, str) and source != "CTID"   # pandas gives NaN, not None, for a missing source
+    return label + (f" ({source})" if shown else "")
 
 
 def entry_doors(system_table, kev_rows, by_system, kev_paths, routes):

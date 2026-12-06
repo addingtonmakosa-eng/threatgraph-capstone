@@ -6,7 +6,8 @@ and the budget planner (app screen 5).
 control_costs.csv has one row per cost component: low / likely / high unit price x quantity, a source type
 and source, and a confidence:
     high   = public price list or government source
-    medium = published survey
+    medium = published survey, or a government source used as a proxy (e.g. GSA contract ceiling rates
+             standing in for what a hospital would pay)
     low    = vendor blog / vendor-affiliated estimate, or our assumption
 A control's cost confidence is the lowest confidence among the cash components that carry its likely cost
 (when the likely cash is $0: among the components that make it $0, ignoring options priced only in the high case). Staff hours are always our assumption.
