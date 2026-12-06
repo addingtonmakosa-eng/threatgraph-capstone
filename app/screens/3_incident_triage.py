@@ -19,14 +19,14 @@ info = ref["info"]
 
 # ------------------------------------------------------------------ input
 # Buttons change the selection through callbacks, which run before the widget is drawn again.
-def load_demo():
-    st.session_state["triage_observed"] = list(tr.DEMO_SCENARIO)
-    st.session_state["triage_demo"] = True
+def load_demo(key):
+    st.session_state["triage_observed"] = list(tr.DEMO_SCENARIOS[key]["techniques"])
+    st.session_state["triage_demo"] = key
 
 
 def clear():
     st.session_state["triage_observed"] = []
-    st.session_state["triage_demo"] = False
+    st.session_state["triage_demo"] = None
 
 
 with st.container(border=True):
@@ -35,17 +35,20 @@ with st.container(border=True):
         "What have you observed? Search by technique name or ATT&CK ID", options=list(info.index),
         format_func=lambda t: info.at[t, "label"], key="triage_observed",
         placeholder="e.g. T1566 Phishing, PowerShell, LSASS Memory…")
-    buttons.button("Load demo scenario", on_click=load_demo, width="stretch", type="primary",
+    buttons.button(tr.DEMO_SCENARIOS["black_basta"]["button"], on_click=load_demo, args=("black_basta",),
+                   width="stretch", type="primary",
                    help="A Black Basta-style intrusion caught before lateral movement, from public reporting")
+    buttons.button(tr.DEMO_SCENARIOS["akira"]["button"], on_click=load_demo, args=("akira",), width="stretch",
+                   help="A second scenario, from CISA's Akira advisory: a check that the matching isn't circular")
     buttons.button("Clear", on_click=clear, width="stretch")
 
-    if st.session_state.get("triage_demo") and set(observed) == set(tr.DEMO_SCENARIO):
-        st.markdown("**Demo scenario: a Black Basta-style intrusion caught mid-way** (simulated, built from public "
-                    "reporting; not an incident at any real hospital)")
-        st.markdown("\n".join(f"{i}. {story} (`{t}`)" for i, (t, story) in enumerate(tr.DEMO_SCENARIO.items(), 1)))
-        st.caption("Sources: " + " · ".join(f"[{name}]({url})" for name, url in tr.DEMO_SOURCES) + ". ATT&CK's "
-                   "records for Storm-1811 and Black Basta come from the same kind of reporting, so Storm-1811 "
-                   "matching first is expected: it shows the method works, it does not attribute anything.")
+    demo = tr.DEMO_SCENARIOS.get(st.session_state.get("triage_demo") or "")
+    if demo and set(observed) == set(demo["techniques"]):
+        st.markdown(f"**Demo scenario: {demo['title']}** (simulated, built from public reporting; not an incident "
+                    "at any real hospital)")
+        st.markdown("\n".join(f"{i}. {story} (`{t}`)" for i, (t, story) in enumerate(demo["techniques"].items(), 1)))
+        st.caption("Sources: " + " · ".join(f"[{name}]({url})" for name, url in demo["sources"]) + ". "
+                   + demo["note"])
 
 if not observed:
     st.info("Pick the techniques you have seen, or press **Load demo scenario**.", icon="👆")
@@ -111,6 +114,10 @@ with left:
                "**A match means the pattern resembles what a group is known to do, not who is behind it.** Many "
                "groups share common techniques, and ATT&CK only knows what has been published. Computed in Python "
                "rather than GDS: your selection is not a node in the graph, and the app does not write to it.")
+    st.caption("**Why this ranking:** triage compares a few observed steps with a group's whole playbook, so Jaccard "
+               "(matched ÷ everything either side has) penalizes groups ATT&CK documents well. Ranking by steps "
+               "matched leans the other way, toward heavily documented groups, which is why the Jaccard column stays "
+               "visible (and the toggle above ranks by it).")
     top_names = ", ".join(top["name"])
     st.markdown(f"Next steps below come from the top {len(top)}: **{top_names}**.")
 

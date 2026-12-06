@@ -53,28 +53,61 @@ NOT_A_STAGE = {"impact", "command-and-control"}
 MIN_GROUP_TECHNIQUES = 10
 TOP_GROUPS = 5
 
-# Demo scenario: a Black Basta-style intrusion caught mid-way (before lateral movement and encryption).
-# Built from public reporting on Black Basta intrusions: CISA/FBI/HHS advisory AA24-131A (May 2024, which
-# names healthcare) and Microsoft's May 2024 report on Storm-1811 (email bombing, then a fake help-desk call
-# that talks the user into a Quick Assist session). ATT&CK's records for Storm-1811 and Black Basta come
-# from the same reporting, so Storm-1811 ranking first is expected: it shows the method works, it is not
-# an attribution.
-DEMO_SCENARIO = {
-    "T1667": "Staff inbox flooded with thousands of sign-up emails (email bombing)",
-    "T1566.004": "Then a Teams call from a fake 'IT help desk' offering to fix it (voice phishing)",
-    "T1219.002": "User gave the caller a Quick Assist remote session",
-    "T1059.001": "PowerShell run on the workstation during the session",
-    "T1105": "Tools downloaded onto the workstation",
-    "T1087.002": "Domain account lookups (net group 'Domain Admins')",
-    "T1018": "Network scan of internal hosts (SoftPerfect-style scanner)",
-    "T1003.001": "Credential dumping from LSASS memory flagged by EDR",
+# Demo scenarios: intrusions caught mid-way (before lateral movement and encryption), each built from public
+# reporting, never from ATT&CK's own group pages. They are simulated: not an incident at any real hospital.
+# `note` says honestly how independent the scenario is from ATT&CK's records (see PROJECT_CONTEXT, step 3.4).
+DEMO_SCENARIOS = {
+    "black_basta": {
+        "button": "Load demo scenario",
+        "title": "a Black Basta-style intrusion caught mid-way",
+        # CISA/FBI/HHS advisory AA24-131A (May 2024, which names healthcare) and Microsoft's May 2024 report on
+        # Storm-1811: email bombing, then a fake help-desk call that talks the user into a Quick Assist session.
+        "techniques": {
+            "T1667": "Staff inbox flooded with thousands of sign-up emails (email bombing)",
+            "T1566.004": "Then a Teams call from a fake 'IT help desk' offering to fix it (voice phishing)",
+            "T1219.002": "User gave the caller a Quick Assist remote session",
+            "T1059.001": "PowerShell run on the workstation during the session",
+            "T1105": "Tools downloaded onto the workstation",
+            "T1087.002": "Domain account lookups (net group 'Domain Admins')",
+            "T1018": "Network scan of internal hosts (SoftPerfect-style scanner)",
+            "T1003.001": "Credential dumping from LSASS memory flagged by EDR",
+        },
+        "sources": [
+            ("CISA/FBI/HHS/MS-ISAC #StopRansomware: Black Basta (AA24-131A)",
+             "https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-131a"),
+            ("Microsoft Threat Intelligence: Threat actors misusing Quick Assist in social engineering attacks "
+             "(May 2024)", "https://www.microsoft.com/en-us/security/blog/2024/05/15/threat-actors-misusing-quick-"
+                           "assist-in-social-engineering-attacks-leading-to-ransomware/"),
+        ],
+        "note": "ATT&CK's records for Storm-1811 and Black Basta come from the same kind of reporting, so "
+                "Storm-1811 matching first is expected: it shows the method works, it does not attribute anything.",
+    },
+    "akira": {
+        "button": "Load Akira scenario",
+        "title": "an Akira-style intrusion caught mid-way",
+        # CISA/FBI/EC3/NCSC-NL advisory AA24-109A (Apr 2024, updated Nov 13, 2025), Initial Access to Discovery.
+        "techniques": {
+            "T1110.003": "Bursts of failed VPN logins across many accounts (password spraying)",
+            "T1133": "Then a successful login to the VPN, which has no MFA for that group of users",
+            "T1078": "The login uses a real staff account's password",
+            "T1136.002": "A new domain account 'itadm' created and added to admin groups",
+            "T1003.001": "Credential dumping from LSASS memory (Mimikatz)",
+            "T1016": "Network scanning with Advanced IP Scanner",
+            "T1482": "Domain trust lookups (nltest /domain_trusts)",
+            "T1219": "AnyDesk installed on a server to keep access",
+        },
+        "sources": [
+            ("CISA/FBI/EC3/NCSC-NL #StopRansomware: Akira Ransomware (AA24-109A, updated Nov 2025)",
+             "https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-109a"),
+        ],
+        "note": "Built from CISA's advisory, not from ATT&CK. ATT&CK's Akira group cites that advisory for only "
+                "4 of its technique links (most come from Cisco, Arctic Wolf and Secureworks reporting), so this "
+                "is a partly independent check. Akira ranks 3rd: the two groups above it match all 8 steps only "
+                "because ATT&CK records 114 and 135 techniques for them.",
+    },
 }
-DEMO_SOURCES = [
-    ("CISA/FBI/HHS/MS-ISAC #StopRansomware: Black Basta (AA24-131A)",
-     "https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-131a"),
-    ("Microsoft Threat Intelligence: Threat actors misusing Quick Assist in social engineering attacks (May 2024)",
-     "https://www.microsoft.com/en-us/security/blog/2024/05/15/threat-actors-misusing-quick-assist-in-social-engineering-attacks-leading-to-ransomware/"),
-]
+DEMO_SCENARIO = DEMO_SCENARIOS["black_basta"]["techniques"]   # the default demo (presentation)
+
 
 TECHNIQUES_Q = """
 MATCH (t:Technique)

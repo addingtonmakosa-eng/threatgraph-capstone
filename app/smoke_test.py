@@ -20,7 +20,9 @@ The two documented route overrides (CVE-2024-55591, CVE-2020-12812) must be "int
 
 Incident triage: pressing "Load demo scenario" in the running page gives sensible results: Storm-1811
 (known to deploy Black Basta) as the closest match, lateral movement and encryption among the likely
-next steps (labelled "likely, not certain"), systems at risk, and first actions.
+next steps (labelled "likely, not certain"), systems at risk, and first actions. The second scenario
+(Akira, from CISA AA24-109A) must rank the Akira group 3rd behind Wizard Spider and Sandworm Team (114 and
+135 known techniques), as the page's note says.
 
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
@@ -113,6 +115,7 @@ def numbers_match_notebook():
     ok &= entry_doors_add_up(c)
     ok &= route_overrides_ok(c)
     ok &= triage_demo_ok(c)
+    ok &= triage_akira_ok(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -218,6 +221,27 @@ def triage_demo_ok(c):
           f"{len(r['steps'])} likely next steps incl. SMB lateral movement and encryption, "
           f"{metrics.get('Life-critical systems at risk')} life-critical systems at risk, "
           f"{len(r['actions'])} first actions" + "".join(f"\n      {e.value}" for e in at.exception))
+    return good
+
+
+def triage_akira_ok(c):
+    """The Akira scenario through the page; the numbers its on-page note quotes must still hold."""
+    from queries import triage as tr
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at.run()
+    at.switch_page("screens/3_incident_triage.py").run()
+    next(b for b in at.button if b.label == "Load Akira scenario").click().run()
+    akira = tr.DEMO_SCENARIOS["akira"]["techniques"]
+    m = c.triage(tuple(sorted(akira)))["matches"]
+    jac = c.triage(tuple(sorted(akira)), "jaccard")["matches"]
+    first_two = m.head(2).set_index("name")["group_techniques"].to_dict()
+    rank = lambda df: int(df.index[df["name"] == "Akira"][0]) + 1
+    good = bool(not at.exception and at.multiselect[0].value == list(akira)
+                and rank(m) == 3 and first_two == {"Wizard Spider": 114, "Sandworm Team": 135}
+                and any("Akira-style" in md.value for md in at.markdown))
+    print(f"{'OK ' if good else 'BAD'} triage Akira scenario: Akira group ranks {rank(m)} by steps matched "
+          f"(above it: {first_two}), {rank(jac)} by Jaccard (first: {jac.iloc[0]['name']})"
+          + "".join(f"\n      {e.value}" for e in at.exception))
     return good
 
 
