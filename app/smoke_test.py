@@ -18,6 +18,10 @@ of KEV flaws and paths (from the internet / once inside / not classified) must a
 The two documented route overrides (CVE-2024-55591, CVE-2020-12812) must be "internet" with source
 "KEV description" and appear in the join report; every other route must come from CTID alone.
 
+Incident triage: pressing "Load demo scenario" in the running page gives sensible results: Storm-1811
+(known to deploy Black Basta) as the closest match, lateral movement and encryption among the likely
+next steps (labelled "likely, not certain"), systems at risk, and first actions.
+
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
 """
@@ -108,6 +112,7 @@ def numbers_match_notebook():
     ok &= coverage_cards_match(text)
     ok &= entry_doors_add_up(c)
     ok &= route_overrides_ok(c)
+    ok &= triage_demo_ok(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -185,6 +190,34 @@ def entry_doors_add_up(c):
     print(f"{'OK ' if good else 'BAD'} entry doors: route split adds up (portal: {p['kev_internet']} from internet, "
           f"{p['kev_inside']} once inside, {p['kev_unclassified']} unclassified; paths "
           f"{p['paths_internet']} internet / {p['paths_inside']} inside)")
+    return good
+
+
+def triage_demo_ok(c):
+    """The demo scenario, run through the real page: press the button, read what the page shows."""
+    from queries import triage as tr
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at.run()
+    at.switch_page("screens/3_incident_triage.py").run()
+    empty_ok = not at.exception and any("Load demo scenario" in i.value for i in at.info)
+    t0 = time.perf_counter()
+    next(b for b in at.button if b.label == "Load demo scenario").click().run()
+    took = time.perf_counter() - t0
+    metrics = {m.label: m.value for m in at.metric}
+    r = c.triage(tuple(sorted(tr.DEMO_SCENARIO)))
+    step_ids = set(r["steps"]["technique"])
+    good = bool(empty_ok and not at.exception
+                and at.multiselect[0].value == list(tr.DEMO_SCENARIO)
+                and metrics.get("Closest match") == "Storm-1811" and r["top"].iloc[0]["deploys"] == ["Black Basta"]
+                and r["stage"] == "discovery"
+                and {"T1021.002", "T1486", "T1490"} <= step_ids
+                and any("Likely, not certain" in w.value for w in at.warning)
+                and len(r["risk"]) > 0 and len(r["actions"]) >= 4)
+    print(f"{'OK ' if good else 'BAD'} triage demo ({took:.2f} s): closest match {metrics.get('Closest match')} "
+          f"({r['top'].iloc[0]['matched']} of {len(tr.DEMO_SCENARIO)}), stage reached {r['stage']}, "
+          f"{len(r['steps'])} likely next steps incl. SMB lateral movement and encryption, "
+          f"{metrics.get('Life-critical systems at risk')} life-critical systems at risk, "
+          f"{len(r['actions'])} first actions" + "".join(f"\n      {e.value}" for e in at.exception))
     return good
 
 

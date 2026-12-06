@@ -20,7 +20,9 @@ from queries import db  # noqa: E402
 from queries import exposure  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import paths  # noqa: E402
+from queries import profile  # noqa: E402
 from queries import threat_watch as tw  # noqa: E402
+from queries import triage as tr  # noqa: E402
 
 HOSPITAL = "NJ-CH-250"
 ROLES = ["Security officer", "Executive"]
@@ -227,3 +229,48 @@ def advisories_with_actions():
 @st.cache_data(show_spinner=False)
 def product_names():
     return hq.run(driver(), "MATCH (p:Product) RETURN p.id AS id, p.name AS name").set_index("id")["name"].to_dict()
+
+
+# ---------------------------------------------------------------- incident triage
+short_name = lambda name: name.split(" (")[0]   # "Claims clearinghouse connection (third party)" -> without brackets
+
+
+@st.cache_data(show_spinner="Loading ATT&CK techniques and groups…")
+def triage_reference():
+    """Everything triage needs that doesn't depend on the analyst's selection."""
+    d = driver()
+    sys_table = systems()
+    return {"info": tr.techniques(d), "groups": tr.group_techniques(d), "controls": tr.control_status(d),
+            "reach": hq.service_reach(d), "systems": sys_table,
+            "system_names": sys_table.set_index("system")["name"].map(short_name).to_dict()}
+
+
+@st.cache_data(show_spinner=False)
+def technique_pairs_for(techniques):
+    """(system, technique) coverage pairs for any set of techniques (a tuple, so it can be cached)."""
+    return hq.technique_pairs(driver(), list(techniques))
+
+
+@st.cache_data(show_spinner="Matching what you observed…")
+def triage(observed, rank_by="matched", stage=None, min_groups=3, top=tr.TOP_GROUPS):
+    """Likely groups, their next steps (likely, not certain), systems at risk and first actions.
+
+    observed    tuple of technique IDs; stage None = work it out from what was observed
+    min_groups  keep next steps used by at least this many of the top groups
+    """
+    ref = triage_reference()
+    info, groups = ref["info"], ref["groups"]
+    matches = tr.match_groups(observed, groups, profile.PROFILE_SOFTWARE, rank_by=rank_by)
+    matches["in_profile"] = matches["group"].isin(profile.GROUP_IDS)
+    auto_stage = tr.stage_reached(observed, info)
+    stage = stage or auto_stage
+    top_groups = matches.head(top)
+    all_steps = tr.next_steps(observed, top_groups, groups, info, stage)
+    steps = all_steps[all_steps["n_groups"] >= min_groups].reset_index(drop=True)
+    pairs = technique_pairs_for(tuple(sorted(steps["technique"])))
+    steps = tr.step_coverage(steps, pairs)
+    risk = tr.at_risk(steps, pairs, ref["systems"], ref["reach"])
+    risk["name"] = risk["name"].map(short_name)
+    actions = tr.first_actions(observed, info, steps, risk, ref["controls"], ref["system_names"])
+    return {"matches": matches, "top": top_groups, "auto_stage": auto_stage, "stage": stage,
+            "all_steps": all_steps, "steps": steps, "risk": risk, "actions": actions}
