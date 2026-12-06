@@ -38,12 +38,33 @@
     return { nodes, byId: new Map(nodes.map(n => [n.id, n])), iw, ih };
   }
 
-  // Line from the edge of circle a to the edge of circle b (so arrowheads stay visible).
-  function ends(a, b) {
+  // Path from the edge of circle a to the edge of circle b (so arrowheads stay visible).
+  // curve = how far the middle bends sideways, as a share of the link's length (0 = straight).
+  function linkPath(d) {
+    const a = G.L.byId.get(d.source), b = G.L.byId.get(d.target);
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len, uy = dy / len;
-    return { x1: a.x + ux * a.r, y1: a.y + uy * a.r,
-             x2: b.x - ux * (b.r + (SPEC.directed ? 3 : 0)), y2: b.y - uy * (b.r + (SPEC.directed ? 3 : 0)) };
+    const bend = (d.curve || 0) * len;
+    const cx = (a.x + b.x) / 2 - (dy / len) * bend, cy = (a.y + b.y) / 2 + (dx / len) * bend;
+    const unit = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+    const [sx, sy] = unit(cx - a.x, cy - a.y), [ex, ey] = unit(b.x - cx, b.y - cy);
+    const gap = b.r + (SPEC.directed ? 3 : 0);
+    const x1 = a.x + sx * a.r, y1 = a.y + sy * a.r, x2 = b.x - ex * gap, y2 = b.y - ey * gap;
+    return d.curve ? `M${x1},${y1} Q${cx},${cy} ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`;
+  }
+
+  // Label placement: below (default), above, left or right of the dot.
+  function placeLabel(sel) {
+    sel.attr("text-anchor", d => ({ left: "end", right: "start" })[d.labelPos] || "middle")
+      .each(function (d) {
+        const n = this.childNodes.length, pos = d.labelPos || "below";
+        const first = pos === "center" ? 5 - (n - 1) * 8.5
+                    : pos === "above" ? -(d.r + 9) - (n - 1) * 17
+                    : pos === "below" ? d.r + 18
+                    : 5 - (n - 1) * 8.5;
+        const x = pos === "left" ? -(d.r + 8) : pos === "right" ? d.r + 8 : 0;
+        d3.select(this).selectAll("tspan").attr("x", x).attr("y", (_, i) => first + i * 17);
+        if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none");
+      });
   }
 
   function wrapLabel(text, max = 14) {
@@ -72,13 +93,12 @@
       .append("path").attr("d", "M0,0 L10,5 L0,10 z").attr("fill", fill);
     arrow("arrow", "#b8c4cc");
 
-    const linkSel = svg.append("g").selectAll("line").data(SPEC.links, d => d.key).join("line")
-      .attr("stroke", "#b8c4cc").attr("stroke-width", 2).attr("stroke-linecap", "round")
-      .each(function (d) {
-        const e = ends(L.byId.get(d.source), L.byId.get(d.target));
-        d3.select(this).attr("x1", e.x1).attr("y1", e.y1).attr("x2", e.x2).attr("y2", e.y2);
-        d.length = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
-      })
+    G = { L };
+    const linkSel = svg.append("g").selectAll("path").data(SPEC.links, d => d.key).join("path")
+      .attr("fill", "none").attr("stroke", d => d.color || "#b8c4cc").attr("stroke-width", d => d.width || 2)
+      .attr("stroke-linecap", "round")
+      .attr("d", linkPath)
+      .each(function (d) { d.length = this.getTotalLength(); })
       .attr("marker-end", d => (SPEC.directed && !d.hidden) ? "url(#arrow)" : null)
       .attr("stroke-dasharray", d => d.hidden ? `${d.length} ${d.length}` : null)
       .attr("stroke-dashoffset", d => d.hidden ? d.length : 0);
@@ -93,41 +113,40 @@
       .attr("text-anchor", "middle").attr("dominant-baseline", "central")
       .attr("font-size", d => d.r * 1.05).text(d => d.icon);
     nodeSel.append("text").attr("class", "label")
-      .attr("text-anchor", "middle").attr("y", d => d.r + 18)
       .attr("font-size", 15).attr("font-weight", 600).attr("fill", "#1d2b36")
       .attr("stroke", "#ffffff").attr("stroke-width", 4).attr("paint-order", "stroke")
       .each(function (d) {  // wrap long labels onto two or three short lines
         const lines = wrapLabel(d.label || "");
-        d3.select(this).selectAll("tspan").data(lines).join("tspan")
-          .attr("x", 0).attr("dy", (_, i) => i === 0 ? 0 : 17).text(t => t);
-      });
+        d3.select(this).selectAll("tspan").data(lines).join("tspan").text(t => t);
+      })
+      .call(placeLabel);
 
     const legend = d3.select("#legend").html("");
-    SPEC.legend.forEach(([label, c]) => legend.append("div")
-      .html(`<span class="dot" style="background:${c}"></span>${label}`));
+    SPEC.legend.forEach(([label, c, kind]) => legend.append("div")      // kind "line" = a connection type
+      .html(`<span class="${kind === "line" ? "line" : "dot"}" style="background:${c}"></span>${label}`));
 
-    G = { L, linkSel, nodeSel, pulses: svg.append("g") };
+    Object.assign(G, { linkSel, nodeSel, pulses: svg.append("g") });
   }
 
   function updateLinks() {
-    G.linkSel.each(function (d) {
-      const e = ends(G.L.byId.get(d.source), G.L.byId.get(d.target));
-      d3.select(this).attr("x1", e.x1).attr("y1", e.y1).attr("x2", e.x2).attr("y2", e.y2);
-    });
+    G.linkSel.attr("d", linkPath);
   }
 
   // ---------------------------------------------------------------- steps
   const ms = s => s * 1000;
   const ACT = {
     show(s) {
-      const ids = new Set(s.nodes), dur = ms(s.dur ?? 0.8);
-      const sel = G.nodeSel.filter(d => ids.has(d.id));
-      sel.transition().duration(dur).attr("opacity", 1);
-      sel.select("circle").transition().duration(dur).ease(d3.easeBackOut.overshoot(1.2)).attr("r", d => d.r);
+      const order = new Map(s.nodes.map((id, i) => [id, i])), dur = ms(s.dur ?? 0.8);
+      const delay = d => ms((s.stagger || 0) * order.get(d.id));   // one after another, in the given order
+      const sel = G.nodeSel.filter(d => order.has(d.id));
+      sel.transition().delay(delay).duration(dur).attr("opacity", 1);
+      sel.select("circle").transition().delay(delay).duration(dur).ease(d3.easeBackOut.overshoot(1.2))
+        .attr("r", d => d.r);
     },
     draw(s) {
       const keys = new Set(s.links), dur = ms(s.dur ?? 1.0);
-      G.linkSel.filter(d => keys.has(d.key)).transition().duration(dur).ease(d3.easeCubicInOut)
+      G.linkSel.filter(d => keys.has(d.key)).transition().delay((d, i) => ms((s.stagger || 0) * i))
+        .duration(dur).ease(d3.easeCubicInOut)
         .attr("stroke-dashoffset", 0)
         .on("end", function () {
           d3.select(this).attr("stroke-dasharray", null).attr("marker-end", SPEC.directed ? "url(#arrow)" : null);
@@ -137,7 +156,7 @@
       const ids = new Set(s.nodes || []), keys = new Set(s.links || []), dur = ms(s.dur ?? 0.8);
       G.nodeSel.filter(d => ids.has(d.id)).select("circle").transition().duration(dur).attr("fill", s.color);
       G.linkSel.filter(d => keys.has(d.key)).transition().duration(dur)
-        .attr("stroke", s.color).attr("stroke-width", 3.5).attr("opacity", 1);
+        .attr("stroke", s.color).attr("stroke-width", d => Math.max(3.5, d.width || 0)).attr("opacity", 1);
     },
     pulse(s) {
       const hop = s.hop ?? 0.9, path = s.path.map(id => G.L.byId.get(id));
@@ -145,9 +164,17 @@
       path.slice(1).forEach((b, i) => {
         const a = path[i];
         later(i * hop, () => {
+          const line = G.linkSel.filter(d => d.key === s.links[i]).node();
+          const forward = line && line.__data__.source === a.id;
+          const at = t => {
+            if (!line) return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+            const L = line.getTotalLength();
+            return line.getPointAtLength((forward ? t : 1 - t) * L);
+          };
           const dot = G.pulses.append("circle").attr("r", 9).attr("fill", s.color)
-            .attr("cx", a.x).attr("cy", a.y).attr("opacity", 0.95);
-          dot.transition().duration(ms(hop * 0.85)).ease(d3.easeCubicInOut).attr("cx", b.x).attr("cy", b.y)
+            .attr("cx", at(0).x).attr("cy", at(0).y).attr("opacity", 0.95);
+          dot.transition().duration(ms(hop * 0.85)).ease(d3.easeCubicInOut)
+            .tween("follow", () => t => { const p = at(t); dot.attr("cx", p.x).attr("cy", p.y); })
             .on("end", () => {
               dot.transition().duration(300).attr("opacity", 0).remove();
               ACT.color({ nodes: [b.id], links: [s.links[i]], color: s.color, dur: 0.5 });
@@ -161,7 +188,7 @@
       const ids = new Set(Object.keys(s.sizes));
       const sel = G.nodeSel.filter(d => ids.has(d.id));
       sel.select("circle").transition().duration(dur).ease(d3.easeCubicInOut).attr("r", d => d.r);
-      sel.select("text.label").transition().duration(dur).attr("y", d => d.r + 18);
+      later((s.dur ?? 1.5), () => sel.select("text.label").call(placeLabel));
       sel.select("text.icon").transition().duration(dur).attr("font-size", d => d.r * 1.05);
       later((s.dur ?? 1.5) * 0.5, updateLinks); later(s.dur ?? 1.5, updateLinks);
     },
@@ -209,7 +236,9 @@
     timers.forEach(clearTimeout);
     timers = [];
     draw();
+    window.tgDone = false;
     SPEC.steps.forEach(s => later(s.t, () => ACT[s.do](s)));
+    later(SPEC.length + 0.6, () => { window.tgDone = true; });
   }
 
   document.getElementById("replay").addEventListener("click", play);

@@ -19,7 +19,8 @@ c.style()
 with st.sidebar:
     st.markdown(f"### ThreatGraph\n{c.HOSPITAL}")
 
-chapters = [st.Page(path, title=f"{i}. {title}", default=(i == 1))
+# Address of each chapter: /meet-willowmere, /building-the-graph, ... (chapter 1 is also the start page, /)
+chapters = [st.Page(path, title=f"{i}. {title}", default=(i == 1), url_path=c.chapter_url(path))
             for i, (path, title, _) in enumerate(c.CHAPTERS, start=1)]
 # Builder's check page for the animation component: reachable at /component_check, not listed.
 check = st.Page("chapters/component_check.py", title="Component check", url_path="component_check",

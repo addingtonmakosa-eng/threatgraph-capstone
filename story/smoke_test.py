@@ -13,6 +13,14 @@ Checks
    from elsewhere), D3 is inlined and matches the checksum in story/vendor/README.md, and a description
    with an unknown dot is rejected.
 5. Safety: the story app never reads NEO4J_DATABASE and contains no database writes.
+6. Navigation labels are short ("← Back", "Next →") with the chapter name as a tooltip; the
+   fictional-hospital line is chapter 1's last element (a footnote), not under the title.
+7. Readability rule for every animated picture: at most 30 dots and no crossing straight connections
+   (story/capture.py checks labels in a real browser).
+8. Chapter 1 and 2 numbers match the database and the notebooks: the number of departments needing the
+   patient records system; the dot and connection counters end at the hospital database's totals (the
+   same query as src/hospital/check_isolation.py), and the MITRE ATT&CK part equals the graded notebook's
+   1,842 dots and 21,838 connections; every connection in chapter 2's slice exists in the graph.
 """
 import hashlib
 import re
@@ -26,6 +34,14 @@ STORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(STORY))
 import common as c  # noqa: E402
 import graph_anim as ga  # noqa: E402
+import scenes  # noqa: E402
+
+sys.path.insert(0, str(STORY.parent / "src"))
+sys.path.insert(0, str(STORY.parent / "src" / "hospital"))
+import check_isolation as iso  # noqa: E402
+from queries import db  # noqa: E402
+from queries import hospital as hq  # noqa: E402
+from queries import story as story_q  # noqa: E402
 
 MAX_SECONDS = 2.0
 TEXT_KINDS = ["title", "markdown", "caption", "info", "warning", "success", "error", "metric", "button"]
@@ -119,6 +135,61 @@ def main():
     except AssertionError:
         rejected = True
     ok &= report(rejected, "a step naming an unknown dot is rejected")
+
+    # 6. navigation labels and the footnote
+    at.switch_page(c.CHAPTERS[1][0]).run()
+    buttons = {b.key: b for b in at.button}
+    labels_ok = (buttons["back"].label == "← Back" and buttons["next"].label == "Next →"
+                 and "How an attack travels" in (buttons["next"].help or "")
+                 and "Meet Willowmere" in (buttons["back"].help or ""))
+    ok &= report(labels_ok, "Back / Next: short labels, chapter name in the tooltip")
+    at.switch_page(c.CHAPTERS[0][0]).run()
+    last = at.main.markdown[-1].value if at.main.markdown else ""
+    under_title = any(c.FICTIONAL_LINE in m.value for m in at.main.markdown[:4])
+    ok &= report(c.FICTIONAL_LINE in last and "tg-footnote" in last and not under_title,
+                 "chapter 1: the fictional-hospital line is the footnote at the bottom")
+
+    # 7-8. pictures: readability rule and numbers
+    d = db.connect()
+    rows = story_q.department_systems(d).to_dict("records")
+    totals = story_q.source_totals(d)
+    pictures = {"chapter 1": scenes.meet_willowmere(rows),
+                "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals)}
+    for name, sc in pictures.items():
+        spec = ga.compile_spec(sc["nodes"], sc["links"], sc["steps"], sc["colors"], sc.get("legend"),
+                               sc.get("directed", True), sc.get("pad"))
+        cross = ga.crossings(spec)
+        ok &= report(len(spec["nodes"]) <= ga.MAX_DOTS and not cross,
+                     f"{name} picture: {len(spec['nodes'])} dots (max {ga.MAX_DOTS}), {len(spec['links'])} "
+                     f"connections, no crossings, {spec['length']:.0f} s", cross)
+    try:
+        ga.compile_spec([{"id": str(i)} for i in range(ga.MAX_DOTS + 1)], [], [], {})
+        too_many = False
+    except AssertionError:
+        too_many = True
+    ok &= report(too_many, f"a picture with more than {ga.MAX_DOTS} dots is rejected")
+
+    direct = hq.run(d, "MATCH (:System {id: 'SYS-EHR'})-[:SUPPORTS]->(c:ClinicalService) RETURN count(c) AS n")["n"][0]
+    n_dep = hq.run(d, "MATCH (c:ClinicalService) RETURN count(c) AS n")["n"][0]
+    at.switch_page(c.CHAPTERS[0][0]).run()
+    head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    ok &= report(f"<b>{direct} of {n_dep}</b>" in head and (direct, n_dep) == (8, 10),
+                 f"chapter 1 headline: {direct} of {n_dep} departments need the patient records system")
+
+    hosp = tuple(d.execute_query(iso.COUNTS, database_="hospital").records[0].values())
+    counters = {s["label"]: s["to"] for s in pictures["chapter 2"]["steps"] if s["do"] == "counter"}  # last wins
+    ok &= report((counters["dots"], counters["connections"]) == hosp == (totals["total_nodes"], totals["total_rels"]),
+                 f"chapter 2 counters end at the hospital database's totals: {hosp[0]:,} dots, {hosp[1]:,} connections")
+    attack = (totals["nodes"]["MITRE ATT&CK"], totals["rels"]["MITRE ATT&CK"])
+    sums = (sum(totals["nodes"].values()) == hosp[0]
+            and sum(totals["rels"].values()) + totals["joins"] == hosp[1])
+    ok &= report(attack == iso.EXPECTED and sums,
+                 f"chapter 2: MITRE ATT&CK part = graded notebook ({attack[0]:,} / {attack[1]:,}); "
+                 f"sources + {totals['joins']:,} joins add up to the totals")
+    at.switch_page(c.CHAPTERS[1][0]).run()
+    head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    ok &= report(f"{totals['joins']:,}" in head, "chapter 2 headline shows the number of joining connections")
+    d.close()
 
     # 5. safety
     source = "\n".join(p.read_text() for p in STORY.rglob("*.py") if p.name != "smoke_test.py")

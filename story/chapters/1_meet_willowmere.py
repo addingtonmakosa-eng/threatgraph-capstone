@@ -1,10 +1,39 @@
-"""Chapter 1 (placeholder from step S1; built in step S2)."""
+"""Chapter 1: Meet Willowmere. Departments and the computer systems each one directly needs."""
 import streamlit as st
 
 import common as c
+import scenes
+from graph_anim import graph_animation
+
+rows = c.department_systems()
+needs_records = sorted({r["service"] for r in rows if r["system"] == scenes.CENTER})
 
 c.chapter_header(1)
-st.markdown(c.FICTIONAL_LINE)   # the only place this line appears (docs/STORY_APP_PLAN.md)
-c.coming_in("S2", "a friendly map of Willowmere's departments, with lines drawing out to the computer systems "
-                  "each one depends on, and why ransomware hurts patients.")
+c.headline(f"<b>{len(needs_records)} of {len(c.DEPARTMENTS)}</b> departments can't work normally "
+           "without one system: patient records.")
+graph_animation(**scenes.meet_willowmere(rows))
+
+st.markdown("Like every community hospital, Willowmere runs on computers. Each department needs a few "
+            "systems, and most need the same one. When ransomware locks that system, care slows down "
+            "everywhere at once. That has already happened:")
+left, right = st.columns(2)
+left.markdown('<div class="tg-case"><b>Change Healthcare, February 2024.</b> Ransomware hit a company that '
+              "handles insurance claims and prescriptions for much of the country. Pharmacies struggled to "
+              "fill prescriptions, and many hospitals went weeks without payment.</div>", unsafe_allow_html=True)
+right.markdown('<div class="tg-case"><b>Ascension, May 2024.</b> Ransomware hit one of the largest US hospital '
+               "chains. Staff lost patient records, lab, surgery and medication systems for weeks and went "
+               "back to paper. Some ambulances were sent to other hospitals.</div>", unsafe_allow_html=True)
+
+c.how_the_graph_found_this(
+    "Every department and every computer system is a dot. A connection means *this system supports this "
+    "department* (`SUPPORTS`). One query follows those connections and counts, for each system, how many "
+    "departments hang off it: a single hop in the graph. The patient records system (`SYS-EHR`) supports 8. "
+    "Staff computers (`SYS-WKS`) also support four departments (Emergency, Inpatient, Registration, Billing); "
+    "they're left out of the picture so it stays readable. What these systems depend on in turn comes in chapter 6.",
+    """
+MATCH (s:System)-[:SUPPORTS]->(d:ClinicalService)
+RETURN s.name AS system, count(d) AS departments, collect(d.name) AS which
+ORDER BY departments DESC""")
+
 c.chapter_nav(1)
+c.footnote(c.FICTIONAL_LINE)   # the only place this line appears (docs/STORY_APP_PLAN.md)

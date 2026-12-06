@@ -23,9 +23,19 @@ Steps (each a dict with "t" = start time in seconds):
 Optional keys: "dur" (seconds a step's own animation takes), "hop" (seconds per hop for pulse / ripple).
 
 Node fields: id, label, group (color key), x and y in 0..1 (optional: missing ones are placed by a
-force layout that is computed before anything is drawn, so nothing jiggles), r (radius), icon (emoji).
+force layout that is computed before anything is drawn, so nothing jiggles), r (radius), icon (emoji),
+labelPos ("below", "above", "left", "right", "center" = white text inside the dot, or "auto" = the side
+with the most room between the dot's own connections; auto is the default for placed dots).
+Links: [a, b] or [a, b, {"curve": 0.2, "color": "#hex", "width": 3}] (curve bends the middle sideways
+by that share of the link's length, to steer around other dots and connections).
+"show" and "draw" also take "stagger": seconds between one dot (or connection) and the next.
+
+Readability rule (docs/STORY_APP_PLAN.md, agreed Dec 6): at most MAX_DOTS dots per picture, labels never
+overlap or get cut off, and no tangles. The dot limit is enforced here; crossings() counts crossing
+connections for the smoke test; story/capture.py checks the labels in a real browser.
 """
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,6 +44,8 @@ import streamlit as st
 HERE = Path(__file__).resolve().parent
 D3 = HERE / "vendor" / "d3" / "d3.min.js"
 PLAYER = HERE / "graph_anim.js"
+MAX_DOTS = 30
+WIDTH = 980          # the picture's width in the page on a 1440-pixel screen (used only to place labels)
 ACTIONS = {"show", "draw", "color", "pulse", "ripple", "resize", "move", "dim", "counter", "note"}
 
 
@@ -51,7 +63,7 @@ def _link_key(a, b):
     return f"{a}->{b}"
 
 
-def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=None):
+def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=None, aspect=1.9):
     """Check the description and turn high-level steps into simple ones the player understands.
 
     Ripples are worked out here (breadth-first over the links), so the browser only has to recolor
@@ -59,6 +71,9 @@ def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=No
     """
     ids = {n["id"] for n in nodes}
     assert len(ids) == len(nodes), "duplicate node ids"
+    assert len(nodes) <= MAX_DOTS, f"{len(nodes)} dots: the readability rule allows at most {MAX_DOTS}"
+    opts = [l[2] if len(l) > 2 else {} for l in links]
+    links = [tuple(l[:2]) for l in links]
     link_keys = []
     for a, b in links:
         assert a in ids and b in ids, f"link {a} -> {b} uses an unknown node"
@@ -79,6 +94,7 @@ def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=No
             if "touching" in s:
                 touch = set(check(s.pop("touching")))
                 s["links"] = [[a, b] for a, b in links if a in touch or b in touch]
+            s["links"] = [tuple(l[:2]) for l in s["links"]]
             s["links"] = [_link_key(a, b) for a, b in s["links"]]
             assert set(s["links"]) <= set(link_keys), "draw step names a link that doesn't exist"
             hidden_links.update(s["links"])
@@ -96,18 +112,72 @@ def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=No
             check(list(s.get("sizes", s.get("positions", {}))))
         out.append(s)
 
+    nodes = _auto_labels(nodes, links, opts, aspect)
     return {
         "nodes": nodes,
-        "links": [{"key": k, "source": a, "target": b, "hidden": k in hidden_links}
-                  for k, (a, b) in zip(link_keys, links)],
+        "links": [{"key": k, "source": a, "target": b, "hidden": k in hidden_links, **o}
+                  for k, (a, b), o in zip(link_keys, links, opts)],
         "hidden": sorted(hidden_nodes),
         "steps": out,
         "colors": colors,
         "legend": legend or [],
         "directed": directed,
         "pad": pad or {},
-        "length": max([s["t"] + s.get("dur", 1.0) for s in out] + [0]),
+        "length": max([s["t"] + s.get("dur", 1.0) + s.get("stagger", 0) * len(s.get("nodes", s.get("links", [])))
+                       for s in out] + [0]),
     }
+
+
+SIDES = {"right": 0.0, "below": math.pi / 2, "left": math.pi, "above": -math.pi / 2}
+PREFER = ["below", "right", "left", "above"]   # on a tie
+
+
+def _auto_labels(nodes, links, opts, aspect):
+    """Put each 'auto' label on the side of its dot farthest (by angle) from the dot's own connections.
+    Curved connections count by the direction in which they leave the dot."""
+    pos = {n["id"]: (n["x"] * aspect, n["y"]) for n in nodes if "x" in n and "y" in n}
+    leaving = {i: [] for i in pos}
+    for (a, b), o in zip(links, opts):
+        if a not in pos or b not in pos:
+            continue
+        (ax, ay), (bx, by) = pos[a], pos[b]
+        dx, dy, bend = bx - ax, by - ay, o.get("curve", 0)
+        cx, cy = (ax + bx) / 2 - dy * bend, (ay + by) / 2 + dx * bend    # same bend as the player draws
+        leaving[a].append(math.atan2(cy - ay, cx - ax))
+        leaving[b].append(math.atan2(cy - by, cx - bx))
+    out = []
+    for n in nodes:
+        n = dict(n)
+        if n.get("labelPos", "auto") == "auto" and n["id"] in pos:
+            gap = lambda side: min([abs(math.remainder(SIDES[side] - a, 2 * math.pi)) for a in leaving[n["id"]]]
+                                   + [math.pi])
+            n["labelPos"] = max(PREFER, key=lambda side: (round(gap(side), 2), -PREFER.index(side)))
+        elif n.get("labelPos") == "auto":
+            n["labelPos"] = "below"
+        out.append(n)
+    return out
+
+
+def crossings(spec, aspect=1.9):
+    """Pairs of straight connections that cross (curved ones are skipped: they bend around on purpose).
+    Positions are in 0..1; aspect = the picture's width / height (crossing doesn't depend on it, but
+    kept for clarity). Links sharing a dot never count."""
+    pos = {n["id"]: (n["x"] * aspect, n["y"]) for n in spec["nodes"] if "x" in n}
+    segs = [(l["source"], l["target"]) for l in spec["links"]
+            if not l.get("curve") and l["source"] in pos and l["target"] in pos]
+
+    def ccw(p, q, r):
+        return (r[1] - p[1]) * (q[0] - p[0]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    found = []
+    for i, (a, b) in enumerate(segs):
+        for c, d in segs[i + 1:]:
+            if {a, b} & {c, d}:
+                continue
+            p, q, r, s = pos[a], pos[b], pos[c], pos[d]
+            if ccw(p, q, r) * ccw(p, q, s) < 0 and ccw(r, s, p) * ccw(r, s, q) < 0:
+                found.append(((a, b), (c, d)))
+    return found
 
 
 def _ripple(step, links, check):
@@ -155,6 +225,7 @@ def build_html(spec, height):
   #panel > div, #legend > div {{ display: inline-block; margin-right: 18px; }}
   #panel .num {{ font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }}
   #legend > div {{ margin: 0 0 0 16px; }}
+  #legend span.line {{ display: inline-block; width: 22px; height: 3px; margin-right: 6px; vertical-align: 4px; }}
   #legend span.dot {{ display: inline-block; width: 13px; height: 13px; border-radius: 50%;
                       margin-right: 6px; vertical-align: -1px; }}
   #note {{ position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 20px;
@@ -175,10 +246,12 @@ def graph_animation(nodes, links, steps, colors, *, height=560, legend=None, dir
     """Draw an animated graph in the page. See the module docstring for the step types.
 
     colors: {group name: "#hex"}, used for each node's group.
-    legend: [(label, "#hex"), ...] shown top right.
+    legend: [(label, "#hex"), ...] shown top right; add "line" as a third item for a connection type.
     pad: margins in pixels, e.g. {"top": 60} (defaults leave room for counters, legend and caption).
     Returns the compiled spec (handy for tests)."""
-    spec = compile_spec(nodes, links, steps, colors, legend, directed, pad)
+    p = {"top": 95, "right": 70, "bottom": 95, "left": 70} | (pad or {})
+    aspect = (WIDTH - p["left"] - p["right"]) / (height - p["top"] - p["bottom"])   # for the label sides
+    spec = compile_spec(nodes, links, steps, colors, legend, directed, pad, aspect)
     # st.iframe shows the page in a sandboxed frame. Its content is our own template; data reaches it only as
     # escaped JSON, and D3 writes labels as plain text (never as HTML).
     st.iframe(build_html(spec, height), height=height + 8)

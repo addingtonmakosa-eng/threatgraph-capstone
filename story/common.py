@@ -18,6 +18,7 @@ PROJECT = STORY.parent
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
 from queries import hospital as hq  # noqa: E402
+from queries import story as story_q  # noqa: E402
 
 HOSPITAL = "Willowmere Community Hospital"
 SHORT = "Willowmere"
@@ -37,6 +38,13 @@ CHAPTERS = [
     ("chapters/7_what_to_fix_first.py", "What to fix first", "Which defenses help the most?"),
     ("chapters/8_staying_ahead.py", "Staying ahead", "How does Willowmere use the graph every month?"),
 ]
+
+
+
+def chapter_url(path):
+    """'chapters/2_building_the_graph.py' -> 'building-the-graph'."""
+    return Path(path).stem.split("_", 1)[1].replace("_", "-")
+
 
 # ---------------------------------------------------------------- colors (calm, projector-friendly)
 PALETTE = {
@@ -111,6 +119,14 @@ STYLE = f"""
   .tg-headline {{ font-size: 1.6rem; font-weight: 600; }}
   .tg-headline b {{ color: {PALETTE['alert']}; }}
   .tg-note {{ color: {PALETTE['muted']}; font-size: 1.05rem; }}
+  .tg-table {{ width: 100%; border-collapse: collapse; font-size: 1.15rem; margin: .4rem 0 1.2rem; }}
+  .tg-table th {{ text-align: left; color: {PALETTE['muted']}; font-weight: 600; border-bottom: 2px solid #d5dde2;
+                 padding: .35rem .6rem; }}
+  .tg-table td {{ padding: .35rem .6rem; border-bottom: 1px solid #e6ecef; }}
+  .tg-table .num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+  .tg-table tr.total td {{ font-weight: 700; border-bottom: none; }}
+  .tg-footnote {{ color: #8a959e; font-size: .9rem !important; margin-top: 1.5rem; }}
+  .tg-case {{ border-left: 4px solid {PALETTE['alert']}; padding-left: .9rem; font-size: 1.12rem; margin-bottom: 1rem; }}
   [data-testid="stSidebarNav"] a span {{ font-size: 1.1rem; }}
   [data-testid="stSidebarUserContent"] .stMarkdown p {{ font-size: 1rem; color: {PALETTE['muted']}; }}
   .stButton button[kind="primary"], .stButton button[kind="primary"] p {{ color: #ffffff; }}
@@ -151,14 +167,36 @@ def how_the_graph_found_this(sentences, code=None, language="cypher"):
 def chapter_nav(n):
     """Back / Next buttons at the bottom of chapter n (1-based)."""
     st.write("")
+    # Short labels so they never get cut off; the chapter they lead to is in the tooltip.
     left, mid, right = st.columns([1, 3, 1])
-    if n > 1 and left.button(f"← {CHAPTERS[n - 2][1]}", key="back", use_container_width=True):
+    if n > 1 and left.button("← Back", key="back", help=f"Chapter {n - 1}: {CHAPTERS[n - 2][1]}",
+                             use_container_width=True):
         st.switch_page(CHAPTERS[n - 2][0])
-    mid.markdown(f'<p class="tg-note" style="text-align:center">Chapter {n} of {len(CHAPTERS)}</p>',
+    nxt = f"Up next: {CHAPTERS[n][1]}" if n < len(CHAPTERS) else "The end"
+    mid.markdown(f'<p class="tg-note" style="text-align:center">Chapter {n} of {len(CHAPTERS)} · {nxt}</p>',
                  unsafe_allow_html=True)
-    if n < len(CHAPTERS) and right.button(f"{CHAPTERS[n][1]} →", key="next", type="primary",
-                                          use_container_width=True):
+    if n < len(CHAPTERS) and right.button("Next →", key="next", type="primary",
+                                          help=f"Chapter {n + 1}: {CHAPTERS[n][1]}", use_container_width=True):
         st.switch_page(CHAPTERS[n][0])
+
+
+def simple_table(header, rows, strong_last=False):
+    """A plain, large-text table (numbers right-aligned, blanks for None)."""
+    def cell(v, tag="td"):
+        if v is None:
+            return f"<{tag}></{tag}>"
+        if isinstance(v, (int, float)):
+            return f'<{tag} class="num">{v:,}</{tag}>'
+        return f"<{tag}>{v}</{tag}>"
+    body = "".join("<tr" + (' class="total"' if strong_last and i == len(rows) - 1 else "") + ">"
+                   + "".join(cell(v) for v in r) + "</tr>" for i, r in enumerate(rows))
+    st.markdown(f'<table class="tg-table"><tr>{"".join(cell(h, "th") for h in header)}</tr>{body}</table>',
+                unsafe_allow_html=True)
+
+
+def footnote(text):
+    """Small grey line at the very bottom of a chapter."""
+    st.markdown(f'<p class="tg-footnote">{text}</p>', unsafe_allow_html=True)
 
 
 def coming_in(step, what):
@@ -171,6 +209,25 @@ def coming_in(step, what):
 def driver():
     """One Neo4j connection for the whole app (login from the project .env file)."""
     return db.connect()
+
+
+@st.cache_data(show_spinner=False)
+def department_systems():
+    """Chapter 1: (system, department) pairs, System -[:SUPPORTS]-> ClinicalService."""
+    return story_q.department_systems(driver()).to_dict("records")
+
+
+@st.cache_data(show_spinner=False)
+def source_totals():
+    """Chapter 2: dots and connections per source and the joins between sources."""
+    t = story_q.source_totals(driver())
+    return t | {"join_types": t["join_types"].to_dict("records")}
+
+
+@st.cache_data(show_spinner=False)
+def slice_graph():
+    """Chapter 2: the representative slice, every connection checked against the graph."""
+    return story_q.slice_graph(driver()).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
