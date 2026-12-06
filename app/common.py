@@ -21,6 +21,7 @@ from queries import exposure  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import paths  # noqa: E402
 from queries import profile  # noqa: E402
+from queries import scorecard as sc  # noqa: E402
 from queries import threat_watch as tw  # noqa: E402
 from queries import triage as tr  # noqa: E402
 
@@ -274,3 +275,23 @@ def triage(observed, rank_by="matched", stage=None, min_groups=3, top=tr.TOP_GRO
     actions = tr.first_actions(observed, info, steps, risk, ref["controls"], ref["system_names"])
     return {"matches": matches, "top": top_groups, "auto_stage": auto_stage, "stage": stage,
             "all_steps": all_steps, "steps": steps, "risk": risk, "actions": actions}
+
+
+# ---------------------------------------------------------------- scorecard
+@st.cache_data(show_spinner="Building the scorecard…")
+def scorecard():
+    """Every KPI on the scorecard, from the same functions as the notebook and the other screens."""
+    d = driver()
+    levels = sc.coverage_levels(d, profile_techniques(), technique_pairs())
+    goal_table = sc.goals(d)
+    spof, n_services = sc.single_points_of_failure(d)
+    exp = exposure_tables()
+    svc = exp["svc_scored"].sort_values("rank")
+    items = kev_items()
+    recent = items[items["date_added"] >= pd.Timestamp.today().normalize() - pd.Timedelta(days=90)]
+    return {"levels": levels, "goals": goal_table, "goal_counts": sc.goal_counts(goal_table),
+            "spof": spof, "n_services": n_services, "top_service": svc.iloc[0]["name"],
+            "top_service_share": float(exp["svc_top3"][svc.index[0]]),   # % of random weightings in the top 3
+            "threat_new_90d": len(recent), "threat_new_90d_ransomware": int(recent["ransomware_linked"].sum()),
+            "advisories": overview()["counts"].get("Advisory", 0),
+            "snapshots": sc.snapshots(d), "recommendations": sc.recommendations(exp["coverage"], levels)}

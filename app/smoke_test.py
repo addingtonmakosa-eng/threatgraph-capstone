@@ -24,6 +24,10 @@ next steps (labelled "likely, not certain"), systems at risk, and first actions.
 (Akira, from CISA AA24-109A) must rank the Akira group 3rd behind Wizard Spider and Sandworm Team (114 and
 135 known techniques), as the page's note says.
 
+Scorecard: the KPIs on the page match docs/FINDINGS_SUMMARY.md (coverage 69.5 / 55.8 / 38.5%, 7 of 10
+essential HHS goals met, Pharmacy most exposed, firewall + AD + virtualization as single points of failure),
+and the stored baseline Snapshot matches the current graph.
+
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
 """
@@ -116,6 +120,7 @@ def numbers_match_notebook():
     ok &= route_overrides_ok(c)
     ok &= triage_demo_ok(c)
     ok &= triage_akira_ok(c)
+    ok &= scorecard_ok(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -242,6 +247,35 @@ def triage_akira_ok(c):
     print(f"{'OK ' if good else 'BAD'} triage Akira scenario: Akira group ranks {rank(m)} by steps matched "
           f"(above it: {first_two}), {rank(jac)} by Jaccard (first: {jac.iloc[0]['name']})"
           + "".join(f"\n      {e.value}" for e in at.exception))
+    return good
+
+
+def scorecard_ok(c):
+    """Scorecard KPIs (as drawn on the page) vs FINDINGS_SUMMARY, and the baseline snapshot vs the graph."""
+    from queries import hospital as hq
+    from queries import scorecard as sc
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at.session_state["role"] = "Executive"
+    at.run()
+    at.switch_page("screens/4_scorecard.py").run()
+    shown = {m.label: m.value for m in at.metric}
+    expect = {"On paper: compliance": "69.5%", "Defenses we have": "55.8%", "Where it counts: on the system": "38.5%",
+              "HHS essential goals met": "7 of 10", "Most exposed clinical service": "Pharmacy",
+              "Single points of failure": "3"}
+    k = c.scorecard()
+    spof = set(k["spof"]["id"]) == {"SYS-FW", "SYS-AD", "SYS-VIRT"}
+    findings = (APP.parent / "docs" / "FINDINGS_SUMMARY.md").read_text()
+    in_findings = all(x in findings for x in ["**69.5%**", "**55.8%**", "**38.5%**", "firewall, Active Directory and "
+                                              "the virtualization hosts", "Pharmacy and Medication Administration"])
+    d = c.driver()
+    now = sc.snapshot_values(d, c.profile_techniques(), c.technique_pairs())
+    base = k["snapshots"].set_index("id").loc["baseline"]
+    snap_ok = all(base[f] == now[f] for f in sc.SNAPSHOT_FIELDS)
+    good = bool(not at.exception and all(shown.get(l) == v for l, v in expect.items()) and spof and in_findings
+                and snap_ok and k["goal_counts"]["enhanced"]["met"] == 0 and hq.DATABASE == "hospital")
+    print(f"{'OK ' if good else 'BAD'} scorecard: " + ", ".join(f"{l} = {shown.get(l)}" for l in expect)
+          + f"; single points of failure {sorted(k['spof']['id'])}; baseline snapshot {base['date']} "
+          f"{'matches' if snap_ok else 'DIFFERS FROM'} the graph" + "".join(f"\n      {e.value}" for e in at.exception))
     return good
 
 
