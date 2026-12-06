@@ -106,7 +106,8 @@ with right:
     st.caption("From the hospital-layer analysis (FINDINGS_SUMMARY, Phase 2). The budget planner will price these.")
 
 with st.expander("The 20 HHS cybersecurity goals and our status"):
-    g = k["goals"].assign(tier=lambda d: d["tier"].str.capitalize())
+    g = (k["goals"].assign(_essential_first=lambda d: d["tier"] != "essential")
+                   .sort_values(["_essential_first", "id"]).assign(tier=lambda d: d["tier"].str.capitalize()))
     st.dataframe(g[["id", "tier", "title", "status"]], hide_index=True, width="stretch", column_config={
         "id": st.column_config.TextColumn("Goal", width="small"), "tier": "Tier", "title": "Goal name",
         "status": st.column_config.TextColumn("Status", help="met = every control behind the goal is in place; "
