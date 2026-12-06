@@ -31,7 +31,11 @@ and the stored baseline Snapshot matches the current graph.
 Budget planner: a tight ($25k) and a full budget give different plans; more money never lowers coverage
 and the curve flattens; with the default 1,000 staff hours, hours bind at $250k; C19b (medical-device NAC)
 adds no ATT&CK coverage; costs match control_costs.csv; editing a cost in the page re-plans; the saved
-'planned' Snapshot is drawn on the Scorecard.
+'planned' Snapshot is drawn on the Scorecard. Refinements: at $250k, coverage rises from 500 to 1,000 to
+2,000 staff hours while cash stays mostly unspent (the sensitivity table is on the page); contractor hours
+use the GSA CALC+ rates stored in data/external/gsa_calc/summary.json, make cash the limit and don't lower
+coverage (the page toggle shows the same figure); the ranking rule used is the better of the two; the page
+says the planner is a greedy heuristic, not a guaranteed optimum.
 
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
@@ -285,6 +289,10 @@ def scorecard_ok(c):
     return good
 
 
+def k_(v):
+    return f"${v / 1000:,.0f}k"
+
+
 def planner_ok(c):
     """Budget planner: sensible tight vs full plans, a flattening curve, the binding limit, page edits."""
     import numpy as np
@@ -313,12 +321,47 @@ def planner_ok(c):
     at.run()
     edit_ok = not at.exception and any("C19a" in m.value for m in at.markdown if m.value.startswith("1."))
     at.session_state["planner_edits"] = {}
+    at_planner = AppTest.from_file(str(APP / "Home.py"), default_timeout=120)
+    at_planner.session_state["role"] = "Executive"
+    at_planner.run()
+    at_planner.switch_page("screens/5_budget_planner.py").run()
     at.switch_page("screens/4_scorecard.py").run()
     snaps = c.scorecard()["snapshots"]
     plan_bar = (not at.exception and "planned" in set(snaps["id"])
                 and any("plan, not a measurement" in x.value for x in at.caption))
+    # refinements: staff-hours sensitivity, contractor hours, ranking rule
+    sens = {h: model.plan(costs, 250_000, h) for h in (500, 1_000, 2_000)}
+    sens_ok = (sens[500]["after"]["risk_covered"] < sens[1_000]["after"]["risk_covered"]
+               < sens[2_000]["after"]["risk_covered"]
+               and all(sens[h]["cash_used"] < 100_000 and sens[h]["binding"] == "staff hours" for h in (500, 1_000)))
+    summary = json.loads((APP.parent / "data" / "external" / "gsa_calc" / "summary.json").read_text())
+    gsa = summary["queries"]["information security analyst"]
+    rate_ok = (c.pl.CONTRACTOR_RATE == {"low": gsa["p25"], "likely": gsa["median"], "high": gsa["p75"]}
+               and summary["downloaded"] == "2026-12-05")
+    bought = model.plan(costs, 250_000, 1_000, contractor_rate=c.pl.CONTRACTOR_RATE["likely"])
+    contractor_ok = (bought["contractor_hours"] > 0 and bought["binding"] == "cash"
+                     and bought["after"]["risk_covered"] >= default["after"]["risk_covered"]
+                     and abs(bought["contractor_cash"] - bought["contractor_hours"] * c.pl.CONTRACTOR_RATE["likely"]) < 1)
+    rc = default["rank_compare"]
+    rank_ok = (rc[default["rank"]]["risk_covered"] == max(v["risk_covered"] for v in rc.values())
+               and bought["rank_compare"][bought["rank"]]["risk_covered"]
+               == max(v["risk_covered"] for v in bought["rank_compare"].values()))
+    sens_table = next((df.value for df in at_planner.dataframe if "Staff hours a year" in df.value.columns), None)
+    page_refine = (sens_table is not None and len(sens_table) == 3
+                   and any("not a guaranteed optimum" in m.value for m in at_planner.markdown))
+    at_planner.toggle[0].set_value(True).run()
+    shown_on = {m.label: m.value for m in at_planner.metric}
+    toggle_ok = (not at_planner.exception
+                 and shown_on.get("On-the-system coverage") == f"{bought['after']['coverage_on_system']}%")
+    refine_ok = sens_ok and rate_ok and contractor_ok and rank_ok and page_refine and toggle_ok
+    print(f"{'OK ' if refine_ok else 'BAD'} planner refinements: at $250k, 500 / 1,000 / 2,000 h -> "
+          + " / ".join(f"{sens[h]['after']['coverage_on_system']}% ({k_(sens[h]['cash_used'])})" for h in sens)
+          + f"; contractor hours at ${c.pl.CONTRACTOR_RATE['likely']}/h (GSA CALC+ median): "
+          f"{bought['after']['coverage_on_system']}% with {bought['contractor_hours']:,.0f} h bought, cash binds; "
+          f"rule used: per {default['rank']} ("
+          + ", ".join(f"{r} {v['risk_covered']}%" for r, v in rc.items()) + f"), with contractors per {bought['rank']}")
     good = bool(different and full_all and flattens and nac_zero and sums_ok and page_ok and edit_ok and plan_bar
-                and default["binding"] == "staff hours")
+                and default["binding"] == "staff hours" and refine_ok)
     print(f"{'OK ' if good else 'BAD'} budget planner: tight $25k funds {list(tight['funded']['control'])} "
           f"({tight['after']['risk_covered']}% risk), full funds all {len(full['funded'])} "
           f"({full['after']['risk_covered']}%); $250k / 1,000 h bound by {default['binding']}; curve flattens "

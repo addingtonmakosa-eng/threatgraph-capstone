@@ -88,3 +88,10 @@ Only the missing part of each partial control is priced. "First year" = one-time
 4. **Confidence column** added (see the top of this file) and shown in the planner.
 
 Still not priced (no public source): Health-ISAC membership (fee depends on revenue), extra fees from the pharmacy vendor for patching, biomedical engineering time.
+
+## Contractor hours (budget planner option, Dec 5)
+
+When the planner's "use unspent cash to buy contractor hours" option is on, hours beyond our own staff limit are bought at **$107 / $131 / $160 an hour** (low / likely / high case).
+- **Source:** [GSA CALC+](https://buy.gsa.gov/pricing/) ceiling rates, all 646 labor-category records matching "information security analyst" (25th percentile / median / 75th percentile), downloaded 2026-12-05 through GSA's official API (`data/external/gsa_calc/`). "Systems administrator" (2,757 records) has a median of $116, so the security rate is the more cautious choice for mixed IT and security work.
+- **Confidence: medium.** It is a government source, but these are the maximum prices GSA schedule contractors may charge federal agencies, used here as a proxy for what a hospital would pay a contractor or managed security provider.
+

@@ -1,0 +1,24 @@
+{
+ "source": "GSA CALC+ (Contract-Awarded Labor Category) ceiling rates, official API",
+ "api": "https://api.gsa.gov/acquisition/calc/v3/api/ceilingrates/",
+ "tool": "https://buy.gsa.gov/pricing/",
+ "downloaded": "2026-12-05",
+ "index_timestamp": "2026-12-05T02:00:02Z",
+ "note": "Ceiling (maximum) hourly prices GSA Multiple Award Schedule contractors may charge federal agencies; all records matching the keyword (CALC+ keyword search), including security-clearance positions. Not private-market prices.",
+ "queries": {
+  "information security analyst": {
+   "records": 646,
+   "p25": 107.08,
+   "median": 131.23,
+   "p75": 160.19,
+   "mean": 135.87
+  },
+  "systems administrator": {
+   "records": 2757,
+   "p25": 92.63,
+   "median": 116.11,
+   "p75": 144.0,
+   "mean": 120.96
+  }
+ }
+}

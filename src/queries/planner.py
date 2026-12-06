@@ -13,8 +13,10 @@ Risk model (docs/APP_PLAN.md, screen 5)
   (PROTECTS or GAP_ON today) and is aligned with a mitigation for the technique (the strict coverage rule).
 
 Greedy selection (extends the Phase 1 greedy set cover in src/queries/coverage.py with costs): repeatedly fund
-the control with the most newly covered risk per dollar, as long as it fits both the remaining cash and the
-remaining staff hours. Only risk not yet covered counts. "Per dollar" uses the full first-year cost: cash plus
+the control with the most newly covered risk per dollar (or per staff hour, see `rank`), as long as it fits
+both the remaining cash and the remaining staff hours. By default both rules run and the plan covering more
+weighted risk is kept: with two limits, no single greedy rule is safe, and even the better of the two is a
+heuristic, not a guaranteed optimum. Optionally, cash left over buys contractor hours (GSA CALC+ rates). Only risk not yet covered counts. "Per dollar" uses the full first-year cost: cash plus
 staff time valued at BLS rates (src/queries/costs.py). Otherwise a control costing $0 in cash but 560 staff
 hours would always come first, although staff hours are the scarcer resource here. The two limits stay separate:
 the cash budget counts cash only; the staff-hour limit counts hours. It stops when nothing that adds coverage
@@ -30,6 +32,18 @@ import pandas as pd
 
 from .gds import drop_graph
 from .hospital import DATABASE, run
+
+RANK_RULES = ["dollar", "hour"]
+RANK_NAMES = {"dollar": "risk per dollar", "hour": "risk per staff hour"}
+
+# Contractor hours (optional): GSA CALC+ ceiling rates for "information security analyst" labor categories,
+# 646 records, downloaded 2026-12-05 (data/external/gsa_calc/summary.json). 25th percentile / median /
+# 75th percentile for the low / likely / high cost cases. Confidence medium: a government source, but
+# ceiling prices for federal buyers used as a proxy for what a hospital would pay a contractor or MSSP.
+CONTRACTOR_RATE = {"low": 107.08, "likely": 131.23, "high": 160.19}
+CONTRACTOR_CONFIDENCE = "medium"
+CONTRACTOR_SOURCE = ("GSA CALC+ ceiling rates, information security analyst labor categories (646 records, "
+                     "downloaded 2026-12-05)", "https://buy.gsa.gov/pricing/")
 
 PPR_GRAPH = "hospital_planner_ppr"
 PPR_PROJECTION = """
@@ -132,39 +146,81 @@ class Model:
     def gain(self, cid, covered):
         return self.weight[self.cover[cid] & ~covered].sum() if cid in self.cover else 0.0
 
-    def plan(self, costs, cash_budget, hours_limit, fill_goals=True):
+    def plan(self, costs, cash_budget, hours_limit, fill_goals=True, rank="auto", contractor_rate=None):
         """Greedy plan for one cash budget and staff-hour limit.
 
-        costs: DataFrame indexed by control with `cash` and `hours` (first year) for the chosen cost case.
+        costs: DataFrame indexed by control with `cash`, `hours` and `value` (first year) for one cost case.
+        rank: "dollar" = most new risk per dollar of first-year cost (cash + staff time valued);
+              "hour"   = most new risk per staff hour (the scarce resource when hours bind);
+              "auto"   = run both and keep the plan that covers more weighted risk (ties: per dollar).
+        contractor_rate: $/hour. When set, cash left over buys contractor hours for work our own staff
+              have no time for (a control fits if its cash plus the contractor hours it needs fit the cash).
         Returns funded controls (in funding order), deferred controls with the reason, the limit that bound
-        (cash, staff hours, both, or none) and the coverage views before and after."""
+        (cash, staff hours, both, or none), the coverage views before and after, and the rule used."""
+        if rank != "auto":
+            return self._plan(costs, cash_budget, hours_limit, fill_goals, rank, contractor_rate)
+        both = {r: self._plan(costs, cash_budget, hours_limit, fill_goals, r, contractor_rate)
+                for r in RANK_RULES}
+        key = lambda r: (both[r]["after"]["risk_covered"], both[r]["after"]["coverage_on_system"],
+                         r == "dollar")
+        best = max(RANK_RULES, key=key)
+        out = both[best]
+        out["rank_compare"] = {r: {"risk_covered": both[r]["after"]["risk_covered"],
+                                   "coverage_on_system": both[r]["after"]["coverage_on_system"],
+                                   "funded": list(both[r]["funded"]["control"]),
+                                   "cash_used": both[r]["cash_used"]} for r in RANK_RULES}
+        return out
+
+    def _plan(self, costs, cash_budget, hours_limit, fill_goals, rank, contractor_rate):
         covered = self.baseline.copy()
         cash_left, hours_left = float(cash_budget), float(hours_limit)
         total = self.weight.sum()
         funded = []
+        contractor_hours = 0.0
+
+        def needs(cid):
+            """(cash needed including contractor hours, own staff hours used, contractor hours) or None."""
+            cash, hours = costs.at[cid, "cash"], costs.at[cid, "hours"]
+            own = min(hours, hours_left)
+            extra = hours - own
+            if extra > 0 and not contractor_rate:
+                return None
+            need_cash = cash + extra * (contractor_rate or 0)
+            return (need_cash, own, extra) if need_cash <= cash_left else None
+
+        def score(cid, g):
+            value, hours = costs.at[cid, "value"], costs.at[cid, "hours"]
+            per_dollar = np.inf if value == 0 else g / value
+            if rank == "hour":
+                return (np.inf if hours == 0 else g / hours, per_dollar)
+            return (per_dollar, g)
+
         todo = [c for c in costs.index if c in self.cover]
         while True:
             options = []
             for cid in todo:
                 g = self.gain(cid, covered)
-                if g > 0:
-                    cash, hours, value = costs.at[cid, "cash"], costs.at[cid, "hours"], costs.at[cid, "value"]
-                    options.append((np.inf if value == 0 else g / value, g, cid, cash, hours))
-            fits = [o for o in options if o[3] <= cash_left and o[4] <= hours_left]
-            if not fits:
+                if g > 0 and needs(cid) is not None:
+                    options.append((score(cid, g), g, cid))
+            if not options:
                 break
-            _, g, cid, cash, hours = max(fits, key=lambda o: (o[0], o[1], o[2]))
+            _, g, cid = max(options, key=lambda o: (o[0], o[2]))
+            need_cash, own, extra = needs(cid)
             newly = self.cover[cid] & ~covered
             covered |= self.cover[cid]
-            cash_left -= cash
-            hours_left -= hours
+            cash_left -= need_cash
+            hours_left -= own
+            contractor_hours += extra
             todo.remove(cid)
-            funded.append({"control": cid, "why": "adds coverage", "cash": cash, "hours": hours,
-                           "risk_gain": 100 * g / total, "pairs_gained": int(newly.sum())})
+            funded.append({"control": cid, "why": "adds coverage", "cash": need_cash, "hours": own,
+                           "contractor_hours": extra, "risk_gain": 100 * g / total, "pairs_gained": int(newly.sum())})
 
         # Which limit bound: what stops each control that would still add coverage
         def blocked_by(cid):
-            over_cash, over_hours = costs.at[cid, "cash"] > cash_left, costs.at[cid, "hours"] > hours_left
+            cash, hours = costs.at[cid, "cash"], costs.at[cid, "hours"]
+            if contractor_rate:   # hours can be bought, so only cash can run out
+                return "cash"
+            over_cash, over_hours = cash > cash_left, hours > hours_left
             return "both" if over_cash and over_hours else "cash" if over_cash else "staff hours"
         still = [c for c in todo if self.gain(c, covered) > 0]
         reasons = {c: blocked_by(c) for c in still}
@@ -175,13 +231,15 @@ class Model:
             done = {f["control"] for f in funded}
             rest = [c for c in costs.index if c not in done and c not in reasons]
             for cid in sorted(rest, key=lambda c: (costs.at[c, "value"], c)):
-                cash, hours = costs.at[cid, "cash"], costs.at[cid, "hours"]
-                if cash <= cash_left and hours <= hours_left:
-                    cash_left -= cash
-                    hours_left -= hours
-                    funded.append({"control": cid, "why": "HHS goal (adds no ATT&CK coverage)", "cash": cash,
-                                   "hours": hours, "risk_gain": 0.0, "pairs_gained": 0})
-        funded_df = pd.DataFrame(funded, columns=["control", "why", "cash", "hours", "risk_gain", "pairs_gained"])
+                n = needs(cid)
+                if n is not None:
+                    cash_left -= n[0]
+                    hours_left -= n[1]
+                    contractor_hours += n[2]
+                    funded.append({"control": cid, "why": "HHS goal (adds no ATT&CK coverage)", "cash": n[0],
+                                   "hours": n[1], "contractor_hours": n[2], "risk_gain": 0.0, "pairs_gained": 0})
+        funded_df = pd.DataFrame(funded, columns=["control", "why", "cash", "hours", "contractor_hours",
+                                                  "risk_gain", "pairs_gained"])
         funded_ids = set(funded_df["control"])
         deferred = []
         for cid in costs.index:
@@ -190,9 +248,8 @@ class Model:
             if cid in reasons:
                 why = {"cash": "not enough cash left", "staff hours": "not enough staff hours left",
                        "both": "not enough cash or staff hours left"}[reasons[cid]]
-            elif self.gain(cid, covered) == 0 and cid in self.cover and self.cover[cid].any():
-                why = "adds nothing once the funded controls are in place" if fill_goals is False else \
-                      "not enough cash or staff hours left (HHS goal only)"
+            elif cid in self.cover and self.cover[cid].any():
+                why = "adds nothing once the funded controls are in place"
             else:
                 why = "no ATT&CK coverage; HHS goal waits for cash/hours" if fill_goals else "adds no ATT&CK coverage"
             deferred.append({"control": cid, "why": why, "cash": costs.at[cid, "cash"],
@@ -201,15 +258,17 @@ class Model:
         return {"funded": funded_df,
                 "deferred": pd.DataFrame(deferred, columns=["control", "why", "cash", "hours", "risk_gain"]),
                 "cash_used": float(cash_budget) - cash_left, "hours_used": float(hours_limit) - hours_left,
-                "cash_left": cash_left, "hours_left": hours_left, "binding": binding,
+                "cash_left": cash_left, "hours_left": hours_left, "binding": binding, "rank": rank,
+                "contractor_hours": contractor_hours,
+                "contractor_cash": contractor_hours * (contractor_rate or 0),
                 "after": self.views(funded_df["control"]), "before": self.views(())}
 
-    def curve(self, costs, budgets, hours_limit, fill_goals=False):
+    def curve(self, costs, budgets, hours_limit, fill_goals=False, contractor_rate=None):
         """On-the-system coverage and risk covered for each cash budget (diminishing returns)."""
         rows = []
         for b in budgets:
-            p = self.plan(costs, b, hours_limit, fill_goals=fill_goals)
-            rows.append({"budget": b, **p["after"], "controls": len(p["funded"])})
+            p = self.plan(costs, b, hours_limit, fill_goals=fill_goals, contractor_rate=contractor_rate)
+            rows.append({"budget": b, **p["after"], "controls": len(p["funded"]), "rank": p["rank"]})
         return pd.DataFrame(rows)
 
 
