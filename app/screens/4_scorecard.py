@@ -1,9 +1,12 @@
 """Screen 4: Scorecard (Executive view). How protected are we, in one page?
 
 KPIs from src/queries/scorecard.py (same functions as the notebook); the coverage chart reads the stored
-(:Snapshot) nodes, written by src/hospital/snapshot.py. Only the baseline exists today: the "after the
-planned budget" state comes with the budget planner (step 4.3). No history is invented.
+(:Snapshot) nodes: the baseline (src/hospital/snapshot.py) and, once saved from the Budget planner, the plan
+("after the planned budget", drawn pale: a plan, not a measurement). No history is invented.
 """
+import json
+
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -76,34 +79,49 @@ with left:
     series = [("coverage_compliance", "On paper (compliance)", c.COLORS["compliance"]),
               ("coverage_mitigation", "Defenses we have", c.COLORS["partial"]),
               ("coverage_on_system", "On the system", c.COLORS["covered"])]
+    planned = snaps[snaps["kind"] == "plan"]
+    base_snaps = snaps[snaps["kind"] != "plan"]
+    snaps = pd.concat([base_snaps, planned])          # the plan always last
     x = [f"{r['label'].split(':')[0]}<br>{r['date']}" for _, r in snaps.iterrows()]
-    x_all = x + ["After the planned budget<br>(budget planner, step 4.3)"]
+    x_all = x if not planned.empty else x + ["After the planned budget<br>(Budget planner)"]
     for col, name, color in series:
         fig.add_bar(x=x, y=snaps[col], name=name, marker_color=color, text=snaps[col].map(lambda v: f"{v}%"),
-                    textposition="inside", insidetextanchor="end", textfont={"color": "white"})
+                    textposition="inside", insidetextanchor="end",
+                    textfont={"color": ["#222222" if kd == "plan" else "white" for kd in snaps["kind"]]},
+                    marker_opacity=[0.45 if kd == "plan" else 1 for kd in snaps["kind"]],
+                    marker_line={"color": color, "width": 2})
     fig.add_hline(y=lv["on_system_ceiling"], line_dash="dot", line_color=c.COLORS["neutral"],
                   annotation_text=f"Most any defense could reach on the system: {lv['on_system_ceiling']}%",
                   annotation_position="top right", annotation_font_size=11)
-    fig.add_annotation(x=x_all[-1], y=35, text="Not planned yet", showarrow=False,
-                       font={"color": c.COLORS["neutral"], "size": 13})
+    if planned.empty:
+        fig.add_annotation(x=x_all[-1], y=35, text="No plan saved yet", showarrow=False,
+                           font={"color": c.COLORS["neutral"], "size": 13})
     fig.update_layout(barmode="group", height=380, margin={"t": 30, "b": 10, "l": 10, "r": 10},
                       yaxis={"range": [0, 100], "ticksuffix": "%", "title": None},
                       xaxis={"categoryorder": "array", "categoryarray": x_all, "type": "category"},
                       legend={"orientation": "h", "y": -0.18}, plot_bgcolor="white")
     fig.update_xaxes(range=[-0.5, len(x_all) - 0.5])
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
-    if not snaps.empty:
-        base = snaps.iloc[0]
-        st.caption(f"Stored snapshot from {base['date']}: {base['controls_implemented']} controls in place, "
-                   f"{base['controls_partial']} partly, {base['controls_missing']} missing. "
-                   f"{c.source_badge(base['source_type'])}. Only today's baseline is shown: we have no "
-                   "past measurements, and none are made up.")
+    if not base_snaps.empty:
+        base = base_snaps.iloc[0]
+        st.caption(f"Stored snapshot from {base['date']}: {int(base['controls_implemented'])} controls in place, "
+                   f"{int(base['controls_partial'])} partly, {int(base['controls_missing'])} missing. "
+                   f"{c.source_badge(base['source_type'])}. We have no past measurements, and none are made up.")
+    if not planned.empty:
+        pl_row = planned.iloc[0]
+        funded = ", ".join(json.loads(pl_row["funded_controls"]))
+        st.caption(f"Pale bars: a **plan, not a measurement**. {pl_row['label'].split(': ', 1)[1].capitalize()}; "
+                   f"funds {funded}. Source: **{pl_row['source_type']}** (computed by the Budget planner from researched "
+                   "cost ranges and the assumed controls). Change it in the Budget planner.")
+    else:
+        st.caption("No plan saved yet: choose a budget in the Budget planner and press "
+                   "\"Show this plan on the Scorecard\".")
 
 with right:
     st.subheader("What to do first")
     for i, r in k["recommendations"].iterrows():
         st.markdown(f"**{i + 1}. {r['recommendation']}**  \n{r['why']}")
-    st.caption("From the hospital-layer analysis (FINDINGS_SUMMARY, Phase 2). The budget planner will price these.")
+    st.caption("From the hospital-layer analysis (FINDINGS_SUMMARY, Phase 2). The Budget planner prices them.")
 
 with st.expander("The 20 HHS cybersecurity goals and our status"):
     g = (k["goals"].assign(_essential_first=lambda d: d["tier"] != "essential")

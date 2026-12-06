@@ -115,6 +115,14 @@ def main(reset=False):
                          # costs stay null until Phase 4 fills them; numeric when present
                          **{k: float(r[k]) for k in COST_COLUMNS if r.get(k)}} for r in controls])
 
+    # Controls removed from controls.csv (e.g. C19, split into C19a / C19b on Dec 5) are deleted with their links,
+    # so the graph matches the file
+    stale = L.run("MATCH (c:Control) WHERE NOT c.id IN $ids RETURN collect(c.id) AS ids",
+                  ids=[r["control_id"] for r in controls])[0]["ids"]
+    if stale:
+        L.run("MATCH (c:Control) WHERE c.id IN $ids DETACH DELETE c", ids=stale)
+        print(f"  removed controls no longer in controls.csv: {stale}")
+
     # ---- Relationships ----
     print("Relationships:")
     prov = lambda r: {"source_type": r["source_type"], "source_ref": r["source_ref"]}

@@ -87,6 +87,10 @@ def ceiling(driver, techniques):
     return int(run(driver, CEILING_Q, techniques=sorted(techniques))["n"][0])
 
 
+def n_controls(driver):
+    return int(run(driver, "MATCH (c:Control) RETURN count(c) AS n")["n"][0])
+
+
 def coverage_views(driver, techniques):
     """The compliance view, the mitigation view and the ceiling, as % of `techniques`."""
     rows = [
@@ -95,7 +99,7 @@ def coverage_views(driver, techniques):
         ("Compliance view: all 20 goals met", compliance_view(driver, ["met", "partial", "missing"], techniques)),
         ("Mitigation view: strict (implemented)", mitigation_view(driver, ["implemented"], techniques)),
         ("Mitigation view: lenient (+ partial)", mitigation_view(driver, ["implemented", "partial"], techniques)),
-        ("Mitigation view: all 22 controls in place",
+        (f"Mitigation view: all {n_controls(driver)} controls in place",
          mitigation_view(driver, ["implemented", "partial", "missing"], techniques)),
         ("Phase 1 ceiling: every ATT&CK mitigation", ceiling(driver, techniques)),
     ]

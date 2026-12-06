@@ -9,8 +9,9 @@ KPIs, all computed from the `hospital` database with the same functions the note
 - open threat-watch items.
 
 Snapshot: a (:Snapshot) node stores the coverage figures and the state of every control on a date, so the
-scorecard can show "coverage over time" without inventing history. Only the baseline exists until the
-budget planner (step 4.3) adds a planned state. Written by src/hospital/snapshot.py, never by the app.
+scorecard can show "coverage over time" without inventing history. The baseline is written by
+src/hospital/snapshot.py; the planned state (id 'planned', kind 'plan') by the budget planner
+(src/queries/planner.py save_plan, from the app or `snapshot.py --plan`).
 """
 import json
 
@@ -68,7 +69,8 @@ SNAPSHOT_FIELDS = ["coverage_compliance", "coverage_mitigation", "coverage_mitig
 SNAPSHOTS_Q = """
 MATCH (s:Snapshot)
 RETURN s.id AS id, s.kind AS kind, s.label AS label, s.date AS date, s.taken_at AS taken_at,
-       s.source_type AS source_type, s.source_ref AS source_ref, """ + ", ".join(f"s.{f} AS {f}" for f in SNAPSHOT_FIELDS) + """
+       s.source_type AS source_type, s.source_ref AS source_ref, s.funded_controls AS funded_controls,
+       s.risk_covered AS risk_covered, """ + ", ".join(f"s.{f} AS {f}" for f in SNAPSHOT_FIELDS) + """
 ORDER BY date, id
 """
 

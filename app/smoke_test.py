@@ -28,6 +28,11 @@ Scorecard: the KPIs on the page match docs/FINDINGS_SUMMARY.md (coverage 69.5 / 
 essential HHS goals met, Pharmacy most exposed, firewall + AD + virtualization as single points of failure),
 and the stored baseline Snapshot matches the current graph.
 
+Budget planner: a tight ($25k) and a full budget give different plans; more money never lowers coverage
+and the curve flattens; with the default 1,000 staff hours, hours bind at $250k; C19b (medical-device NAC)
+adds no ATT&CK coverage; costs match control_costs.csv; editing a cost in the page re-plans; the saved
+'planned' Snapshot is drawn on the Scorecard.
+
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
 """
@@ -121,6 +126,7 @@ def numbers_match_notebook():
     ok &= triage_demo_ok(c)
     ok &= triage_akira_ok(c)
     ok &= scorecard_ok(c)
+    ok &= planner_ok(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -276,6 +282,48 @@ def scorecard_ok(c):
     print(f"{'OK ' if good else 'BAD'} scorecard: " + ", ".join(f"{l} = {shown.get(l)}" for l in expect)
           + f"; single points of failure {sorted(k['spof']['id'])}; baseline snapshot {base['date']} "
           f"{'matches' if snap_ok else 'DIFFERS FROM'} the graph" + "".join(f"\n      {e.value}" for e in at.exception))
+    return good
+
+
+def planner_ok(c):
+    """Budget planner: sensible tight vs full plans, a flattening curve, the binding limit, page edits."""
+    import numpy as np
+    model, table = c.planner_model(), c.cost_table()
+    costs = c.pl.scenario_costs(table, "likely")
+    tight = model.plan(costs, 25_000, 1_000)
+    full = model.plan(costs, costs["cash"].sum(), costs["hours"].sum())
+    default = model.plan(costs, 250_000, 1_000)
+    different = set(tight["funded"]["control"]) < set(full["funded"]["control"])
+    full_all = len(full["funded"]) == len(costs) and full["binding"] == "none"
+    curve = model.curve(costs, np.arange(0, 450_001, 25_000), 3_500)["risk_covered"].to_numpy()
+    steps = np.diff(curve)
+    flattens = bool((steps >= 0).all() and steps[:4].sum() > 3 * steps[4:].sum())
+    nac_zero = model.gain("C19b", model.baseline) == 0 and model.gain("C19a", model.baseline) > 0
+    sums_ok = bool(table.set_index("control_id").loc["C20", ["cash_first_year_low", "cash_first_year_likely",
+                                                              "cash_first_year_high"]].tolist() == [0, 7200, 172800])
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=120)
+    at.session_state["role"] = "Executive"
+    at.run()
+    at.switch_page("screens/5_budget_planner.py").run()
+    page = {m.label: m.value for m in at.metric}
+    page_ok = (not at.exception and page.get("On-the-system coverage") == f"{default['after']['coverage_on_system']}%"
+               and any("Staff hours ran out first" in m.value for m in at.markdown))
+    # edit: make C19a free in cash and time -> it must be funded at the default budget
+    at.session_state["planner_edits"] = {"likely": c.pl.pd.DataFrame({"cash": [0.0], "hours": [0.0]}, index=["C19a"])}
+    at.run()
+    edit_ok = not at.exception and any("C19a" in m.value for m in at.markdown if m.value.startswith("1."))
+    at.session_state["planner_edits"] = {}
+    at.switch_page("screens/4_scorecard.py").run()
+    snaps = c.scorecard()["snapshots"]
+    plan_bar = (not at.exception and "planned" in set(snaps["id"])
+                and any("plan, not a measurement" in x.value for x in at.caption))
+    good = bool(different and full_all and flattens and nac_zero and sums_ok and page_ok and edit_ok and plan_bar
+                and default["binding"] == "staff hours")
+    print(f"{'OK ' if good else 'BAD'} budget planner: tight $25k funds {list(tight['funded']['control'])} "
+          f"({tight['after']['risk_covered']}% risk), full funds all {len(full['funded'])} "
+          f"({full['after']['risk_covered']}%); $250k / 1,000 h bound by {default['binding']}; curve flattens "
+          f"({curve[0]}% -> {curve[4]}% by $100k -> {curve[-1]}%); C19b adds no coverage; edits re-plan; "
+          f"planned bar on the Scorecard" + "".join(f"\n      {e.value}" for e in at.exception))
     return good
 
 

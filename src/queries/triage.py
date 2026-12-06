@@ -273,7 +273,7 @@ FIRST_ACTION_RULES = [
     {"when_next_tactics": {"lateral-movement"},
      "action": "Slow the spread: block workstation-to-workstation SMB/RDP and remote admin tools at the firewall, "
                "and watch the systems listed under At risk.",
-     "controls": ["C19", "C17"]},
+     "controls": ["C19a", "C17"]},
     {"when_next_techniques": {"T1486", "T1490"},
      "action": "Protect recovery: confirm the offsite backup copy is current and disconnected, and test a restore "
                "of the most critical system at risk before anything is encrypted.",

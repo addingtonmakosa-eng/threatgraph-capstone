@@ -6,7 +6,8 @@ Streamlit re-runs a page's script from top to bottom on every click. Two caches 
   change while the app runs; the "refresh" actions planned for later steps clear the cache).
 
 All queries go through src/queries/hospital.py, which always names the `hospital` database.
-The app never reads NEO4J_DATABASE and never writes to the graph in this step.
+The app never reads NEO4J_DATABASE. Its only write: the budget planner can save its plan as a (:Snapshot)
+(hospital layer only).
 """
 import sys
 from pathlib import Path
@@ -16,10 +17,12 @@ import streamlit as st
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
+from queries import costs as cost_data  # noqa: E402
 from queries import db  # noqa: E402
 from queries import exposure  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import paths  # noqa: E402
+from queries import planner as pl  # noqa: E402
 from queries import profile  # noqa: E402
 from queries import scorecard as sc  # noqa: E402
 from queries import threat_watch as tw  # noqa: E402
@@ -295,3 +298,18 @@ def scorecard():
             "threat_new_90d": len(recent), "threat_new_90d_ransomware": int(recent["ransomware_linked"].sum()),
             "advisories": overview()["counts"].get("Advisory", 0),
             "snapshots": sc.snapshots(d), "recommendations": sc.recommendations(exp["coverage"], levels)}
+
+
+# ---------------------------------------------------------------- budget planner
+@st.cache_resource(show_spinner="Weighting every attacker technique on every system…")
+def planner_model():
+    """Risk weights and what each control would cover (budget-independent; cache_resource: holds arrays)."""
+    d = driver()
+    return pl.build_model(d, profile_techniques(), profile.SEED_IDS, technique_pairs(), hq.service_reach(d))
+
+
+@st.cache_data(show_spinner=False)
+def cost_table():
+    """Researched first-year costs per control (low / likely / high), with names, status and confidence."""
+    controls = hq.run(driver(), "MATCH (c:Control) RETURN c.id AS control_id, c.name AS name, c.status AS status")
+    return cost_data.control_table(cost_data.components(), controls)

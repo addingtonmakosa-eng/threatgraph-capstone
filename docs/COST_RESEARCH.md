@@ -1,9 +1,10 @@
-# Cost research for missing and partial controls (step 4.2, for review)
+# Cost research for missing and partial controls (step 4.2, approved Dec 5 with changes)
 
-*Researched Dec 5, 2026, through web search of public pages. Prices change; every figure is a range, never a quote. Nothing has been written to `controls.csv` or the graph yet. That waits for review.*
+*Researched Dec 5, 2026, through web search of public pages. Prices change; every figure is a range, never a quote. Approved on Dec 5 with the four decisions at the end. `src/hospital/cost_table.py --write` copies the cash totals into the cost columns of `controls.csv`; `load_hospital.py` puts them on the Control nodes.*
 
 - **Data:** `data/hospital/control_costs.csv`, one row per cost component, each with its source.
-- **Totals:** `src/hospital/cost_table.py` writes `data/hospital/reports/step4_2_cost_table.csv`.
+- **Totals:** `src/queries/costs.py` (shared with the budget planner); `src/hospital/cost_table.py` writes `data/hospital/reports/step4_2_cost_table.csv`.
+- **Confidence** (column `confidence`, shown in the planner): **high** = public price list or government source; **medium** = published survey; **low** = vendor blog / vendor-affiliated estimate, or our assumption. A control's confidence is the lowest among the cash components that carry its likely cost.
 
 ## Size assumptions (used everywhere below)
 
@@ -46,11 +47,12 @@ Only the missing part of each partial control is priced. "First year" = one-time
 | C15 Penetration testing | missing | Yearly external + internal test | $0 | $0 / $22.5k / $40k | 0 / 40 | $2.1k / **$25.9k** / $46.9k | government (free option), published estimate |
 | C16 Remediation of test findings | missing | Mostly staff time to fix findings | $0 | $0 / $5k / $20k | 0 / 280 | $10.0k / **$24.4k** / $53.4k | assumed |
 | C17 EDR | partial | EDR on 40 / 60 / 80 servers only | $0 | $4.3k / $11.1k / $14.8k | 60 / 80 | $10.4k / **$21.9k** / $31.7k | price list |
-| C19 Network segmentation | missing | Zone project (design, internal firewall rules, NAC, services) | $150k / $275k / $500k | $22.5k / $55k / $125k | 800 / 0 | $199k / **$383k** / $705k | published estimate (low trust) |
-| C20 SIEM and monitoring | missing | Self-hosted Wazuh (low, likely) or managed SIEM (high) | $10k / $20k / $0 | $0 / $0 / $172.8k | 0 / 500 | $35.7k / **$62.8k** / $185.6k | price list, assumed |
+| C19a Network zones and firewall rules | missing | Zone design and internal rules on the existing FortiGates, with outside help | $40k / $100k / $150k | $6k / $20k / $37.5k | 600 / 0 | $66k / **$160k** / $247k | assumed; high end from a published estimate |
+| C19b Medical-device access control (NAC) | missing | Device identification and zone enforcement | $100k / $175k / $350k | $15k / $35k / $87.5k | 400 / 0 | $128k / **$237k** / $477k | published estimate (low trust) |
+| C20 SIEM and monitoring | missing | Wazuh, self-run (low) / Huntress Managed SIEM (likely) / Blumira, per employee (high) | $0 | $0 / $7.2k / $172.8k | 0 / 200 (low: 400; high: 150) | $34k / **$24k** / $186k | price list |
 | C21 Tabletop exercises | partial | Ransomware tabletops beyond the EHR | $0 | $0 / $0 / $15k | 0 / 160 | $4.6k / **$13.7k** / $40.7k | government, assumed |
 | C22 Config baselines + application control | missing | Baselines + Windows app control | $0 | $0 / $0 / $10k | 400 / 160 | $18.6k / **$37.2k** / $65.8k | government (free benchmarks), assumed |
-| **All 13** | | | | | | **$359k / $704k / $1.37M** | |
+| **All 14** | | | | | | **$352k / $679k / $1.39M** (cash only: $202k / $437k / $1.01M) | |
 
 ## Free or low-cost government options used
 
@@ -75,20 +77,14 @@ Only the missing part of each partial control is priced. "First year" = one-time
 | C15 | [TCM Security](https://tcm-sec.com/how-much-does-a-penetration-test-cost/), [Accountable](https://www.accountablehq.com/post/how-much-does-penetration-testing-cost-in-healthcare-pricing-factors-and-hipaa-requirements) | Typical external $10k + internal $12.5k; mid-size healthcare from $40k (vendor-published) |
 | C17 | [CrowdStrike pricing](https://www.crowdstrike.com/en-us/pricing/), [Huntress EDR pricing](https://www.huntress.com/pricing/edr) | Falcon Enterprise $184.99 / device / yr; Huntress Managed EDR $8.99 / endpoint / month |
 | C19 | [aicybercheck](https://aicybercheck.com/knowledge/what_is_the_best_medical_device_network_segmentation_guide_for_hospitals_in_2026.php), [Hygiea](https://hygiea.tech/knowledge/what_does_medical_device_segmentation_cost_in_2026_and_what_determines_the_final_price.php) | $150k–$400k for a 200-bed hospital's VLAN/firewall project; upkeep 15–25% a year (vendor-affiliated, low trust) |
-| C20 | [Blumira pricing](https://www.blumira.com/pricing) | Detect $12 per employee per month, unlimited log ingestion |
+| C20 | [Huntress Managed SIEM pricing](https://www.huntress.com/pricing/siem), [Blumira pricing](https://www.blumira.com/pricing) | Huntress $4 per data source per month (about 150 sources assumed; overage possible above 10 GB per source); Blumira Detect $12 per employee per month, unlimited log ingestion |
 
-## Decisions for you
+## Decisions (approved Dec 5)
 
-1. **SIEM (C20).** The likely case assumes we run free Wazuh ourselves. That takes about 500 hours a year: half of our one security person's time.
-   - A managed SIEM (Blumira, the high case) costs about $173k a year in cash, but needs only about 150 hours.
-   - Which should the planner treat as "likely"?
-2. **Segmentation (C19)** is about half of all costs, and its sources are the weakest: vendor-affiliated planning ranges.
-   - Our existing FortiGates can enforce internal zones, which might keep it near the low end.
-   - Keep the range as is, or split it into "VLANs + firewall rules" now and "medical-device NAC" later?
-3. **Staff time.** Should the planner's budget count staff time, or only cash?
-   - About 1,700 hours a year of likely staff time = roughly 0.85 of a full-time person.
-   - The one-time project hours come on top.
-4. **Not priced (no public source):**
-   - Health-ISAC membership: the fee depends on revenue and is not published.
-   - Extra fees from the pharmacy vendor for patching.
-   - Biomedical engineering time.
+1. **SIEM (C20).** Low = self-run Wazuh (free software, about 400 staff hours a year); likely = a small-business managed SIEM from a public price list (Huntress, $4 per data source per month: about $7k a year); high = managed SIEM with SOC support priced per employee (Blumira, about $173k a year). One security person can't spend half their time running Wazuh.
+   - Note: the user's message named Blumira as the likely example, but at our size Blumira's list price *is* the $173k high case, so Huntress's public price list is used for "likely".
+2. **Segmentation split.** C19 became **C19a** network zones and firewall rules on the existing FortiGates (carries ATT&CK mitigations M1030 and M1035) and **C19b** medical-device access control (NAC), priced separately. C19b adds nothing to ATT&CK coverage, because ATT&CK Enterprise doesn't model medical devices; the planner says so on the page.
+3. **Budget.** The planner's slider is cash only, with a separate limit on staff hours per year (default 1,000). Controls are funded until either runs out, and the page shows which one bound.
+4. **Confidence column** added (see the top of this file) and shown in the planner.
+
+Still not priced (no public source): Health-ISAC membership (fee depends on revenue), extra fees from the pharmacy vendor for patching, biomedical engineering time.

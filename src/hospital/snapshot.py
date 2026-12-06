@@ -2,11 +2,14 @@
 
     ~/capstone-venv/bin/python src/hospital/snapshot.py            # store the baseline (once)
     ~/capstone-venv/bin/python src/hospital/snapshot.py --replace  # overwrite it after a deliberate data change
+    ~/capstone-venv/bin/python src/hospital/snapshot.py --plan     # store the default plan ($250k cash,
+                                                                   # 1,000 staff hours, likely costs)
 
 A (:Snapshot) node records, on a date: the coverage figures (compliance view, mitigation view, on the system;
 strict, lenient, ceiling), the HHS goals met, and the status of every control (controls_state, as JSON text).
 The scorecard reads it to show coverage over time without inventing history: today there is only the
-baseline. The budget planner (step 4.3) will add a "planned" state.
+baseline. The budget planner adds a "planned" state (id 'planned', source_type 'simulated'); the app's
+"Show this plan on the Scorecard" button replaces it.
 
 Idempotent: MERGE on id 'baseline'. If a baseline already exists with different figures, nothing is changed
 unless --replace is given, so the baseline can't drift silently. Provenance: source_type 'assumed' (the
@@ -20,9 +23,26 @@ PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
 from queries import hospital as hq  # noqa: E402
+from queries import costs  # noqa: E402
+from queries import planner as pl  # noqa: E402
+from queries import profile  # noqa: E402
 from queries import scorecard as sc  # noqa: E402
 
 BASELINE_ID = "baseline"
+DEFAULT_PLAN = {"cash_budget": 250_000, "hours_limit": 1_000, "case": "likely"}
+
+
+def store_default_plan():
+    driver = db.connect()
+    prof = hq.profile_techniques(driver)
+    model = pl.build_model(driver, prof, profile.SEED_IDS, hq.technique_pairs(driver, prof), hq.service_reach(driver))
+    plan_costs = pl.scenario_costs(costs.control_table(costs.components()), DEFAULT_PLAN["case"])
+    plan = model.plan(plan_costs, DEFAULT_PLAN["cash_budget"], DEFAULT_PLAN["hours_limit"])
+    label = pl.save_plan(driver, plan, DEFAULT_PLAN["cash_budget"], DEFAULT_PLAN["hours_limit"], DEFAULT_PLAN["case"])
+    driver.close()
+    print(f"Stored snapshot 'planned': {label}")
+    print(f"  funds {list(plan['funded']['control'])}; limit that bound: {plan['binding']}; after: {plan['after']}")
+    return 0
 
 
 def main(replace=False):
@@ -63,4 +83,4 @@ def main(replace=False):
 
 
 if __name__ == "__main__":
-    sys.exit(main(replace="--replace" in sys.argv))
+    sys.exit(store_default_plan() if "--plan" in sys.argv else main(replace="--replace" in sys.argv))
