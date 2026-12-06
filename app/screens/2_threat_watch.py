@@ -31,7 +31,8 @@ m[2].metric("…used by ransomware", int(recent(365)["ransomware_linked"].sum())
             help="Of the last 12 months' flaws, those CISA flags as used in ransomware campaigns")
 m[3].metric("…usable from internet", int((recent(365)["route"] == "usable from the internet").sum()),
             help="Of the last 12 months' flaws, those CTID maps to Exploit Public-Facing Application (T1190) or "
-                 "External Remote Services (T1133). Recent flaws are often not mapped yet, so this is a lower bound.")
+                 "External Remote Services (T1133), plus two documented Fortinet exceptions classified from CISA's KEV "
+                 "description. Recent flaws are often not mapped yet, so this is a lower bound.")
 m[4].metric("Advisories, our strains", ov["counts"].get("Advisory", 0),
             help="CISA #StopRansomware advisories for the ransomware strains in our threat profile")
 catalog = ov["kev_ref"].split("; ", 1)[-1]
@@ -91,7 +92,7 @@ with tab1:
             rw = "🔴 used by ransomware" if v["ransomware_linked"] else "ransomware use not known"
             st.markdown(f"**{v['cve']}** · {v['flaw']}  \n"
                         f"Added {v['date_added']:%Y-%m-%d} · CISA deadline for federal agencies {v['due_date']} · "
-                        f"{rw} · usable: **{v['route']}**"
+                        f"{rw} · usable: **{v['route_detail']}**"
                         + ("" if v["likely_applies"] else " · *older Windows flaw, unlikely to apply*"))
             why, what = st.columns(2)
             with why:
@@ -116,8 +117,10 @@ with tab1:
                                "check this flaw is in the next cycle\n" if in_place else "")
                             + (f"- **No patching process** on {', '.join(no_process)}: this flaw stays open until "
                                "control C01 (scanning and patching) covers them\n" if no_process else ""))
-            st.caption(f"CISA: {v['description']}  \n{c.source_badge(v['source_type'])}. Our systems and controls "
-                       "are assumed.")
+            route_note = ("Route classified from this KEV description (documented exception; CTID maps it otherwise). "
+                          if v["route_source"] == "KEV description" else "")
+            st.caption(f"CISA: {v['description']}  \n{route_note}{c.source_badge(v['source_type'])}. Our systems "
+                       "and controls are assumed.")
 
     if len(shown) > CARDS:
         with st.expander(f"All {len(shown)} flaws as a table"):
@@ -127,7 +130,7 @@ with tab1:
                                         "flaw": "Flaw", "products": st.column_config.ListColumn("Our product"),
                                         "systems": st.column_config.ListColumn("Our systems"),
                                         "ransomware_linked": st.column_config.CheckboxColumn("Ransomware"),
-                                        "route": "Usable", "due_date": "CISA deadline"})
+                                        "route_detail": "Usable", "due_date": "CISA deadline"})
 
 # ------------------------------------------------------------------ advisories
 with tab2:

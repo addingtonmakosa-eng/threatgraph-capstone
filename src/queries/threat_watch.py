@@ -14,7 +14,7 @@ For each item we answer two questions:
 """
 import pandas as pd
 
-from .hospital import ROUTE_LABELS, kev_routes, run
+from .hospital import ROUTE_LABELS, kev_routes, route_label, run
 
 PATCHING_CONTROL = "C01"   # Vulnerability scanning and patching
 
@@ -64,13 +64,17 @@ ORDER BY control
 def kev_items(driver, profile_ids, include_unlikely=False):
     """KEV flaws in our products, newest first, with why they matter and our patching state.
 
-    Adds `route` (usable from the internet / once inside / not classified, from CTID's mapping).
+    Adds `route` (usable from the internet / once inside / not classified), `route_source` (CTID or, for the
+    documented overrides, KEV description) and `route_detail` (route with its source when not CTID).
     """
     items = run(driver, KEV_ITEMS_Q, include_unlikely=include_unlikely, patching=PATCHING_CONTROL,
                 profile=sorted(profile_ids))
     items["date_added"] = pd.to_datetime(items["date_added"].astype(str))
     items["due_date"] = items["due_date"].astype(str)
-    items["route"] = items["cve"].map(kev_routes(driver)["route"].map(ROUTE_LABELS)).fillna("not classified")
+    routes = kev_routes(driver)
+    items["route"] = items["cve"].map(routes["route"].map(ROUTE_LABELS)).fillna("not classified")
+    items["route_source"] = items["cve"].map(routes["route_source"])
+    items["route_detail"] = items["cve"].map(routes.apply(route_label, axis=1)).fillna("not classified")
     return items
 
 

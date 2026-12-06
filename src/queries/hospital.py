@@ -299,26 +299,43 @@ def system_services(driver, system_id):
     return run(driver, SYSTEM_SERVICES_Q, system=system_id)
 
 
-# Where a KEV flaw can be used from, judged only from CTID's `exploitation_technique` mapping:
+# Where a KEV flaw can be used from, judged from CTID's `exploitation_technique` mapping:
 #   internet = exploited through Exploit Public-Facing Application (T1190) or External Remote Services (T1133)
 #   inside   = CTID-mapped, but exploited some other way (privilege escalation, a valid login, a user
 #              opening a file or link, ...): it helps an attacker who already has a foothold
 #   not classified = CTID has no mapping for the flaw (mappings lag the KEV catalog)
+# Documented exceptions (data/hospital/kev_route_overrides.csv, loaded by load_kev.py) take their route from
+# CISA's KEV description instead: two Fortinet login bypasses CTID maps as T1068 / T1556.
+# `route_source` says which: 'CTID', 'KEV description', or null (not classified).
 INTERNET_TECHNIQUES = ["T1190", "T1133"]
 KEV_ROUTE_Q = """
 MATCH (v:Vulnerability)
 WITH v, [(v)-[e:ENABLES]->(t:Technique) WHERE e.mapping_type = 'exploitation_technique' | t.id] AS exploited_via,
      EXISTS { (v)-[:ENABLES]->() } AS ctid_mapped
-RETURN v.id AS cve, exploited_via,
-       CASE WHEN any(x IN exploited_via WHERE x IN $internet) THEN 'internet'
-            WHEN ctid_mapped THEN 'inside' ELSE 'not classified' END AS route
+WITH v, exploited_via, ctid_mapped,
+     CASE WHEN any(x IN exploited_via WHERE x IN $internet) THEN 'internet'
+          WHEN ctid_mapped THEN 'inside' ELSE 'not classified' END AS ctid_route
+RETURN v.id AS cve, exploited_via, ctid_route,
+       coalesce(v.route_override, ctid_route) AS route,
+       CASE WHEN v.route_override IS NOT NULL THEN v.route_source
+            WHEN ctid_mapped THEN 'CTID' END AS route_source,
+       v.route_override_reason AS route_reason
 """
 ROUTE_LABELS = {"internet": "usable from the internet", "inside": "once inside", "not classified": "not classified"}
 
 
 def kev_routes(driver):
-    """Per KEV flaw: CTID exploitation techniques and route ('internet', 'inside' or 'not classified')."""
+    """Per KEV flaw: route ('internet', 'inside' or 'not classified') and where it comes from (route_source).
+
+    ctid_route is what CTID's mapping alone says; route differs from it only for documented overrides.
+    """
     return run(driver, KEV_ROUTE_Q, internet=INTERNET_TECHNIQUES).set_index("cve")
+
+
+def route_label(row):
+    """'usable from the internet (KEV description)': the route, plus its source when it is not CTID."""
+    label = ROUTE_LABELS[row["route"]]
+    return label + (f" ({row['route_source']})" if row["route_source"] not in (None, "CTID") else "")
 
 
 def entry_doors(system_table, kev_rows, by_system, kev_paths, routes):

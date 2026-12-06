@@ -176,7 +176,8 @@ def system_detail(system_id):
     unc = pairs[(pairs["system"] == system_id) & ~pairs["strict"]].set_index("technique")
     unc = info.loc[unc.index].assign(lenient=unc["lenient"]).sort_values(
         ["profile_users_direct", "name"], ascending=[False, True])
-    kev = hq.system_kev(d, system_id).join(kev_routes()["route"].map(hq.ROUTE_LABELS), on="cve")
+    routes = kev_routes()
+    kev = hq.system_kev(d, system_id).join(routes.apply(hq.route_label, axis=1).rename("route"), on="cve")
     return {"uncovered": unc, "kev": kev,
             "controls": hq.system_controls(d, system_id), "services": hq.system_services(d, system_id)}
 

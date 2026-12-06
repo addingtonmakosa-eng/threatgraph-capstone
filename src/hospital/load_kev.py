@@ -11,6 +11,11 @@ Meaning of a KEV match: "potential exposure if unpatched". KEV records no versio
 control C01 is partial, so a match is never treated as a confirmed vulnerability. Windows CVEs from before
 2021 (the release year of Windows 11 / Server 2022) are kept but flagged likely_applies = false.
 
+Route overrides: data/hospital/kev_route_overrides.csv lists the few flaws whose route ("usable from the
+internet" vs "once inside", app screens) is taken from CISA's KEV description instead of CTID's exploitation
+mapping. They are stored on the Vulnerability node (route_override, route_source, route_override_reason) and
+listed in the join report with the KEV description text.
+
 Every KEV entry from one of our vendors is either matched or excluded by an explicit rule; entries with no rule
 are reported as "unreviewed". Reports go to data/hospital/reports/step2_4_*.csv.
 
@@ -85,6 +90,8 @@ def main():
                (EXT / "ctid" / "SOURCE.txt").read_text().splitlines()[1]
     with open(H / "kev_product_matching.csv", newline="") as f:
         rules = list(csv.DictReader(f))
+    with open(H / "kev_route_overrides.csv", newline="") as f:
+        route_overrides = list(csv.DictReader(f))
 
     driver = db.connect()
     run = lambda q, **p: driver.execute_query(q, p, database_=DATABASE).records
@@ -122,6 +129,13 @@ def main():
            SET x.exposure = $exposure, x.likely_applies = r.likely, x.match_reason = r.reason,
                x.source_type = 'assumed', x.source_ref = 'data/hospital/kev_product_matching.csv'""",
         rows=affects, exposure=EXPOSURE)
+
+    # ---- Documented route overrides (see kev_route_overrides.csv) ----
+    missing_overrides = {o["cve"] for o in route_overrides} - set(vulns)
+    assert not missing_overrides, f"route overrides name CVEs not matched to our products: {missing_overrides}"
+    run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve})
+           SET v.route_override = r.route, v.route_source = r.route_source, v.route_override_reason = r.reason,
+               v.route_override_ref = 'data/hospital/kev_route_overrides.csv'""", rows=route_overrides)
 
     # ---- ENABLES (CTID), with revoked-by remap; failures reported ----
     enables, tech_report = {}, []
@@ -231,6 +245,13 @@ def main():
             w.writerow(["matched_kev_without_ctid_mapping", cve, f"{vulns[cve]['vendorProject']} / {vulns[cve]['product']}"])
         for cve, tid, name, why in tech_report:
             w.writerow(["ctid_technique_join", f"{cve} {tid}", f"{name}: {why}"])
+        for o in route_overrides:
+            ctid_exploit = sorted({x["attack_object_id"] for x in ctid_by_cve.get(o["cve"], [])
+                                   if x["mapping_type"] == "exploitation_technique"})
+            w.writerow(["kev_route_override", o["cve"],
+                        f"route = {o['route']} (source: {o['route_source']}; CTID exploitation technique: "
+                        f"{', '.join(ctid_exploit) or 'none'}). KEV description: \"{vulns[o['cve']]['shortDescription']}\" "
+                        f"Reason: {o['reason']}"])
 
     rels = {r["t"]: r["n"] for r in run("MATCH ()-[x:AFFECTS|ENABLES|APPLIES_TO]->() RETURN type(x) AS t, count(*) AS n")}
     driver.close()
@@ -248,6 +269,7 @@ def main():
     print("\nExcluded KEV product names (top):")
     for (vendor, prod, reason), n in excl.most_common(8):
         print(f"  {n:3}  {vendor} / {prod}: {reason}")
+    print(f"\nRoute overrides (source: KEV description): {[o['cve'] for o in route_overrides]}")
     print(f"\nCTID technique joins: {Counter(w.split(' ')[0] for *_, w in tech_report)}")
     return 0 if not unreviewed else 1
 

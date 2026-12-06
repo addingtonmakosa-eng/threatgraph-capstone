@@ -98,9 +98,11 @@ with right:
         f"{int(doors['likely_kev'].sum())} here are not yet). The **patient portal**'s flaws are mostly Windows Server "
         f"flaws that help **once inside** (like CLFS, Example 2): {portal['kev_internet']} usable from the internet, "
         f"and all {portal['paths_inside']} of its uncovered paths start once inside. The **VPN** (#{vpn_rank} on the "
-        f"score) is the real door: {vpn['kev_internet']} flaws usable from the internet. Caveat: CTID's exploitation "
-        "mapping puts two Fortinet login bypasses under *once inside*, including **CVE-2024-55591** (Example 1, "
-        "mapped as privilege escalation) and CVE-2020-12812, so *From internet* is a lower bound.")
+        f"score) is the real door: {vpn['kev_internet']} flaws usable from the internet and both of its paths. "
+        "Two Fortinet login bypasses, **CVE-2024-55591** (Example 1) and CVE-2020-12812, are counted as *from the "
+        "internet* on the strength of CISA's KEV description, a documented exception: CTID maps them as privilege "
+        "escalation (T1068) and authentication-process changes (T1556). For every other flaw the split follows CTID, "
+        "so *From internet* is a lower bound.")
 
 with st.expander("What makes up each system's score (all 16 systems, every factor)"):
     fig = go.Figure()
@@ -166,7 +168,9 @@ with t2:
         "ransomware_linked": st.column_config.CheckboxColumn("Used by ransomware"),
         "route": st.column_config.TextColumn(
             "Usable", help="From CTID's mapping of how the flaw is exploited: from the internet (T1190 / T1133), "
-                           "once inside (anything else CTID maps), or not classified (no CTID mapping yet)"),
+                           "once inside (anything else CTID maps), or not classified (no CTID mapping yet). "
+                           "'(KEV description)' marks the two documented Fortinet exceptions, classified from "
+                           "CISA's description instead of CTID."),
         "enables": st.column_config.ListColumn("Techniques it enables (CTID)"),
         "source_type": "Source"})
 with t3:

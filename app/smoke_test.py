@@ -15,6 +15,8 @@ notebooks/Hospital_Layer.ipynb: every system and service score and rank, the sha
 weightings in the top 3, the KEV path counts by entry system, and each system's own coverage
 on the "Look at one system" card (selected one by one in the running page). The entry-door split
 of KEV flaws and paths (from the internet / once inside / not classified) must add up to the totals.
+The two documented route overrides (CVE-2024-55591, CVE-2020-12812) must be "internet" with source
+"KEV description" and appear in the join report; every other route must come from CTID alone.
 
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
@@ -105,6 +107,7 @@ def numbers_match_notebook():
     ok &= threat_watch_ok(c)
     ok &= coverage_cards_match(text)
     ok &= entry_doors_add_up(c)
+    ok &= route_overrides_ok(c)
     paths = c.kev_paths()
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
@@ -182,6 +185,31 @@ def entry_doors_add_up(c):
     print(f"{'OK ' if good else 'BAD'} entry doors: route split adds up (portal: {p['kev_internet']} from internet, "
           f"{p['kev_inside']} once inside, {p['kev_unclassified']} unclassified; paths "
           f"{p['paths_internet']} internet / {p['paths_inside']} inside)")
+    return good
+
+
+OVERRIDES = {"CVE-2024-55591", "CVE-2020-12812"}
+
+
+def route_overrides_ok(c):
+    """The documented exceptions are applied, labelled and reported; nothing else departs from CTID."""
+    import csv
+    routes = c.kev_routes()
+    o = routes.loc[sorted(OVERRIDES)]
+    applied = bool((o["route"] == "internet").all() and (o["route_source"] == "KEV description").all())
+    others = routes.drop(index=sorted(OVERRIDES))
+    ctid_only = bool((others["route"] == others["ctid_route"]).all()
+                     and others["route_source"].isin(["CTID"]).eq(others["route"] != "not classified").all())
+    with open(APP.parent / "data" / "hospital" / "reports" / "step2_4_join_report.csv", newline="") as f:
+        report = {r["id"]: r["detail"] for r in csv.DictReader(f) if r["kind"] == "kev_route_override"}
+    reported = set(report) == OVERRIDES and all("KEV description: \"" in d for d in report.values())
+    labelled = bool(c.kev_items().set_index("cve").loc[sorted(OVERRIDES), "route_detail"]
+                    .eq("usable from the internet (KEV description)").all())
+    vpn = c.entry_doors().loc["SYS-VPN"]
+    good = applied and ctid_only and reported and labelled
+    print(f"{'OK ' if good else 'BAD'} route overrides: {sorted(OVERRIDES)} -> internet (KEV description), "
+          f"in join report; all other {len(others)} routes from CTID alone (VPN now {vpn['kev_internet']} from "
+          f"internet, paths {vpn['paths_internet']} / {vpn['paths_inside']})")
     return good
 
 
