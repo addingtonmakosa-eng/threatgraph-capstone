@@ -3,7 +3,7 @@
 Start the app first:
     ~/capstone-venv/bin/streamlit run story/Home.py --server.headless true --server.port 8598
 then:
-    ~/capstone-venv/bin/python story/capture.py [port] [out folder] [chapter numbers, e.g. 1,2]
+    ~/capstone-venv/bin/python story/capture.py [port] [out folder] [chapter numbers, e.g. 3,6]
 
 For each animated chapter:
 - plays the animation to the end and checks, in the real browser, that no two labels overlap, no label
@@ -20,13 +20,16 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "8598"
-OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "outputs/story_screens/s2")
-ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 else {1, 2}
+OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "outputs/story_screens/latest")
 VIDEOS = Path("outputs/story_videos")
 BASE = f"http://localhost:{PORT}"
-CHAPTERS = {1: ("", "meet_willowmere", [2.0, 4.5]),          # chapter 1 is the start page
-            2: ("building-the-graph", "building_the_graph", [2.5, 7.0])}
+# chapter: (address, name, moments for "during" screenshots, variants: None or a radio option to pick first)
+CHAPTERS = {1: ("", "meet_willowmere", [2.0, 4.5], [None]),          # chapter 1 is the start page
+            2: ("building-the-graph", "building_the_graph", [2.5, 7.0], [None]),
+            3: ("how-an-attack-travels", "how_an_attack_travels", [2.5, 5.6], [None, "Already inside"]),
+            6: ("one-weak-point", "one_weak_point", [1.5, 4.6], [None])}
 SIZES = [(1440, 900), (1280, 800)]
+ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 else set(CHAPTERS)
 OUT.mkdir(parents=True, exist_ok=True)
 VIDEOS.mkdir(parents=True, exist_ok=True)
 blocked = []
@@ -90,11 +93,25 @@ def settle(page):
     time.sleep(0.5)
 
 
-def animation(page):
+def frames(page):
+    """Every animation on the page, in order, once each has drawn its dots."""
     page.wait_for_selector("iframe", timeout=30000)
-    frame = page.frames[-1]
-    frame.wait_for_selector("svg circle", state="attached", timeout=15000)
-    return page.frame_locator("iframe").first, frame
+    out = []
+    for k in range(page.locator("iframe").count()):
+        f = page.locator("iframe").nth(k).element_handle().content_frame()
+        f.wait_for_selector("svg circle", state="attached", timeout=15000)
+        out.append(f)
+    return out
+
+
+def open_chapter(page, slug, variant):
+    page.goto(f"{BASE}/{slug}")
+    settle(page)
+    if variant:
+        page.get_by_text(variant, exact=True).click()
+        time.sleep(0.5)
+        settle(page)
+    return frames(page)
 
 
 def wait_done(frame, timeout=30):
@@ -110,54 +127,51 @@ ok = True
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     for n in sorted(ONLY):
-        slug, name, moments = CHAPTERS[n]
-        # 1. readability at two screen sizes, plus screenshots at the larger one
-        for w, h in SIZES:
-            page = browser.new_page(viewport={"width": w, "height": h})
-            page.route("**/*", guard)
-            page.goto(f"{BASE}/{slug}")
-            settle(page)
-            _, frame = animation(page)
-            start = time.time()
-            if (w, h) == SIZES[0]:
-                for k, at in enumerate(moments):
-                    time.sleep(max(0, at - (time.time() - start)))
-                    page.locator("iframe").first.screenshot(path=OUT / f"ch{n}_{chr(97 + k)}_during.png")
-            wait_done(frame)
-            problems = frame.evaluate(READABILITY_JS)
-            ok &= not problems
-            print(f"{'OK ' if not problems else 'BAD'} chapter {n} at {w}x{h}: "
-                  + ("labels clear, nothing cut off" if not problems else "; ".join(problems)))
-            if (w, h) == SIZES[0]:
-                page.locator("iframe").first.screenshot(path=OUT / f"ch{n}_{chr(97 + len(moments))}_end.png")
-                page.set_viewport_size({"width": w, "height": 2000})   # Streamlit scrolls inside the page,
-                time.sleep(1.0)                                         # so grow the window to see it all
-                page.screenshot(path=OUT / f"ch{n}_page.png", full_page=True)
-                if n == 1:   # the Next tooltip and the footnote
-                    page.get_by_role("button", name="Next →").hover()
-                    time.sleep(1.0)
-                    page.screenshot(path=OUT / "ch1_next_tooltip.png")
-            page.close()
+        slug, name, moments, variants = CHAPTERS[n]
+        for variant in variants:
+            tag = f"ch{n}" + (f"_{variant.lower().replace(' ', '_')}" if variant else "")
+            # 1. readability at two screen sizes, plus screenshots at the larger one
+            for w, h in SIZES:
+                page = browser.new_page(viewport={"width": w, "height": h})
+                page.route("**/*", guard)
+                fs = open_chapter(page, slug, variant)
+                start = time.time()
+                if (w, h) == SIZES[0]:
+                    for k, at in enumerate(moments):
+                        time.sleep(max(0, at - (time.time() - start)))
+                        page.locator("iframe").first.screenshot(path=OUT / f"{tag}_{chr(97 + k)}_during.png")
+                for k, f in enumerate(fs):
+                    wait_done(f)
+                    problems = f.evaluate(READABILITY_JS)
+                    ok &= not problems
+                    print(f"{'OK ' if not problems else 'BAD'} {tag} picture {k + 1} at {w}x{h}: "
+                          + ("labels clear, nothing cut off" if not problems else "; ".join(problems)))
+                    if (w, h) == SIZES[0]:
+                        page.locator("iframe").nth(k).screenshot(path=OUT / f"{tag}_end{'' if k == 0 else k + 1}.png")
+                if (w, h) == SIZES[0]:
+                    page.set_viewport_size({"width": w, "height": 2400})   # Streamlit scrolls inside the page,
+                    time.sleep(1.0)                                         # so grow the window to see it all
+                    page.screenshot(path=OUT / f"{tag}_page.png", full_page=True)
+                page.close()
 
-        # 2. screen recording of the animation (picture only: the page is scrolled to it)
-        rec_dir = OUT / "_rec"
-        ctx = browser.new_context(viewport={"width": 1280, "height": 760}, record_video_dir=str(rec_dir),
-                                  record_video_size={"width": 1280, "height": 760})
-        page = ctx.new_page()
-        page.route("**/*", guard)
-        page.goto(f"{BASE}/{slug}")
-        settle(page)
-        _, frame = animation(page)
-        page.locator("iframe").first.scroll_into_view_if_needed()
-        frame.evaluate("() => document.getElementById('replay').click()")   # start from the beginning on screen
-        wait_done(frame)
-        time.sleep(1.0)
-        video = page.video
-        ctx.close()
-        target = VIDEOS / f"ch{n}_{name}.webm"
-        shutil.move(video.path(), target)
-        shutil.rmtree(rec_dir, ignore_errors=True)
-        print(f"    recorded {target}")
+            # 2. screen recording of each animation (the page is scrolled to it, then Replay is pressed)
+            for k in range(len(fs)):
+                rec_dir = OUT / "_rec"
+                ctx = browser.new_context(viewport={"width": 1280, "height": 760}, record_video_dir=str(rec_dir),
+                                          record_video_size={"width": 1280, "height": 760})
+                page = ctx.new_page()
+                page.route("**/*", guard)
+                f = open_chapter(page, slug, variant)[k]
+                page.locator("iframe").nth(k).scroll_into_view_if_needed()
+                f.evaluate("() => document.getElementById('replay').click()")
+                wait_done(f)
+                time.sleep(1.0)
+                video = page.video
+                ctx.close()
+                target = VIDEOS / f"{tag.replace('ch', 'ch', 1)}_{name}{'' if k == 0 else f'_part{k + 1}'}.webm"
+                shutil.move(video.path(), target)
+                shutil.rmtree(rec_dir, ignore_errors=True)
+                print(f"    recorded {target}")
     browser.close()
 
 print(f"Blocked outside requests: {len(blocked)}" + "".join(f"\n  {u}" for u in blocked))

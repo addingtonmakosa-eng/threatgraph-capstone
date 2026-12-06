@@ -63,7 +63,8 @@
                     : 5 - (n - 1) * 8.5;
         const x = pos === "left" ? -(d.r + 8) : pos === "right" ? d.r + 8 : 0;
         d3.select(this).selectAll("tspan").attr("x", x).attr("y", (_, i) => first + i * 17);
-        if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none");
+        if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none")
+          .attr("font-size", d.r < 38 ? 13 : 15);
       });
   }
 
@@ -87,19 +88,14 @@
     const hidden = new Set(SPEC.hidden);
     const color = g => SPEC.colors[g] || "#8a95a0";
 
-    const defs = svg.append("defs");
-    const arrow = (id, fill) => defs.append("marker").attr("id", id).attr("viewBox", "0 0 10 10")
-      .attr("refX", 9).attr("refY", 5).attr("markerUnits", "userSpaceOnUse").attr("markerWidth", 11).attr("markerHeight", 11).attr("orient", "auto")
-      .append("path").attr("d", "M0,0 L10,5 L0,10 z").attr("fill", fill);
-    arrow("arrow", "#b8c4cc");
+    G = { L, defs: svg.append("defs"), markers: new Map() };
 
-    G = { L };
     const linkSel = svg.append("g").selectAll("path").data(SPEC.links, d => d.key).join("path")
       .attr("fill", "none").attr("stroke", d => d.color || "#b8c4cc").attr("stroke-width", d => d.width || 2)
       .attr("stroke-linecap", "round")
       .attr("d", linkPath)
       .each(function (d) { d.length = this.getTotalLength(); })
-      .attr("marker-end", d => (SPEC.directed && !d.hidden) ? "url(#arrow)" : null)
+      .attr("marker-end", d => (SPEC.directed && !d.hidden) ? arrowFor(d.color || "#b8c4cc") : null)
       .attr("stroke-dasharray", d => d.hidden ? `${d.length} ${d.length}` : null)
       .attr("stroke-dashoffset", d => d.hidden ? d.length : 0);
 
@@ -116,7 +112,7 @@
       .attr("font-size", 15).attr("font-weight", 600).attr("fill", "#1d2b36")
       .attr("stroke", "#ffffff").attr("stroke-width", 4).attr("paint-order", "stroke")
       .each(function (d) {  // wrap long labels onto two or three short lines
-        const lines = wrapLabel(d.label || "");
+        const lines = wrapLabel(d.label || "", d.labelPos === "center" ? 8 : 14);
         d3.select(this).selectAll("tspan").data(lines).join("tspan").text(t => t);
       })
       .call(placeLabel);
@@ -126,6 +122,18 @@
       .html(`<span class="${kind === "line" ? "line" : "dot"}" style="background:${c}"></span>${label}`));
 
     Object.assign(G, { linkSel, nodeSel, pulses: svg.append("g") });
+  }
+
+  // One arrowhead per line color, made on first use.
+  function arrowFor(color) {
+    if (!G.markers.has(color)) {
+      const id = "arrow-" + G.markers.size;
+      G.defs.append("marker").attr("id", id).attr("viewBox", "0 0 10 10").attr("refX", 9).attr("refY", 5)
+        .attr("markerUnits", "userSpaceOnUse").attr("markerWidth", 11).attr("markerHeight", 11)
+        .attr("orient", "auto").append("path").attr("d", "M0,0 L10,5 L0,10 z").attr("fill", color);
+      G.markers.set(color, `url(#${id})`);
+    }
+    return G.markers.get(color);
   }
 
   function updateLinks() {
@@ -139,24 +147,29 @@
       const order = new Map(s.nodes.map((id, i) => [id, i])), dur = ms(s.dur ?? 0.8);
       const delay = d => ms((s.stagger || 0) * order.get(d.id));   // one after another, in the given order
       const sel = G.nodeSel.filter(d => order.has(d.id));
-      sel.transition().delay(delay).duration(dur).attr("opacity", 1);
-      sel.select("circle").transition().delay(delay).duration(dur).ease(d3.easeBackOut.overshoot(1.2))
+      sel.transition("show").delay(delay).duration(dur).attr("opacity", 1);
+      sel.select("circle").transition("show").delay(delay).duration(dur).ease(d3.easeBackOut.overshoot(1.2))
         .attr("r", d => d.r);
     },
     draw(s) {
       const keys = new Set(s.links), dur = ms(s.dur ?? 1.0);
-      G.linkSel.filter(d => keys.has(d.key)).transition().delay((d, i) => ms((s.stagger || 0) * i))
+      G.linkSel.filter(d => keys.has(d.key)).transition("draw").delay((d, i) => ms((s.stagger || 0) * i))
         .duration(dur).ease(d3.easeCubicInOut)
         .attr("stroke-dashoffset", 0)
         .on("end", function () {
-          d3.select(this).attr("stroke-dasharray", null).attr("marker-end", SPEC.directed ? "url(#arrow)" : null);
+          d3.select(this).attr("stroke-dasharray", null)
+            .attr("marker-end", d => SPEC.directed ? arrowFor(d3.select(this).attr("stroke")) : null);
         });
     },
     color(s) {
       const ids = new Set(s.nodes || []), keys = new Set(s.links || []), dur = ms(s.dur ?? 0.8);
-      G.nodeSel.filter(d => ids.has(d.id)).select("circle").transition().duration(dur).attr("fill", s.color);
-      G.linkSel.filter(d => keys.has(d.key)).transition().duration(dur)
-        .attr("stroke", s.color).attr("stroke-width", d => Math.max(3.5, d.width || 0)).attr("opacity", 1);
+      G.nodeSel.filter(d => ids.has(d.id)).select("circle").transition("color").duration(dur).attr("fill", s.color);
+      G.linkSel.filter(d => keys.has(d.key)).transition("color").duration(dur)
+        .attr("stroke", s.color).attr("stroke-width", d => Math.max(3.5, d.width || 0))
+        .on("start", function (d) {   // arrowheads take the new color too (only once the line is drawn)
+          if (SPEC.directed && d3.select(this).attr("stroke-dasharray") === null)
+            d3.select(this).attr("marker-end", arrowFor(s.color));
+        });
     },
     pulse(s) {
       const hop = s.hop ?? 0.9, path = s.path.map(id => G.L.byId.get(id));
@@ -187,9 +200,9 @@
       G.L.nodes.forEach(n => { if (s.sizes[n.id] !== undefined) n.r = s.sizes[n.id]; });
       const ids = new Set(Object.keys(s.sizes));
       const sel = G.nodeSel.filter(d => ids.has(d.id));
-      sel.select("circle").transition().duration(dur).ease(d3.easeCubicInOut).attr("r", d => d.r);
+      sel.select("circle").transition("size").duration(dur).ease(d3.easeCubicInOut).attr("r", d => d.r);
       later((s.dur ?? 1.5), () => sel.select("text.label").call(placeLabel));
-      sel.select("text.icon").transition().duration(dur).attr("font-size", d => d.r * 1.05);
+      sel.select("text.icon").transition("size").duration(dur).attr("font-size", d => d.r * 1.05);
       later((s.dur ?? 1.5) * 0.5, updateLinks); later(s.dur ?? 1.5, updateLinks);
     },
     move(s) {
@@ -206,8 +219,8 @@
     },
     dim(s) {
       const keep = new Set(s.keep), dur = ms(s.dur ?? 0.8);
-      G.nodeSel.transition().duration(dur).attr("opacity", d => keep.has(d.id) ? 1 : 0.15);
-      G.linkSel.transition().duration(dur)
+      G.nodeSel.transition("dim").duration(dur).attr("opacity", d => keep.has(d.id) ? 1 : 0.15);
+      G.linkSel.transition("dim").duration(dur)
         .attr("opacity", d => keep.has(d.source) && keep.has(d.target) ? 1 : 0.08);
     },
     counter(s) {

@@ -121,7 +121,7 @@ SLICE_NODES = {
 }
 # Overrides of the automatic label side (groups' labels would otherwise leave the frame on the left; the
 # backup row's labels go above, clear of the curved join beneath it).
-LABEL_POS = {"G1046": "below", "G1015": "below", "S1070": "right", "T1078": "below", "M1053": "above", "C08": "above", "AA23-353A": "right"}
+LABEL_POS = {"G1046": "below", "G1015": "below", "S1070": "right", "T1078": "below", "T1490": "right", "M1032": "below", "M1053": "above", "C08": "above", "AA23-353A": "right"}
 # Joins that would run along other connections bend around them.
 CURVES = {("T1486", "SYS-EHR"): 0.13}
 LAYERS = [
@@ -172,3 +172,174 @@ def building_the_graph(slice_rows, totals):
             "legend": [("MITRE ATT&CK", P["group"]), ("Willowmere", P["department"]),
                        ("Government warnings", P["warning"]), ("Joining connection", JOIN_COLOR, "line")],
             "pad": {"top": 120, "bottom": 100, "left": 80, "right": 110}}
+
+
+# ---------------------------------------------------------------- chapter 3: How an attack travels
+BYPASSED = "#c3cbd1"   # a defense that didn't stop the attack
+PATH_TEXT = {
+    "fortinet": {
+        "start": ("internet", "Internet", "🌐"),
+        "flaw": "Fortinet login flaw", "product": "Fortinet device",
+        "notes": ["The route: from the internet, through remote access, to the Emergency Department",
+                  "On paper, {n} login defenses protect remote access",
+                  "But this flaw skips logging in entirely",
+                  "Covered on paper, not in reality"],
+    },
+    "clfs": {
+        "start": ("inside", "Attacker already inside", "🕵️"),
+        "flaw": "Windows takeover flaw", "product": "Windows server software",
+        "notes": ["Already inside: an attacker has a foothold on the patient portal's server",
+                  "Only {n} defense applies here, and it is only partly in place",
+                  "A Windows flaw turns the foothold into full control",
+                  "Nothing fully in place stops this route"],
+    },
+}
+
+
+def attack_travels(path, key):
+    """path: src/queries/story.py attack_path() for one example ('fortinet' or 'clfs')."""
+    ids, text = path["ids"], PATH_TEXT[key]
+    start, start_label, start_icon = text["start"]
+    hops = [start, ids["entry"], ids["hub"], ids["system"], ids["service"]]
+    names = {ids["entry"]: c.SYSTEMS.get(ids["entry"]).replace(" (VPN)", ""), ids["hub"]: c.SYSTEMS[ids["hub"]],
+             ids["system"]: c.SYSTEMS[ids["system"]], ids["service"]: c.DEPARTMENTS[ids["service"]][0]}
+    if ids["entry"] == "SYS-PORTAL":
+        names[ids["entry"]] = "Portal server"
+    # implemented defenses if any count against the step ("on paper"); otherwise the partial ones
+    implemented = [d for d in path["defenses"] if d["status"] == "implemented"]
+    shown = implemented or path["defenses"]
+    nodes = [{"id": start, "label": start_label, "icon": start_icon, "group": "outside", "r": 22, "x": 0.0, "y": 0.42}]
+    nodes[0]["labelPos"] = "below"
+    for k, h in enumerate(hops[1:], start=1):
+        dept = h.startswith("SVC")
+        nodes.append({"id": h, "label": names[h], "group": "department" if dept else "system",
+                      "r": 26 if dept else 38, "x": k / 4, "y": 0.42, "labelPos": "below" if dept else "center",
+                      **({"icon": c.DEPARTMENTS[h][1]} if dept else {})})
+    nodes += [{"id": ids["cve"], "label": text["flaw"], "group": "flaw", "r": 18, "x": 0.02, "y": 0.0,
+               "labelPos": "above"},
+              {"id": path["product"]["id"], "label": text["product"], "group": "system", "r": 15, "x": 0.25, "y": 0.0}]
+    xs = [0.25] if len(shown) == 1 else [0.03 + 0.15 * k for k in range(len(shown))]
+    nodes += [{"id": d["id"], "label": c.DEFENSES[d["id"]],
+               "group": "defense", "r": 15, "x": x, "y": 0.95, "labelPos": "below"} for d, x in zip(shown, xs)]
+
+    route = [[a, b] for a, b in zip(hops, hops[1:])]
+    color_defense = P["defense"] if implemented else P["warning"]
+    defense_links = [[d["id"], ids["entry"], {"color": color_defense}] for d in shown]
+    flaw_links = [[ids["cve"], path["product"]["id"]], [ids["entry"], path["product"]["id"]]]
+    n = len(shown)
+    notes = [t.format(n=n) for t in text["notes"]]
+    hop = 0.75
+    steps = [
+        {"t": 0.0, "do": "note", "text": notes[0]},
+        {"t": 0.1, "do": "show", "nodes": hops, "stagger": 0.15, "dur": 0.5},
+        {"t": 0.5, "do": "draw", "links": route, "stagger": 0.15, "dur": 0.5},
+        {"t": 1.6, "do": "note", "text": notes[1]},
+        {"t": 1.7, "do": "show", "nodes": [d["id"] for d in shown], "stagger": 0.1, "dur": 0.5},
+        {"t": 2.0, "do": "draw", "links": defense_links, "stagger": 0.1, "dur": 0.5},
+        {"t": 3.1, "do": "note", "text": notes[2]},
+        {"t": 3.2, "do": "show", "nodes": [ids["cve"], path["product"]["id"]], "stagger": 0.15, "dur": 0.5},
+        {"t": 3.5, "do": "draw", "links": flaw_links, "dur": 0.5},
+        {"t": 4.3, "do": "pulse", "path": hops, "color": P["alert"], "hop": hop},
+        # the moment the pulse passes the entry system, its defenses turn grey: they were gone around
+        {"t": 4.3 + hop, "do": "color", "nodes": [d["id"] for d in shown], "links": [l[:2] for l in defense_links],
+         "color": BYPASSED, "dur": 0.6},
+        {"t": 4.3 + 4 * hop + 0.2, "do": "note", "text": notes[3]},
+    ]
+    return {"nodes": nodes, "links": route + defense_links + flaw_links, "steps": steps, "directed": False,
+            "height": 600,
+            "colors": {"outside": P["muted"], "system": P["system"], "department": P["department"],
+                       "flaw": P["warning"], "defense": P["defense"] if implemented else P["warning"]},
+            "legend": [("Attack route", P["alert"], "line"),
+                       ("Defense" if implemented else "Defense, only partly in place", color_defense),
+                       ("Didn't stop it", BYPASSED), ("Flaw", P["warning"])],
+            "pad": {"top": 95, "bottom": 125, "left": 90, "right": 90}}
+
+
+# ---------------------------------------------------------------- chapter 6: One weak point
+# One path from the login system to each department (the ripple's route), chosen so lines never cross:
+# each department hangs off one system that supports it, around the same ring as chapter 1.
+RIPPLE_VIA = {"SVC-COMMS": "SYS-COMMS", "SVC-ED": "SYS-EHR", "SVC-INPT": "SYS-EHR", "SVC-SURG": "SYS-SURG",
+              "SVC-RAD": "SYS-PACS", "SVC-LAB": "SYS-LIS", "SVC-PORTAL": "SYS-PORTAL", "SVC-REG": "SYS-WKS",
+              "SVC-BILL": "SYS-WKS", "SVC-PHARM": "SYS-PHARM"}
+HUB = "SYS-AD"
+
+
+def one_weak_point(supports, depends, systems_hit, departments_hit, most_exposed):
+    """supports / depends: SUPPORTS and DEPENDS_ON rows; *_hit: what stops if the login system goes down
+    (src/queries/story.py impact()); most_exposed: the top-ranked department id."""
+    sup = {(r["system"], r["service"]) for r in supports}
+    dep = {(r["system"], r["needs"]) for r in depends}
+    for d, s in RIPPLE_VIA.items():   # every connection drawn must exist in the graph
+        assert (s, d) in sup and (s, HUB) in dep, f"{s} -> {d} is not a real route from the login system"
+    assert set(RIPPLE_VIA) == set(departments_hit), "the ripple must reach exactly the departments hit"
+    step = 2 * math.pi / len(RING)
+    angle = {d: -math.pi / 2 - step / 2 + step * k for k, d in enumerate(RING)}
+    via = {}
+    for d in RING:
+        via.setdefault(RIPPLE_VIA[d], []).append(angle[d])
+
+    def at(a, rx, ry):
+        return 0.5 + rx * math.cos(a), 0.5 + ry * math.sin(a)
+
+    nodes = [{"id": HUB, "label": "Login system", "group": "core", "r": 40, "x": 0.5, "y": 0.5, "labelPos": "center"}]
+    for s, angles in via.items():
+        a = math.atan2(sum(map(math.sin, angles)), sum(map(math.cos, angles)))
+        x, y = at(a, 0.29, 0.32)
+        # names inside the dots: connections leave these dots on both sides, so there is no free side
+        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 36, "x": x, "y": y,
+                      "labelPos": "center"})
+    for d in RING:
+        x, y = at(angle[d], 0.47, 0.5)
+        name, icon = c.DEPARTMENTS[d]
+        nodes.append({"id": d, "label": name, "icon": icon, "group": "department", "r": 24, "x": x, "y": y})
+    links = [[HUB, s] for s in via] + [[RIPPLE_VIA[d], d] for d in RING]
+    hop = 0.9
+    steps = [
+        {"t": 0.0, "do": "note", "text": "Almost every system signs in through the login system"},
+        {"t": 0.1, "do": "show", "nodes": [HUB] + list(via) + RING, "stagger": 0.03, "dur": 0.5},
+        {"t": 0.4, "do": "draw", "links": links, "stagger": 0.03, "dur": 0.5},
+        {"t": 2.2, "do": "note", "text": "If the login system goes down…"},
+        {"t": 2.6, "do": "ripple", "from": HUB, "color": P["alert"], "hop": hop},
+        {"t": 2.6 + hop, "do": "counter", "label": "systems stop", "to": len(systems_hit), "dur": 0.8},
+        {"t": 2.6 + 2 * hop, "do": "counter", "label": "departments affected", "to": len(departments_hit), "dur": 0.8},
+        {"t": 2.6 + 2 * hop + 0.3, "do": "note", "text": f"…all {len(departments_hit)} departments lose something"},
+        {"t": 6.4, "do": "note", "text": "Most exposed of all: the pharmacy"},
+        {"t": 6.4, "do": "dim", "keep": [HUB, RIPPLE_VIA[most_exposed], most_exposed], "dur": 0.8},
+        {"t": 6.6, "do": "resize", "sizes": {most_exposed: 34}, "dur": 0.9},
+    ]
+    return {"nodes": nodes, "links": links, "steps": steps, "directed": False, "height": 640,
+            "colors": {"core": P["core"], "system": P["system"], "department": P["department"]},
+            "legend": [("Department", P["department"]), ("Computer system", P["system"]),
+                       ("Stopped", P["alert"])],
+            "pad": {"top": 95, "bottom": 100, "left": 110, "right": 110}}
+
+
+def recovery_trap(depends, cycle):
+    """The login system and the virtual servers depend on each other; the backup server needs the login
+    system too. depends: DEPENDS_ON rows; cycle: (a, b) from src/queries/story.py mutual_dependencies()."""
+    a, b = cycle
+    dep = {(r["system"], r["needs"]) for r in depends}
+    assert (a, b) in dep and (b, a) in dep and ("SYS-BACKUP", HUB) in dep
+    nodes = [{"id": HUB, "label": "Login system", "group": "core", "r": 34, "x": 0.25, "y": 0.35, "labelPos": "center"},
+             {"id": "SYS-VIRT", "label": "Virtual servers", "group": "core", "r": 34, "x": 0.75, "y": 0.35,
+              "labelPos": "center"},
+             {"id": "SYS-BACKUP", "label": "Backups", "group": "system", "r": 22, "x": 0.5, "y": 1.0}]
+    # arrows read "needs"
+    links = [[HUB, "SYS-VIRT", {"curve": -0.22}], ["SYS-VIRT", HUB, {"curve": -0.22}], ["SYS-BACKUP", HUB]]
+    steps = [
+        {"t": 0.0, "do": "show", "nodes": [HUB, "SYS-VIRT"], "dur": 0.6},
+        {"t": 0.2, "do": "note", "text": "The login system runs on the virtual servers…"},
+        {"t": 0.6, "do": "draw", "links": [[HUB, "SYS-VIRT"]], "dur": 0.8},
+        {"t": 2.0, "do": "note", "text": "…and the virtual servers need the login system to let anyone in"},
+        {"t": 2.4, "do": "draw", "links": [["SYS-VIRT", HUB]], "dur": 0.8},
+        {"t": 4.0, "do": "note", "text": "Even the backups sign in through the login system"},
+        {"t": 4.1, "do": "show", "nodes": ["SYS-BACKUP"], "dur": 0.5},
+        {"t": 4.4, "do": "draw", "links": [["SYS-BACKUP", HUB]], "dur": 0.6},
+        {"t": 5.8, "do": "note", "text": "If both go down, you can't restore one without the other"},
+        {"t": 5.9, "do": "pulse", "path": [HUB, "SYS-VIRT", HUB], "color": P["alert"], "hop": 0.9},
+        {"t": 5.9, "do": "color", "nodes": ["SYS-BACKUP"], "links": [["SYS-BACKUP", HUB]], "color": P["alert"], "dur": 0.8},
+    ]
+    return {"nodes": nodes, "links": links, "steps": steps, "directed": True, "height": 420,
+            "colors": {"core": P["core"], "system": P["system"]},
+            "legend": [("Arrow = needs", P["line"], "line")],
+            "pad": {"top": 80, "bottom": 105, "left": 120, "right": 120}}

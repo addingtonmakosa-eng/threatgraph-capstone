@@ -88,6 +88,11 @@ SYSTEMS = {
     "SYS-EMAIL": "Email", "SYS-COMMS": "Phone system", "SYS-BACKUP": "Backups",
     "SYS-CLEARING": "Claims connection",
 }
+# Defenses (the hospital's controls) in everyday words.
+DEFENSES = {
+    "C03": "Multi-factor login", "C04": "Security training", "C06": "Removing old accounts",
+    "C08": "Offsite backups", "C09": "No shared passwords", "C10": "Separate admin accounts",
+}
 CORE_SYSTEMS = ["SYS-FW", "SYS-AD", "SYS-VIRT"]     # the three single points of failure (Hospital_Layer.ipynb)
 
 # Codes that must not appear on a main screen (only inside "How the graph found this").
@@ -132,6 +137,7 @@ STYLE = f"""
   .stButton button[kind="primary"], .stButton button[kind="primary"] p {{ color: #ffffff; }}
   [data-testid="stExpander"] summary p {{ font-size: 1.1rem; color: {PALETTE['muted']}; }}
   [data-testid="stExpander"] .stMarkdown p {{ font-size: 1.05rem; }}
+  .stRadio label p, .stRadio [role="radiogroup"] p {{ font-size: 1.2rem; }}
   .stButton button {{ padding: .45rem 1.4rem; }}
   .stButton button p {{ font-size: 1.15rem; }}
 </style>
@@ -228,6 +234,25 @@ def source_totals():
 def slice_graph():
     """Chapter 2: the representative slice, every connection checked against the graph."""
     return story_q.slice_graph(driver()).to_dict("records")
+
+
+@st.cache_data(show_spinner=False)
+def attack_path(key):
+    """Chapter 3: one worked example ('fortinet' or 'clfs'), every hop from the graph."""
+    return story_q.attack_path(driver(), key)
+
+
+@st.cache_data(show_spinner="Working out what depends on what…")
+def weak_point():
+    """Chapter 6: what stops if the login system goes down, the mutual dependency, and the department
+    exposure ranking (same scoring as notebooks/Hospital_Layer.ipynb)."""
+    d = driver()
+    systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
+    cycles = story_q.mutual_dependencies(d).to_dict("records")
+    _, services, top3 = story_q.exposure_ranking(d)
+    return {"systems_hit": systems_hit, "departments_hit": departments_hit, "cycles": cycles,
+            "services": services.reset_index()[["service", "name", "score", "rank"]].to_dict("records"),
+            "top3_share": top3.to_dict()}
 
 
 @st.cache_data(show_spinner=False)

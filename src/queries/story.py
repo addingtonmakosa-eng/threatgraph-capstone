@@ -95,3 +95,75 @@ def slice_graph(driver, links=SLICE_LINKS):
     rows["a_source"], rows["b_source"] = rows["a_label"].map(SOURCE_OF), rows["b_label"].map(SOURCE_OF)
     rows["join"] = rows["a_source"] != rows["b_source"]
     return rows
+
+
+# ---------------------------------------------------------------- chapter 6: exposure ranking
+def exposure_ranking(driver):
+    """Systems and clinical services scored and ranked exactly as in notebooks/Hospital_Layer.ipynb
+    (same functions as the full app's Exposure map). Returns (systems, services, services_top3_share)."""
+    from queries import exposure
+    profile_ids = hq.profile_techniques(driver)
+    pairs, table = hq.technique_pairs(driver, profile_ids), hq.systems(driver)
+    deps, reach = hq.dependencies(driver), hq.service_reach(driver)
+    sys_f, svc_f = hq.build_factors(pairs, hq.kev_sets(hq.likely_kev(driver)), table, deps, reach)
+    sys_scored = exposure.score(sys_f)
+    svc_scored = exposure.score(svc_f[exposure.FACTORS])
+    svc_scored.insert(0, "name", reach["service"])
+    _, _, svc_top3 = exposure.sensitivity(svc_f[exposure.FACTORS])
+    return sys_scored, svc_scored, svc_top3
+
+
+# ---------------------------------------------------------------- chapter 6: the ripple and the trap
+IMPACT_Q = """
+// what stops if one system goes down: every system that depends on it (at any distance), and every
+// department those systems support
+MATCH (down:System {id: $system})
+OPTIONAL MATCH (s:System)-[:DEPENDS_ON*1..]->(down) WHERE s <> down
+WITH down, collect(DISTINCT s) AS systems
+UNWIND systems + [down] AS s
+OPTIONAL MATCH (s)-[:SUPPORTS]->(c:ClinicalService)
+RETURN [x IN systems | x.id] AS systems_hit, collect(DISTINCT c.id) AS departments_hit
+"""
+CYCLES_Q = """
+MATCH (a:System)-[:DEPENDS_ON]->(b:System)-[:DEPENDS_ON]->(a) WHERE a.id < b.id
+RETURN a.id AS a, a.name AS a_name, b.id AS b, b.name AS b_name
+"""
+
+
+def impact(driver, system_id):
+    """Systems and departments that lose something if this system goes down."""
+    r = hq.run(driver, IMPACT_Q, system=system_id).iloc[0]
+    return sorted(r["systems_hit"]), sorted(r["departments_hit"])
+
+
+def mutual_dependencies(driver):
+    """Pairs of systems that depend on each other (the recovery trap)."""
+    return hq.run(driver, CYCLES_Q)
+
+
+# ---------------------------------------------------------------- chapter 3: the two attack paths
+# The worked examples of notebooks/Hospital_Layer.ipynb (src/queries/paths.py EXAMPLES): every hop is
+# pulled from the graph by paths.example_detail(); this adds the defenses counted against the step.
+PATH_DEFENSES_Q = """
+MATCH (c:Control)-[p:PROTECTS]->(:System {id: $entry})
+WHERE EXISTS { (c)-[:ALIGNS_WITH]->(:Mitigation)-[:MITIGATES]->(:Technique {id: $technique}) }
+RETURN c.id AS id, c.name AS name, c.status AS status, p.basis AS basis ORDER BY c.id
+"""
+PATH_PRODUCT_Q = """
+MATCH (v:Vulnerability {id: $cve})-[:AFFECTS]->(p:Product)<-[:RUNS]-(:System {id: $entry})
+RETURN p.id AS id, p.name AS name
+"""
+
+
+def attack_path(driver, key):
+    """One worked example: its hops (from paths.example_detail), the product the flaw affects on the entry
+    system, and the defenses that count against the enabled attack step on the entry system."""
+    from queries import paths
+    ex = paths.EXAMPLES[key]
+    detail = paths.example_detail(driver, ex)
+    assert len(detail) == 1, f"example {key} not found in the graph"
+    product = hq.run(driver, PATH_PRODUCT_Q, cve=ex["cve"], entry=ex["entry"])
+    defenses = hq.run(driver, PATH_DEFENSES_Q, entry=ex["entry"], technique=ex["technique"])
+    return {"ids": {k: ex[k] for k in ["cve", "technique", "entry", "hub", "system", "service"]},
+            "detail": detail.iloc[0].to_dict(), "product": product.iloc[0].to_dict(),
+            "defenses": defenses.to_dict("records")}

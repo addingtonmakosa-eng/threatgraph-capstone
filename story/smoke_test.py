@@ -21,6 +21,12 @@ Checks
    patient records system; the dot and connection counters end at the hospital database's totals (the
    same query as src/hospital/check_isolation.py), and the MITRE ATT&CK part equals the graded notebook's
    1,842 dots and 21,838 connections; every connection in chapter 2's slice exists in the graph.
+9. Chapter 3 follows the worked examples of Hospital_Layer.ipynb (src/queries/paths.py EXAMPLES, every hop
+   found in the graph): the Fortinet route has 4 defenses fully in place that count on paper, the inside
+   route none; the route toggle switches picture and headline.
+10. Chapter 6 matches the notebook's dependency analysis: the login system's failure reaches the same
+   systems and departments as hospital.dependencies() (13 and 10), the mutual dependency is login system
+   <-> virtualization hosts, and Pharmacy ranks first and is top 3 under every one of 1,000 weightings.
 """
 import hashlib
 import re
@@ -153,8 +159,19 @@ def main():
     d = db.connect()
     rows = story_q.department_systems(d).to_dict("records")
     totals = story_q.source_totals(d)
+    depends = hq.run(d, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
+    depends = depends.to_dict("records")
+    paths_ = {k: story_q.attack_path(d, k) for k in ["fortinet", "clfs"]}
+    systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
+    cycles = story_q.mutual_dependencies(d)
+    _, services, top3 = story_q.exposure_ranking(d)
     pictures = {"chapter 1": scenes.meet_willowmere(rows),
-                "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals)}
+                "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals),
+                "chapter 3 (internet)": scenes.attack_travels(paths_["fortinet"], "fortinet"),
+                "chapter 3 (inside)": scenes.attack_travels(paths_["clfs"], "clfs"),
+                "chapter 6 (ripple)": scenes.one_weak_point(rows, depends, systems_hit, departments_hit,
+                                                            services.index[0]),
+                "chapter 6 (trap)": scenes.recovery_trap(depends, tuple(cycles.iloc[0][["a", "b"]]))}
     for name, sc in pictures.items():
         spec = ga.compile_spec(sc["nodes"], sc["links"], sc["steps"], sc["colors"], sc.get("legend"),
                                sc.get("directed", True), sc.get("pad"))
@@ -189,6 +206,37 @@ def main():
     at.switch_page(c.CHAPTERS[1][0]).run()
     head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
     ok &= report(f"{totals['joins']:,}" in head, "chapter 2 headline shows the number of joining connections")
+
+    # 9. chapter 3
+    from queries import paths
+    for key, want in [("fortinet", 4), ("clfs", 0)]:
+        pa, ex = paths_[key], paths.EXAMPLES[key]
+        full = [x["id"] for x in pa["defenses"] if x["status"] == "implemented"]
+        route = [n["id"] for n in pictures[f"chapter 3 ({'internet' if key == 'fortinet' else 'inside'})"]["nodes"]][1:5]
+        ok &= report(len(full) == want and route == [ex["entry"], ex["hub"], ex["system"], ex["service"]],
+                     f"chapter 3 {key} route = notebook example ({' -> '.join(route)}); "
+                     f"{len(full)} defenses fully in place count against it", full)
+    at.switch_page(c.CHAPTERS[2][0]).run()
+    head1 = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    at.radio(key="route").set_value("Already inside").run()
+    head2 = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    ok &= report(not at.exception and "<b>4</b> login defenses" in head1 and "on paper" in head1.lower()
+                 and "<b>no</b> defense" in head2, "chapter 3 toggle: 'covered on paper' route, then the inside route")
+
+    # 10. chapter 6 against the notebook's functions
+    dep = hq.dependencies(d).set_index("id").loc["SYS-AD"]
+    ok &= report(len(systems_hit) == dep["systems_depending"] == 13 and len(departments_hit) == dep["services_affected"] == 10,
+                 f"chapter 6 ripple: login system down -> {len(systems_hit)} systems, {len(departments_hit)} departments "
+                 "(same as hospital.dependencies())")
+    pair = set(cycles.iloc[0][["a", "b"]]) if len(cycles) == 1 else set()
+    ok &= report(pair == {"SYS-AD", "SYS-VIRT"}, "chapter 6 trap: login system <-> virtual servers is the only mutual dependency")
+    ok &= report(services.index[0] == "SVC-PHARM" and top3["SVC-PHARM"] == 100,
+                 f"chapter 6: Pharmacy ranks 1st (score {services['score'].iloc[0]}) and is top 3 in "
+                 f"{top3['SVC-PHARM']:.0f}% of 1,000 weightings")
+    at.switch_page(c.CHAPTERS[5][0]).run()
+    head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    ok &= report(not at.exception and "<b>Pharmacy</b>" in head and "every one" in head,
+                 "chapter 6 headline: Pharmacy is the most exposed department", [e.value for e in at.exception])
     d.close()
 
     # 5. safety

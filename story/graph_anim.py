@@ -145,13 +145,19 @@ def _auto_labels(nodes, links, opts, aspect):
         cx, cy = (ax + bx) / 2 - dy * bend, (ay + by) / 2 + dx * bend    # same bend as the player draws
         leaving[a].append(math.atan2(cy - ay, cx - ax))
         leaving[b].append(math.atan2(cy - by, cx - bx))
+    cx, cy = 0.5 * aspect, 0.5
     out = []
     for n in nodes:
         n = dict(n)
         if n.get("labelPos", "auto") == "auto" and n["id"] in pos:
-            gap = lambda side: min([abs(math.remainder(SIDES[side] - a, 2 * math.pi)) for a in leaving[n["id"]]]
-                                   + [math.pi])
-            n["labelPos"] = max(PREFER, key=lambda side: (round(gap(side), 2), -PREFER.index(side)))
+            gap = {side: min([abs(math.remainder(a0 - a, 2 * math.pi)) for a in leaving[n["id"]]] + [math.pi])
+                   for side, a0 in SIDES.items()}
+            # among the sides with nearly the most room, take the one pointing away from the picture's middle
+            # (labels then spread outwards instead of facing a neighbour's label)
+            x, y = pos[n["id"]]
+            away = {side: math.cos(a0) * (x - cx) + math.sin(a0) * (y - cy) for side, a0 in SIDES.items()}
+            roomy = [side for side in PREFER if gap[side] >= 0.8 * max(gap.values())]
+            n["labelPos"] = max(roomy, key=lambda side: (round(away[side], 3), -PREFER.index(side)))
         elif n.get("labelPos") == "auto":
             n["labelPos"] = "below"
         out.append(n)
