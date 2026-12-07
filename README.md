@@ -25,6 +25,10 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 
 ## Setup on a new laptop
 
+**Teammate quick start:** accept the GitHub invite → steps 1–3 (Neo4j Desktop with GDS and a `hospital`
+database, the code and packages, your own `.env` with your own Neo4j password) → steps 4–6 (load the data) →
+step 7 (checks) → step 8 (`streamlit run story/Home.py`). The repository is private; never commit `.env`.
+
 From an empty laptop to the working presentation app, in order. Takes about 30 minutes, most of it downloads. Every
 script checks its own counts and prints `OK` or `BAD`; stop at the first `BAD`. Tested on Dec 5, 2026 from a
 fresh copy of this repo, a new virtual environment and an empty Neo4j 2026.10.2 Enterprise server with GDS:
@@ -44,11 +48,18 @@ every count matched and the smoke test passed.
 
 **2. Code and Python packages**
 ```bash
-git clone <repo URL> ThreatGraph && cd ThreatGraph   # or copy the project folder (without its .env)
+git clone https://github.com/addingtonmakosa-eng/threatgraph-capstone.git ThreatGraph && cd ThreatGraph
 python3 -m venv ~/capstone-venv                       # tested with Python 3.15
 ~/capstone-venv/bin/pip install -r requirements.txt
 ```
-All commands below run from the `ThreatGraph` folder.
+All commands below run from the `ThreatGraph` folder. The repository includes every input file (the ATT&CK
+bundle, CISA and CTID data, the hospital CSVs), so nothing has to be downloaded. `git clone` asks you to sign in
+to GitHub the first time (or install the GitHub CLI and run `gh auth login` first).
+
+On Windows, create the environment with `py -m venv %USERPROFILE%\capstone-venv` and replace
+`~/capstone-venv/bin/python` (and `.../bin/pip`, `.../bin/streamlit`) in every command below with
+`%USERPROFILE%\capstone-venv\Scripts\python` (`pip`, `streamlit`). Set `NEO4J_DATABASE` in step 5 with
+`set NEO4J_DATABASE=hospital` on its own line first, and remove it afterwards with `set NEO4J_DATABASE=`.
 
 **3. The `.env` file** (login for every script, notebook and the app; `.gitignore` keeps it out of git).
 Create a file named `.env` in the `ThreatGraph` folder with these three lines, then replace the placeholder
@@ -92,7 +103,8 @@ All inputs are saved in `data/external/` and `data/hospital/`, so nothing is dow
 ~/capstone-venv/bin/python story/smoke_test.py               # story app: expect "All story checks passed." (79 OK lines)
 ~/capstone-venv/bin/python app/smoke_test.py                 # full analyst tool: every line starts with OK (27 lines)
 ```
-Optional, in a real browser with the internet blocked (needs `playwright` and Chrome): start the story app
+Optional, in a real browser with the internet blocked (needs Google Chrome and
+`~/capstone-venv/bin/pip install playwright`): start the story app
 (step 8), then `~/capstone-venv/bin/python story/capture.py 8598 outputs/story_screens/latest`. It checks every
 animation at two screen sizes (no overlapping or cut-off names, names inside dots fit, also while the animation
 plays), takes screenshots and records each animation to `outputs/story_videos/`. Convert a recording to MP4
