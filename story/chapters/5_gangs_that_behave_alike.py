@@ -6,9 +6,13 @@ import common as c
 import scenes
 from graph_anim import graph_animation
 
-members, n_links = c.group_families()
+members, links = c.group_families()
+n_links = len(links)
 families = {f: [m for m in members if m["community"] == f] for f in scenes.FAMILIES}
-scene = scenes.gangs_alike(members)
+scene = c.gangs_scene()
+lines = scenes.strongest_links(members, links)
+family_of = {m["id"]: m["community"] for m in members}
+inside = sum(family_of[a] == family_of[b] for a, b in lines)
 n_shown = len([n for n in scene["nodes"] if not n.get("text")])
 
 c.chapter_header(5)
@@ -17,8 +21,9 @@ c.headline(f"Hacker groups fall into <b>{len(families)}</b> families, and the sa
 st.markdown("**Two groups count as alike when they use many of the same attack steps and tools.**")
 graph_animation(**scene)
 st.markdown(f'<p class="tg-note">The picture shows {n_shown} of the {len(members)} groups the graph compared. Only '
-            "the ransomware gangs and the two groups linked to the case studies are named.</p>",
-            unsafe_allow_html=True)
+            "the ransomware gangs and the two groups linked to the case studies are named. Each line joins a group "
+            f"to its closest match among the groups shown: {inside} of the {len(lines)} lines stay inside a "
+            "family.</p>", unsafe_allow_html=True)
 
 st.markdown("The ransomware gangs (Akira, INC Ransom, Play, Medusa) share one family. But **Storm-1811**, a group "
             "known to use Black Basta, the ransomware from the Ascension attack, behaves like the break-in experts. "
@@ -35,7 +40,8 @@ c.how_the_graph_found_this(
     "**Louvain** then finds the groups that link more to each other than to the rest, weighted by the Jaccard score. "
     f"Same projection and settings as the graded notebook (sections 5.1–5.2): {len(members)} groups, "
     f"{n_links:,} similarity links, 4 families of 53, 31, 30 and 24 groups. Here it runs in stream / mutate mode on "
-    "the hospital database and writes nothing. The family names are ours, from each family's most used steps "
+    "the hospital database and writes nothing. The faint lines in the picture are, for each group shown, its "
+    "highest-Jaccard `SIMILAR` link to another group shown (streamed from the in-memory projection). The family names are ours, from each family's most used steps "
     "(phishing attachments; exploiting internet-facing applications; ransomware tools; very large playbooks).",
     """
 CALL gds.nodeSimilarity.mutate('tg_similarity', {topK: 10, degreeCutoff: 10, concurrency: 1,

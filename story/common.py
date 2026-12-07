@@ -138,6 +138,22 @@ STYLE = f"""
   [data-testid="stExpander"] summary p {{ font-size: 1.1rem; color: {PALETTE['muted']}; }}
   [data-testid="stExpander"] .stMarkdown p {{ font-size: 1.05rem; }}
   .stRadio label p, .stRadio [role="radiogroup"] p {{ font-size: 1.2rem; }}
+  .stCheckbox label p, [data-testid="stWidgetLabel"] p {{ font-size: 1.15rem; }}
+  .tg-bars {{ margin: .4rem 0 1rem; }}
+  .tg-bar {{ display: grid; grid-template-columns: 13rem 1fr 5rem; align-items: center; gap: .8rem;
+            margin: .55rem 0 .1rem; font-size: 1.2rem; }}
+  .tg-bar .track {{ position: relative; height: 1.4rem; background: #e3e9ec; border-radius: .7rem; }}
+  .tg-bar .fill {{ position: absolute; left: 0; top: 0; bottom: 0; border-radius: .7rem; }}
+  .tg-bar .mark {{ position: absolute; top: -.35rem; bottom: -.35rem; border-left: 3px dashed {PALETTE['ink']}; }}
+  .tg-bar .val {{ font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }}
+  .tg-bar-why {{ color: {PALETTE['muted']}; font-size: 1.02rem; margin-left: 13.8rem; }}
+  .tg-steps {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: .6rem 0 1rem; }}
+  .tg-step {{ background: #ffffff; border: 1px solid #e1e8ec; border-radius: 12px; padding: .9rem 1.1rem; }}
+  .tg-step .n {{ display: inline-block; width: 2rem; height: 2rem; line-height: 2rem; text-align: center;
+                border-radius: 50%; background: {PALETTE['department']}; color: #fff; font-weight: 700;
+                margin-bottom: .4rem; }}
+  .tg-step b {{ font-size: 1.2rem; }}
+  .tg-step p {{ font-size: 1.08rem; margin: .3rem 0 0; color: {PALETTE['muted']}; }}
   .stButton button {{ padding: .45rem 1.4rem; }}
   .stButton button p {{ font-size: 1.15rem; }}
 </style>
@@ -184,6 +200,22 @@ def chapter_nav(n):
     if n < len(CHAPTERS) and right.button("Next →", key="next", type="primary",
                                           help=f"Chapter {n + 1}: {CHAPTERS[n][1]}", use_container_width=True):
         st.switch_page(CHAPTERS[n][0])
+
+
+def money(v):
+    """Dollars rounded for a range: $0, $8k, $173k, $1.2M."""
+    return "$0" if v < 500 else f"${v / 1e6:,.1f}M" if v >= 1e6 else f"${v / 1000:,.0f}k"
+
+
+def bars(rows):
+    """Horizontal % bars. rows: (label, value, color, one-line explanation, optional dashed mark at %)."""
+    html = []
+    for label, value, color, why, *mark in rows:
+        m = f'<span class="mark" style="left:{mark[0]}%"></span>' if mark and mark[0] is not None else ""
+        html.append(f'<div class="tg-bar"><span>{label}</span><span class="track"><span class="fill" '
+                    f'style="width:{value}%;background:{color}"></span>{m}</span>'
+                    f'<span class="val">{value:.1f}%</span></div><div class="tg-bar-why">{why}</div>')
+    st.markdown('<div class="tg-bars">' + "".join(html) + "</div>", unsafe_allow_html=True)
 
 
 def simple_table(header, rows, strong_last=False):
@@ -265,7 +297,33 @@ def technique_rankings():
 def group_families():
     """Chapter 5: Louvain families on the Node Similarity graph (graded notebook settings)."""
     members, links = story_q.group_families(driver())
-    return members.to_dict("records"), len(links)
+    return members.to_dict("records"), links.to_dict("records")
+
+
+@st.cache_data(show_spinner="Arranging the families…")
+def gangs_scene():
+    """Chapter 5's picture (arranging the lines without crossings takes a moment, so it is kept)."""
+    import scenes
+    return scenes.gangs_alike(*group_families())
+
+
+@st.cache_resource(show_spinner="Working out what each defense covers…")
+def defense_model():
+    """Chapter 7: the planner's coverage model (cache_resource: it holds arrays), levels, plan and ceiling."""
+    return story_q.defense_model(driver())
+
+
+@st.cache_data(show_spinner=False)
+def new_warning():
+    """Chapter 8: the VMware login flaw, its product and system, and what it reaches."""
+    return story_q.new_warning(driver())
+
+
+@st.cache_data(show_spinner=False)
+def snapshots():
+    """Chapter 8: the stored coverage snapshots (baseline measured; plan simulated)."""
+    from queries import scorecard
+    return scorecard.snapshots(driver()).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)

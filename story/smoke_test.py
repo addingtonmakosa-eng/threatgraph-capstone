@@ -35,6 +35,19 @@ Checks
    sit elsewhere; about 25 dots, and only the ransomware gangs and the two case-study groups are named.
 13. Safety of the story queries: src/queries/story.py runs GDS only in stream / mutate mode (in memory)
    and never writes to the database; every projection it makes is dropped again.
+14. Chapter 5's faint lines: each shown group's strongest similarity link to another shown group (checked
+   against every link Louvain used), most of them inside a family; no crossings where the dots end up
+   (pictures that move are checked at their end positions); the closing caption fits on one line.
+15. Chapter 7 matches the scorecard and the budget planner: on paper 69.5%, defenses we have 55.8%, where it
+   counts 38.5%; the planner's default plan ($250k, 1,000 hours, likely costs) funds the four switches in
+   order, is limited by staff hours, spends about $26k and reaches 51.7% (= the stored plan snapshot); every
+   planned defense gives 54.7% (the "about 55%" headline). Each switch's column holds steps that defense
+   newly stops; the "nothing planned" steps stay unstopped with every planned defense. The "switch on all
+   four" button and a single switch work without errors.
+16. Chapter 8: the warning is the newest flaw affecting our products, on the virtual servers, which lack
+   patching; it reaches the same systems and departments as hospital.dependencies() (13 and 10). The check
+   button works offline (no internet: says so, keeps the loaded data) and when up to date; the timeline is
+   titled "plan, not measurement" and ends at the stored plan snapshot; the 3-step routine is shown.
 """
 import hashlib
 from collections import Counter
@@ -176,9 +189,17 @@ def main():
     _, services, top3 = story_q.exposure_ranking(d)
     graphs_before = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
     rank = story_q.technique_rankings(d).to_dict("index")
-    members, sim_links = story_q.group_families(d)
-    sim_links = len(sim_links)
+    members, links_df = story_q.group_families(d)
+    sim_links, links_all = len(links_df), links_df.to_dict("records")
     members = members.to_dict("records")
+    dm = story_q.defense_model(d)
+    warning = story_q.new_warning(d)
+    fix_states, funded = [], []
+    for cid in [None] + list(scenes.FIX_DEFENSES):
+        funded = funded + [cid] if cid else []
+        fix_states.append({"label": f"{scenes.FIX_DEFENSES[cid]} on" if cid else "", "funded": list(funded),
+                           "coverage": dm["model"].views(funded)["coverage_on_system"],
+                           "shares": story_q.step_shares(dm["model"], scenes.FIX_STEPS, funded)})
     graphs_after = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
     pictures = {"chapter 1": scenes.meet_willowmere(rows),
                 "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals),
@@ -188,11 +209,18 @@ def main():
                                                             services.index[0]),
                 "chapter 6 (trap)": scenes.recovery_trap(depends, tuple(cycles.iloc[0][["a", "b"]])),
                 "chapter 4": scenes.what_matters_most(rank),
-                "chapter 5": scenes.gangs_alike(members)}
+                "chapter 5": scenes.gangs_alike(members, links_all),
+                "chapter 7": scenes.fix_first(fix_states, dm["ceiling"]),
+                "chapter 8": scenes.new_warning(warning, rows, depends)}
     for name, sc in pictures.items():
         spec = ga.compile_spec(sc["nodes"], sc["links"], sc["steps"], sc["colors"], sc.get("legend"),
                                sc.get("directed", True), sc.get("pad"))
-        cross = ga.crossings(spec)
+        end = {}                                  # where the dots are when the animation ends
+        for st_ in spec["steps"]:
+            if st_["do"] == "move":
+                end.update(st_["positions"])
+        cross = ga.crossings(dict(spec, nodes=[dict(n, x=end[n["id"]][0], y=end[n["id"]][1]) if n["id"] in end
+                                               else n for n in spec["nodes"]]))
         dots = len([n for n in spec["nodes"] if not n.get("text")])
         ok &= report(dots <= ga.MAX_DOTS and not cross,
                      f"{name} picture: {dots} dots (max {ga.MAX_DOTS}), {len(spec['links'])} "
@@ -295,6 +323,86 @@ def main():
     texts5 = " ".join(m.value for m in at.main.markdown)
     ok &= report(not at.exception and "same attack steps" in texts5, "chapter 5 explains 'alike' in one sentence",
                  [e.value for e in at.exception])
+    # 14. chapter 5's lines
+    lines = scenes.strongest_links(members, links_all)
+    shown = {r["id"] for rs in scenes.pick_groups(members).values() for r in rs}
+    best = {}
+    for l in links_all:
+        if l["a"] in shown and l["b"] in shown:
+            for g in (l["a"], l["b"]):
+                best[g] = max(best.get(g, 0), l["jaccard"])
+    jac = {tuple(sorted((l["a"], l["b"]))): l["jaccard"] for l in links_all}
+    strongest = all(pair in jac and any(jac[pair] == best[g] for g in pair) for pair in lines)
+    covered = all(any(g in pair for pair in lines) for g in best)
+    inside = sum(fam[a] == fam[b] for a, b in lines)
+    ok &= report(strongest and covered and len(pictures["chapter 5"]["links"]) == len(lines) <= 25
+                 and inside >= 0.75 * len(lines),
+                 f"chapter 5 lines: {len(lines)} strongest links ({inside} inside a family, "
+                 f"{len(lines) - inside} between), every one a real similarity link")
+    caption = [s_["text"] for s_ in pictures["chapter 5"]["steps"] if s_["do"] == "note"][-1]
+    ok &= report(len(caption) <= 75, f"chapter 5 closing caption is one line ({len(caption)} characters)")
+
+    # 15. chapter 7 against the scorecard and the budget planner
+    lv, plan = dm["levels"], dm["plan"]
+    ok &= report((lv["compliance"], lv["mitigation"], lv["on_system"]) == (69.5, 55.8, 38.5),
+                 "chapter 7 bars: on paper 69.5%, defenses we have 55.8%, where it counts 38.5%")
+    snap = {r["id"]: r for r in __import__("queries.scorecard", fromlist=["x"]).snapshots(d).to_dict("records")}
+    ok &= report(plan["funded"] == list(scenes.FIX_DEFENSES) and plan["binding"] == "staff hours"
+                 and 20_000 < plan["cash_used"] < 30_000 and plan["after"]["coverage_on_system"] == 51.7
+                 == fix_states[-1]["coverage"] == snap["planned"]["coverage_on_system"],
+                 f"chapter 7: the planner's plan = the four switches, staff hours run out at "
+                 f"${plan['cash_used']:,.0f} cash, 51.7% = the stored plan snapshot")
+    ok &= report(dm["ceiling"] == 54.7, "chapter 7 ceiling: every planned defense gives 54.7% (about 55%)")
+    base = dm["model"]
+    newly = all(story_q.step_shares(base, [t], [cid])[t] > story_q.step_shares(base, [t])[t]
+                for cid, steps_ in scenes.FIX_COLUMNS.items() if cid != scenes.NOTHING for t in steps_)
+    never = story_q.step_shares(base, scenes.FIX_COLUMNS[scenes.NOTHING], list(base.cover))
+    ok &= report(newly and not any(never.values()),
+                 "chapter 7 columns: each defense newly stops its steps; the 'nothing planned' steps stay unstopped")
+    at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=120).run()
+    at.switch_page(c.CHAPTERS[6][0]).run()
+    head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    all_on = next(b for b in at.button if b.label == "Switch on all four, one by one")
+    all_on.click().run()
+    on_after = [at.toggle(key=f"fix_{cid}").value for cid in scenes.FIX_DEFENSES]
+    at.toggle(key="fix_C20").set_value(False).run()
+    ok &= report(not at.exception and "<b>55%</b>" in head and all(on_after)
+                 and not at.toggle(key="fix_C20").value,
+                 "chapter 7: headline about 55%; 'switch on all four' and a single switch work",
+                 [e.value for e in at.exception])
+
+    # 16. chapter 8
+    dep_v = hq.dependencies(d).set_index("id").loc["SYS-VIRT"]
+    ok &= report(warning["is_newest"] and warning["no_patching"] and warning["system"] == "SYS-VIRT"
+                 and len(warning["systems_hit"]) == dep_v["systems_depending"] == 13
+                 and len(warning["departments_hit"]) == dep_v["services_affected"] == 10,
+                 f"chapter 8 warning: newest flaw ({warning['date_added']}) on the virtual servers (no patching), "
+                 "reaches 13 systems and 10 departments (same as hospital.dependencies())")
+    from alerts import kev_feed
+
+    def offline(timeout=10):
+        raise OSError("no network (smoke test)")
+    real_fetch = kev_feed.fetch_latest
+    try:
+        results = {}
+        for name, fake in [("offline", offline), ("up to date", lambda timeout=10: kev_feed.loaded_catalog())]:
+            kev_feed.fetch_latest = fake
+            at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=120).run()
+            at.switch_page(c.CHAPTERS[7][0]).run()
+            next(b for b in at.button if b.label == "Check for new warnings").click().run()
+            results[name] = ([i.value for i in at.info], [x.value for x in at.success], [e.value for e in at.exception])
+    finally:
+        kev_feed.fetch_latest = real_fetch
+    ok &= report(any("No internet" in v for v in results["offline"][0]) and not results["offline"][2]
+                 and any("Up to date" in v for v in results["up to date"][1]) and not results["up to date"][2],
+                 "chapter 8 'Check for new warnings': works offline (says so, keeps the loaded data) and when "
+                 "up to date", results)
+    charts = at.get("plotly_chart")
+    spec_ = charts[0].proto.spec if charts else ""
+    texts8 = " ".join(m.value for m in at.main.markdown)
+    ok &= report("plan, not measurement" in spec_ and "51.7" in spec_ and texts8.count('class="tg-step"') == 3,
+                 "chapter 8: timeline titled 'plan, not measurement', ending at the plan (51.7%); 3-step routine")
+
     d.close()
 
     # 13. the story queries: GDS in memory only, projections cleaned up

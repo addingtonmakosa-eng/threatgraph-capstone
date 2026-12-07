@@ -268,3 +268,66 @@ def group_families(driver):
     degree = pd.concat([links["a"], links["b"]]).value_counts()
     members["similar_links"] = members["id"].map(degree).fillna(0).astype(int)
     return members.drop(columns="communityId"), links
+
+
+# ---------------------------------------------------------------- chapter 7: what to fix first
+# The same coverage model as the budget planner and the scorecard (src/queries/planner.py, scorecard.py):
+# a (system, attack step) pair counts as covered "where it counts" when a defense fully in place protects
+# the system where the step runs. Switching a defense on = marking it fully in place (what-if, nothing written).
+PLAN_CASE, PLAN_CASH, PLAN_HOURS = "likely", 250_000, 1_000    # the planner's default plan (PROJECT_CONTEXT)
+
+
+def defense_model(driver):
+    """Everything chapter 7 needs: the planner model, the three coverage levels, the default plan,
+    the ceiling with every planned defense, and each defense's cost range (low / high case)."""
+    from queries import costs as cost_data
+    from queries import planner as pl
+    from queries import profile
+    from queries import scorecard as sc
+    prof = sorted(hq.profile_techniques(driver))
+    pairs = hq.technique_pairs(driver, prof)
+    model = pl.build_model(driver, prof, profile.SEED_IDS, pairs, hq.service_reach(driver))
+    controls = hq.run(driver, "MATCH (c:Control) RETURN c.id AS control_id, c.name AS name, c.status AS status")
+    table = cost_data.control_table(cost_data.components(), controls)
+    plan = model.plan(pl.scenario_costs(table, PLAN_CASE), PLAN_CASH, PLAN_HOURS)
+    # cost range per defense: smallest and largest cash and staff hours across the low / likely / high cases
+    # (not simply the low and high case: a cheaper option can take more staff hours, e.g. self-run logging)
+    cases = [pl.scenario_costs(table, case)[["cash", "hours"]] for case in ("low", "likely", "high")]
+    ranges = {cid: {f"{k}_{f.__name__}": float(f(cs.at[cid, k] for cs in cases)) for k in ("cash", "hours")
+                    for f in (min, max)} for cid in cases[0].index}
+    return {"model": model, "levels": sc.coverage_levels(driver, prof, pairs),
+            "plan": {"funded": list(plan["funded"]["control"]), "cash_used": plan["cash_used"],
+                     "hours_used": plan["hours_used"], "binding": plan["binding"],
+                     "after": plan["after"]},
+            "ceiling": model.views(list(model.cover))["coverage_on_system"],
+            "ranges": ranges, "status": table.set_index("control_id")["status"].to_dict()}
+
+
+def step_shares(model, steps, funded=()):
+    """For each attack step: the share of the systems where it can run on which a defense now stops it."""
+    p = model.pairs.assign(covered=model.covered_after(list(funded)))
+    p = p[p["technique"].isin(steps)]
+    return p.groupby("technique")["covered"].mean().round(3).to_dict()
+
+
+# ---------------------------------------------------------------- chapter 8: a new warning arrives
+NEW_WARNING = "CVE-2026-123890"    # the VMware vCenter login flaw (STORY_APP_PLAN chapter 8)
+WARNING_Q = """
+MATCH (v:Vulnerability {id: $cve})-[:AFFECTS]->(p:Product)<-[:RUNS]-(s:System)
+OPTIONAL MATCH (patch:Control {id: 'C01'})-[g:GAP_ON]->(s)
+CALL () {
+  MATCH (x:Vulnerability)-[:AFFECTS]->(:Product)<-[:RUNS]-(:System)
+  RETURN max(x.date_added) AS newest
+}
+RETURN v.id AS cve, v.name AS name, toString(v.date_added) AS date_added, p.id AS product,
+       p.name AS product_name, s.id AS system, s.name AS system_name, g IS NOT NULL AS no_patching,
+       v.date_added = newest AS is_newest
+"""
+
+
+def new_warning(driver):
+    """The chapter 8 warning, the product and system it reaches, whether that system lacks patching,
+    whether it is the newest flaw affecting our products, and what stops if that system is taken over."""
+    row = hq.run(driver, WARNING_Q, cve=NEW_WARNING).iloc[0].to_dict()
+    systems_hit, departments_hit = impact(driver, row["system"])
+    return row | {"systems_hit": systems_hit, "departments_hit": departments_hit}

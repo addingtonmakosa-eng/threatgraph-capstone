@@ -239,6 +239,26 @@
         return t => num.text(d3.format(",")(i(t)));
       });
     },
+    bar(s) {   // a coverage bar in the top panel: fills to s.to (0-100), with an optional "ceiling" mark
+      const id = "b-" + s.label.replace(/\W+/g, "-"), pct = v => d3.format(".1f")(v) + "%";
+      let row = panel.select("#" + id);
+      if (row.empty()) {
+        row = panel.append("div").attr("id", id).attr("class", "bar");
+        row.append("span").attr("class", "blabel").text(s.label);
+        const track = row.append("span").attr("class", "track");
+        track.append("span").attr("class", "fill").style("width", (s.from ?? 0) + "%")
+          .style("background", s.color || "#3f8f5a");
+        if (s.mark != null) track.append("span").attr("class", "mark").style("left", s.mark + "%");
+        row.append("span").attr("class", "num").text(pct(s.from ?? 0));
+        if (s.markLabel) row.append("span").attr("class", "mlabel").text(s.markLabel);
+      }
+      const num = row.select(".num"), from = parseFloat(num.text()) || 0, dur = ms(s.dur ?? 1.2);
+      row.select(".fill").transition("bar").duration(dur).ease(d3.easeCubicInOut).style("width", s.to + "%");
+      num.transition("bar").duration(dur).tween("text", () => {
+        const i = d3.interpolate(from, s.to);
+        return t => num.text(pct(i(t)));
+      });
+    },
     relabel(s) {   // change label text: fade out, swap, fade in
       const ids = new Set(Object.keys(s.labels)), dur = ms(s.dur ?? 0.8);
       const sel = G.nodeSel.filter(d => ids.has(d.id)).select("text.label");

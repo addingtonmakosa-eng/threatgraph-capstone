@@ -21,6 +21,8 @@ Steps (each a dict with "t" = start time in seconds):
     {"t": 0,   "do": "counter","label": "dots", "to": 1842}         count a number up in the corner panel
     {"t": 0,   "do": "note",   "text": "plain sentence"}            caption at the bottom of the picture
     {"t": 5,   "do": "relabel","labels": {id: "new text"}}           change labels (fade out, swap, fade in)
+    {"t": 0,   "do": "bar",    "label": "…", "to": 51.7, "from": 38.5, "mark": 54.7, "markLabel": "…"}
+                                                                    a % bar in the top panel (mark = a ceiling line)
 Optional keys: "dur" (seconds a step's own animation takes), "hop" (seconds per hop for pulse / ripple).
 
 Node fields: id, label, group (color key), x and y in 0..1 (optional: missing ones are placed by a
@@ -48,7 +50,7 @@ D3 = HERE / "vendor" / "d3" / "d3.min.js"
 PLAYER = HERE / "graph_anim.js"
 MAX_DOTS = 30
 WIDTH = 980          # the picture's width in the page on a 1440-pixel screen (used only to place labels)
-ACTIONS = {"relabel", "show", "draw", "color", "pulse", "ripple", "resize", "move", "dim", "counter", "note"}
+ACTIONS = {"bar", "relabel", "show", "draw", "color", "pulse", "ripple", "resize", "move", "dim", "counter", "note"}
 
 
 def _asset(path):
@@ -234,6 +236,12 @@ def build_html(spec, height):
   #panel > div, #legend > div {{ display: inline-block; margin-right: 18px; }}
   #panel .num {{ font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }}
   #legend > div {{ margin: 0 0 0 16px; }}
+  #panel .bar {{ display: flex; align-items: center; gap: 10px; font-size: 17px; }}
+  #panel .bar .track {{ position: relative; display: inline-block; width: 300px; height: 18px;
+                        background: #e9eef1; border-radius: 9px; }}
+  #panel .bar .fill {{ position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; }}
+  #panel .bar .mark {{ position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 3px dashed #1d2b36; }}
+  #panel .bar .mlabel {{ font-size: 14px; color: #5b6b76; }}
   #legend span.line {{ display: inline-block; width: 22px; height: 3px; margin-right: 6px; vertical-align: 4px; }}
   #legend span.dot {{ display: inline-block; width: 13px; height: 13px; border-radius: 50%;
                       margin-right: 6px; vertical-align: -1px; }}

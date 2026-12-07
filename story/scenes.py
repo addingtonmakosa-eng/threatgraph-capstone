@@ -395,10 +395,10 @@ def what_matters_most(rankings):
 
 # ---------------------------------------------------------------- chapter 5: Gangs that behave alike
 FAMILIES = {   # Louvain communities lettered by size, as in the graded notebook
-    "A": ("Spies who start with phishing emails", "#3b6ea5", 7, (0.20, 0.30)),
-    "B": ("Break-in experts using internet-facing systems", "#d08a2b", 6, (0.80, 0.30)),
-    "C": ("Ransomware and money crime", "#c8453b", 7, (0.20, 0.86)),
-    "D": ("Big, well-documented groups", "#7a5c99", 5, (0.80, 0.86)),
+    "A": ("Spies who start with phishing emails", "#3b6ea5", 7, (0.20, 0.22)),
+    "B": ("Break-in experts using internet-facing systems", "#d08a2b", 6, (0.80, 0.22)),
+    "C": ("Ransomware and money crime", "#c8453b", 7, (0.80, 0.74)),
+    "D": ("Big, well-documented groups", "#7a5c99", 5, (0.20, 0.74)),
 }
 RANSOMWARE_GANGS = ["G1024", "G1032", "G1040", "G1051"]      # Akira, INC Ransom, Play, Medusa Group
 CASE_STUDY_GROUPS = {"G1046": "Storm-1811", "G1015": "Scattered Spider"}   # Black Basta (Ascension), BlackCat (Change Healthcare)
@@ -415,44 +415,303 @@ def pick_groups(members):
     return chosen
 
 
-def gangs_alike(members):
-    """members: rows id, name, community, similar_links (src/queries/story.py group_families)."""
+def strongest_links(members, links):
+    """Each shown group's single strongest similarity link to another shown group (Node Similarity's
+    Jaccard score), as a set of (a, b) pairs. links: rows a, b, jaccard (src/queries/story.py group_families)."""
+    shown = {r["id"] for rows in pick_groups(members).values() for r in rows}
+    best = {}
+    for l in links:
+        if l["a"] in shown and l["b"] in shown:
+            for g in (l["a"], l["b"]):
+                if g not in best or l["jaccard"] > best[g][1]:
+                    best[g] = (tuple(sorted((l["a"], l["b"]))), l["jaccard"])
+    return sorted({pair for pair, _ in best.values()})
+
+
+def _segments_cross(p, q, r, s):
+    ccw = lambda a, b, c: (c[1] - a[1]) * (b[0] - a[0]) - (b[1] - a[1]) * (c[0] - a[0])
+    return ccw(p, q, r) * ccw(p, q, s) < 0 and ccw(r, s, p) * ccw(r, s, q) < 0
+
+
+RING_SIZE = {"C": (0.11, 0.17)}   # the ransomware family has the most names, so its circle is bigger
+
+
+def _ring_positions(chosen, order):
+    pos = {}
+    for fam, (_, _, _, (cx, cy)) in FAMILIES.items():
+        rx, ry = RING_SIZE.get(fam, (0.085, 0.13))
+        for k, gid in enumerate(order[fam]):
+            a = -math.pi / 2 + 2 * math.pi * k / len(order[fam])
+            pos[gid] = (cx + rx * math.cos(a), cy + ry * math.sin(a))
+    return pos
+
+
+def _arrange_rings(chosen, lines):
+    """Order the dots around each family's ring so the lines don't cross: try every order of one family
+    while the others stay put, keep the best (fewest crossings, then shortest lines), repeat."""
+    from itertools import permutations
+    order = {f: [r["id"] for r in chosen[f]] for f in FAMILIES}
+
+    def cost(pos):
+        segs = [(pos[a], pos[b], {a, b}) for a, b in lines]
+        crossings = sum(_segments_cross(*s1[:2], *s2[:2]) for i, s1 in enumerate(segs) for s2 in segs[i + 1:]
+                        if not s1[2] & s2[2])
+        length = sum(math.dist((p[0] * 1.9, p[1]), (q[0] * 1.9, q[1])) for p, q, _ in segs)
+        return crossings, round(length, 4)
+
+    for _ in range(2):
+        for fam in FAMILIES:
+            touching = [l for l in lines if set(l) & set(order[fam])]
+            if not touching:
+                continue
+            best = None
+            for perm in permutations(order[fam]):
+                trial = order | {fam: list(perm)}
+                pos = _ring_positions(chosen, trial)
+                cst = cost(pos)
+                if best is None or cst < best[0]:
+                    best = (cst, list(perm))
+            order[fam] = best[1]
+    return order
+
+
+def _clearest_side(gid, name, preferred, pos, lines, size=(720, 480), r=14):
+    """The label side (right, left, above, below) whose text box touches the fewest lines and dots, judged on
+    the picture's pixel size on the smaller (1280-wide) screen; ties go to the preferred side."""
+    W, H = size
+    px = {g: (x * W, y * H) for g, (x, y) in pos.items()}
+    X, Y = px[gid]
+    rows = []
+    for word in name.split():               # the player's wrapping: up to 14 characters a line
+        if rows and len(rows[-1] + " " + word) <= 14:
+            rows[-1] += " " + word
+        else:
+            rows.append(word)
+    w, h = 8.8 * max(len(t) for t in rows), 17 * len(rows)
+    boxes = {"right": (X + r + 6, Y - h / 2, X + r + 8 + w, Y + h / 2),
+             "left": (X - r - 8 - w, Y - h / 2, X - r - 6, Y + h / 2),
+             "above": (X - w / 2, Y - r - 9 - h, X + w / 2, Y - r - 7),
+             "below": (X - w / 2, Y + r + 4, X + w / 2, Y + r + 6 + h)}
+
+    def hits(box):
+        x0, y0, x1, y1 = box
+        n = sum(x0 - 10 < qx < x1 + 10 and y0 - 10 < qy < y1 + 10 for g, (qx, qy) in px.items() if g != gid)
+        for a, b in lines:
+            (ax, ay), (bx, by) = px[a], px[b]
+            n += any(x0 < ax + (bx - ax) * k / 30 < x1 and y0 < ay + (by - ay) * k / 30 < y1 for k in range(31))
+        return n
+    order = [preferred] + [k for k in boxes if k != preferred]
+    return min(order, key=lambda k: hits(boxes[k]))
+
+
+def _tint(hex_color, amount=0.55):
+    """The color mixed with white (for faint lines in a family's color)."""
+    rgb = [int(hex_color[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(v + (255 - v) * amount):02x}" for v in rgb)
+
+
+BETWEEN = "#c3cbd1"   # lines between two families
+
+
+def gangs_alike(members, links):
+    """members: rows id, name, community, similar_links; links: rows a, b, jaccard (the similarity links
+    Louvain used). Faint lines: each shown group's strongest link to another shown group."""
     import random
     chosen = pick_groups(members)
-    order = [r for fam in FAMILIES for r in chosen[fam]]
+    family = {r["id"]: f for f, rows in chosen.items() for r in rows}
+    lines = strongest_links(members, links)
+    order = _arrange_rings(chosen, lines)
+    final = {g: [round(x, 3), round(y, 3)] for g, (x, y) in _ring_positions(chosen, order).items()}
+
     rnd = random.Random(7)                       # a fixed shuffle, so the "mixed" picture is always the same
     cells = [(0.04 + 0.23 * (k % 5), 0.05 + 0.24 * (k // 5)) for k in range(25)]
     rnd.shuffle(cells)
     labelled = set(RANSOMWARE_GANGS) | set(CASE_STUDY_GROUPS)
-    nodes, final = [], {}
-    for r, (x, y) in zip(order, cells):
-        nodes.append({"id": r["id"], "label": r["name"] if r["id"] in labelled else "", "group": "mixed",
-                      "r": 14 if r["id"] in labelled else 10, "x": x, "y": y, "labelPos": "right"})
+    names = {r["id"]: r["name"] for r in members}
+    nodes = []
+    for gid, (x, y) in zip([g for f in FAMILIES for g in order[f]], cells):
+        fx, fy = final[gid]
+        cx, cy = FAMILIES[family[gid]][3]
+        outward = "right" if fx - cx > 0.03 else "left" if fx - cx < -0.03 else ("above" if fy < cy else "below")
+        side = _clearest_side(gid, names[gid], outward, final, lines) if gid in labelled else outward
+        nodes.append({"id": gid, "label": names[gid] if gid in labelled else "", "group": "mixed",
+                      "r": 14 if gid in labelled else 10, "x": x, "y": y, "labelPos": side})
     for fam, (title, color, n, (cx, cy)) in FAMILIES.items():
-        rows = chosen[fam]
-        for k, r in enumerate(rows):
-            a = -math.pi / 2 + 2 * math.pi * k / len(rows)
-            x, y = cx + 0.085 * math.cos(a), cy + 0.13 * math.sin(a)
-            final[r["id"]] = [round(x, 3), round(y, 3)]
-            node = next(nd for nd in nodes if nd["id"] == r["id"])
-            node["labelPos"] = "right" if math.cos(a) > 0.3 else "left" if math.cos(a) < -0.3 else \
-                ("above" if math.sin(a) < 0 else "below")
         nodes.append({"id": f"family-{fam}", "label": title, "group": fam, "text": True, "r": 0,
-                      "x": cx, "y": cy - 0.30, "labelPos": "center", "wrap": 30})
+                      "x": cx, "y": cy - 0.27 if cy < 0.5 else cy + 0.27, "labelPos": "center", "wrap": 30})
+    link_rows = [[a, b, {"color": _tint(FAMILIES[family[a]][1]) if family[a] == family[b] else BETWEEN,
+                         "width": 2}] for a, b in lines]
     steps = [
         {"t": 0.0, "do": "note", "text": "Hacker groups, mixed together"},
-        {"t": 0.1, "do": "show", "nodes": [r["id"] for r in order], "stagger": 0.04, "dur": 0.5},
+        {"t": 0.1, "do": "show", "nodes": [n["id"] for n in nodes if not n.get("text")], "stagger": 0.04, "dur": 0.5},
         {"t": 1.9, "do": "note", "text": "Groups that use many of the same attack steps pull together…"},
         {"t": 2.2, "do": "move", "positions": final, "dur": 2.6},
+        {"t": 2.6, "do": "draw", "links": [l[:2] for l in link_rows], "dur": 2.2},
     ]
     for fam, (title, color, n, _) in FAMILIES.items():
-        steps.append({"t": 2.2, "do": "color", "nodes": [r["id"] for r in chosen[fam]], "color": color, "dur": 2.6})
+        steps.append({"t": 2.2, "do": "color", "nodes": order[fam], "color": color, "dur": 2.6})
     steps += [
         {"t": 5.0, "do": "show", "nodes": [f"family-{f}" for f in FAMILIES], "stagger": 0.25, "dur": 0.6},
         {"t": 5.0, "do": "note", "text": "…into 4 families"},
-        {"t": 6.6, "do": "note", "text": "Ransomware gangs share a family; groups using the hospital-attack ransomware don't"},
+        {"t": 6.6, "do": "note", "text": "Ransomware gangs form one family; the case-study groups sit in others"},
     ]
     colors = {"mixed": P["step"]} | {fam: color for fam, (_, color, _, _) in FAMILIES.items()}
-    return {"nodes": nodes, "links": [], "steps": steps, "directed": False, "height": 680,
-            "colors": colors, "legend": [],
-            "pad": {"top": 70, "bottom": 80, "left": 110, "right": 110}}
+    return {"nodes": nodes, "links": link_rows, "steps": steps, "directed": False, "height": 700,
+            "colors": colors, "legend": [("Line = a group's closest match", "#9aa7b0", "line")],
+            "pad": {"top": 100, "bottom": 120, "left": 70, "right": 70}}
+
+
+# ---------------------------------------------------------------- chapter 7: What to fix first
+# The planner's default plan ($250k, 1,000 staff hours, likely costs) funds these four, in this order.
+FIX_DEFENSES = {"C08": "Offsite backups", "C22": "Locked-down settings", "C17": "Protective software",
+                "C20": "Central logging"}
+NOTHING = "none"   # the column of steps no planned defense stops
+FIX_COLUMNS = {    # per defense: the most important attack steps (healthcare ranking) it newly stops
+    "C08": ["T1486", "T1491.001", "T1561.001"],
+    "C22": ["T1059.003", "T1135", "T1106", "T1087.002", "T1219"],
+    "C17": ["T1027.013", "T1027.002", "T1055.001"],
+    "C20": ["T1685", "T1548.002", "T1560.001", "T1482"],
+    NOTHING: ["T1083", "T1082", "T1057", "T1018"],
+}
+FIX_STEP_NAMES = {
+    "T1486": "Encrypting files", "T1491.001": "Defacing internal screens", "T1561.001": "Wiping disks",
+    "T1059.003": "Running command-line commands", "T1135": "Finding shared folders",
+    "T1106": "Calling Windows directly", "T1087.002": "Listing network accounts",
+    "T1219": "Installing remote-control tools", "T1027.013": "Hiding code in encrypted files",
+    "T1027.002": "Packing malware to hide it", "T1055.001": "Injecting code into programs",
+    "T1685": "Turning off security tools", "T1548.002": "Skipping admin prompts",
+    "T1560.001": "Zipping data to steal", "T1482": "Mapping trusted networks",
+    "T1083": "Browsing files and folders", "T1082": "Checking system details",
+    "T1057": "Listing running programs", "T1018": "Finding other computers",
+}
+FIX_STEPS = [t for col in FIX_COLUMNS.values() for t in col]
+MOST = 0.9   # stopped on at least 90% of the systems where the step can run = "almost everywhere"
+TIER_COLOR = {"none": P["step"], "some": _tint(P["defense"], 0.55), "most": P["defense"]}
+
+
+def tier(share):
+    return "none" if share == 0 else "most" if share >= MOST else "some"
+
+
+def fix_first(states, ceiling):
+    """states: the starting state, then one per defense switched (in order); each a dict with
+    `label` (e.g. "Offsite backups on"), `shares` ({step: share of its systems where it's stopped})
+    and `coverage` (% where it counts). ceiling: % with every planned defense."""
+    nodes = []
+    for k, (col, steps) in enumerate(FIX_COLUMNS.items()):
+        x = 0.24 * k
+        title = FIX_DEFENSES.get(col, "Nothing planned stops these")
+        nodes.append({"id": f"col-{col}", "label": title, "group": "title", "text": True, "r": 0,
+                      "x": x + 0.075, "y": 0.0, "labelPos": "center", "wrap": 16})
+        for j, t in enumerate(steps):
+            nodes.append({"id": t, "label": FIX_STEP_NAMES[t], "group": tier(states[0]["shares"][t]), "r": 12,
+                          "x": x, "y": 0.22 + 0.19 * j, "labelPos": "right", "wrap": 13})
+    first = states[0]
+    steps = [
+        {"t": 0.0, "do": "bar", "label": "Where it counts", "from": first["coverage"], "to": first["coverage"],
+         "mark": ceiling, "markLabel": "dashed line = every planned defense", "dur": 0.01},
+        {"t": 0.0, "do": "show", "nodes": [n["id"] for n in nodes], "stagger": 0.02, "dur": 0.4},
+    ]
+    t = 1.0
+    for before, after in zip(states, states[1:]):
+        changed = [s for s in FIX_STEPS if tier(after["shares"][s]) != tier(before["shares"][s])]
+        grown = [s for s in FIX_STEPS if after["shares"][s] != before["shares"][s]]
+        steps.append({"t": t, "do": "note", "text": after["label"]})
+        for name, color in TIER_COLOR.items():
+            ids = [s for s in changed if tier(after["shares"][s]) == name]
+            if ids:
+                steps.append({"t": t + 0.2, "do": "color", "nodes": ids, "color": color, "dur": 0.8})
+        if grown:
+            steps.append({"t": t + 0.2, "do": "resize", "sizes": {s: 17 for s in grown}, "dur": 0.4})
+            steps.append({"t": t + 0.8, "do": "resize", "sizes": {s: 12 for s in grown}, "dur": 0.4})
+        steps.append({"t": t + 0.2, "do": "bar", "label": "Where it counts", "to": after["coverage"], "dur": 1.2})
+        t += 2.2
+    last = states[-1]
+    if set(FIX_DEFENSES) <= set(last.get("funded", ())):
+        steps.append({"t": t, "do": "note", "text": f"Even every planned defense: about {ceiling:.0f}%. "
+                                                    "The rest needs detection"})
+    elif len(states) == 1 and not last["funded"]:
+        steps.append({"t": 0.6, "do": "note", "text": "Switch on a defense above to see what it stops"})
+    return {"nodes": nodes, "links": [], "steps": steps, "directed": False, "height": 660,
+            "colors": {"title": P["ink"]} | TIER_COLOR,
+            "legend": [("Not stopped", TIER_COLOR["none"]), ("Stopped on some systems", TIER_COLOR["some"]),
+                       ("Stopped almost everywhere", TIER_COLOR["most"])],
+            "pad": {"top": 150, "bottom": 110, "left": 40, "right": 130}}
+
+
+# ---------------------------------------------------------------- chapter 8: a new warning arrives
+# Top to bottom: the warning, the product it affects, the system running it, the systems that run on that
+# system, and one route to each department. The login system sits a little higher, because staff computers
+# (and so Registration and Billing) reach the virtual servers through it.
+WARN_ROW = ["SYS-COMMS", "SYS-EHR", "SYS-SURG", "SYS-PACS", "SYS-LIS", "SYS-PORTAL", "SYS-PHARM", "SYS-WKS"]
+WARN_VIA = {"SYS-COMMS": ["SVC-COMMS"], "SYS-EHR": ["SVC-ED", "SVC-INPT"], "SYS-SURG": ["SVC-SURG"],
+            "SYS-PACS": ["SVC-RAD"], "SYS-LIS": ["SVC-LAB"], "SYS-PORTAL": ["SVC-PORTAL"],
+            "SYS-PHARM": ["SVC-PHARM"], "SYS-WKS": ["SVC-REG", "SVC-BILL"]}
+WARN_SYSTEM, WARN_HUB = "SYS-VIRT", "SYS-AD"
+
+
+def new_warning(warning, supports, depends):
+    """warning: src/queries/story.py new_warning() (the flaw, its product and system, what it reaches)."""
+    sup = {(r["system"], r["service"]) for r in supports}
+    dep = {(r["system"], r["needs"]) for r in depends}
+    assert warning["system"] == WARN_SYSTEM
+    for s, depts in WARN_VIA.items():       # every connection drawn must exist in the graph
+        needs = WARN_HUB if s == "SYS-WKS" else WARN_SYSTEM
+        assert (s, needs) in dep, f"{s} does not need {needs}"
+        for d in depts:
+            assert (s, d) in sup, f"{s} does not support {d}"
+    assert (WARN_HUB, WARN_SYSTEM) in dep
+    assert {d for ds in WARN_VIA.values() for d in ds} == set(warning["departments_hit"])
+
+    depts = [d for s in WARN_ROW for d in WARN_VIA[s]]
+    gaps = [1.3 if d == "SVC-REG" else 1.0 for d in depts[1:]]   # Pharmacy and Registration: long names
+    at = [0.0]
+    for g in gaps:
+        at.append(at[-1] + g)
+    dx = {d: a / at[-1] for d, a in zip(depts, at)}
+    nodes = [
+        {"id": "warning", "label": "VMware login flaw", "icon": "⚠️", "group": "alert", "r": 26,
+         "x": 0.3, "y": -0.45, "labelPos": "left"},
+        {"id": "product", "label": "VMware software", "group": "product", "r": 20, "x": 0.5, "y": 0.0,
+         "labelPos": "right"},
+        {"id": WARN_SYSTEM, "label": c.SYSTEMS[WARN_SYSTEM], "group": "core", "r": 38, "x": 0.5, "y": 0.27,
+         "labelPos": "center"},
+        {"id": WARN_HUB, "label": c.SYSTEMS[WARN_HUB], "group": "core", "r": 34, "x": 0.86, "y": 0.4,
+         "labelPos": "center"},
+    ]
+    for s in WARN_ROW:
+        x = sum(dx[d] for d in WARN_VIA[s]) / len(WARN_VIA[s])
+        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 36, "x": round(x, 3),
+                      "y": 0.62, "labelPos": "center"})
+    for d in depts:
+        name, icon = c.DEPARTMENTS[d]
+        nodes.append({"id": d, "label": name, "icon": icon, "group": "department", "r": 22, "x": dx[d],
+                      "y": 0.94, "labelPos": "below", "wrap": 7 if d == "SVC-COMMS" else 10})
+    links = [["warning", "product"], ["product", WARN_SYSTEM], [WARN_SYSTEM, WARN_HUB], [WARN_HUB, "SYS-WKS"]]
+    links += [[WARN_SYSTEM, s] for s in WARN_ROW if s != "SYS-WKS"]
+    links += [[s, d] for s in WARN_ROW for d in WARN_VIA[s]]
+    hop = 0.7
+    steps = [
+        {"t": 0.0, "do": "note", "text": "Willowmere's graph, as it is today"},
+        {"t": 0.1, "do": "show", "nodes": [n["id"] for n in nodes if n["id"] != "warning"], "stagger": 0.03,
+         "dur": 0.5},
+        {"t": 0.3, "do": "draw", "links": [l for l in links if "warning" not in l], "stagger": 0.02, "dur": 0.5},
+        {"t": 2.0, "do": "note", "text": "A new government warning arrives…"},
+        {"t": 2.1, "do": "show", "nodes": ["warning"], "dur": 0.3},
+        {"t": 2.1, "do": "move", "positions": {"warning": [0.3, 0.0]}, "dur": 1.0},
+        {"t": 3.1, "do": "draw", "links": [["warning", "product"]], "dur": 0.5},
+        {"t": 3.6, "do": "note", "text": "…it connects to software Willowmere runs"},
+        {"t": 4.0, "do": "ripple", "from": "warning", "color": P["alert"], "hop": hop},
+        {"t": 4.0 + 2 * hop, "do": "counter", "label": "systems reached", "to": len(warning["systems_hit"]),
+         "dur": 0.8},
+        {"t": 4.0 + 3 * hop, "do": "counter", "label": "departments reached",
+         "to": len(warning["departments_hit"]), "dur": 0.8},
+        {"t": 4.0 + 5 * hop, "do": "note", "text": f"Does it affect us? Yes: all {len(warning['departments_hit'])} "
+                                                   "departments, found in seconds"},
+    ]
+    return {"nodes": nodes, "links": links, "steps": steps, "directed": True, "height": 700,
+            "colors": {"alert": P["alert"], "product": P["muted"], "core": P["core"], "system": P["system"],
+                       "department": P["department"]},
+            "legend": [("New warning", P["alert"]), ("Computer system", P["system"]),
+                       ("Department", P["department"])],
+            "pad": {"top": 110, "bottom": 130, "left": 45, "right": 45}}

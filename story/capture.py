@@ -23,13 +23,16 @@ PORT = sys.argv[1] if len(sys.argv) > 1 else "8598"
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "outputs/story_screens/latest")
 VIDEOS = Path("outputs/story_videos")
 BASE = f"http://localhost:{PORT}"
-# chapter: (address, name, moments for "during" screenshots, variants: None or a radio option to pick first)
+# chapter: (address, name, moments for "during" screenshots, variants: None, or a radio option or button
+# to click first)
 CHAPTERS = {1: ("", "meet_willowmere", [2.0, 4.5], [None]),          # chapter 1 is the start page
             2: ("building-the-graph", "building_the_graph", [2.5, 7.0], [None]),
             3: ("how-an-attack-travels", "how_an_attack_travels", [2.5, 5.6], [None, "Already inside"]),
             4: ("what-matters-most", "what_matters_most", [2.8, 5.0], [None]),
             5: ("gangs-that-behave-alike", "gangs_that_behave_alike", [1.6, 3.6], [None]),
-            6: ("one-weak-point", "one_weak_point", [1.5, 4.6], [None])}
+            6: ("one-weak-point", "one_weak_point", [1.5, 4.6], [None]),
+            7: ("what-to-fix-first", "what_to_fix_first", [3.4, 7.8], [None, "Switch on all four, one by one"]),
+            8: ("staying-ahead", "staying_ahead", [2.6, 5.6], [None])}
 SIZES = [(1440, 900), (1280, 800)]
 ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 else set(CHAPTERS)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -37,19 +40,31 @@ VIDEOS.mkdir(parents=True, exist_ok=True)
 blocked = []
 
 # Runs inside the animation's frame once it has finished (dimmed dots and connections count too): every label's box against every other label,
-# every dot it doesn't belong to, and the picture's edges. Returns a list of problems.
+# every dot it doesn't belong to, and the picture's edges; names inside dots must fit. Returns a list of problems.
 READABILITY_JS = """() => {
   const svg = document.querySelector('#graph'), frame = svg.getBoundingClientRect();
   const nodes = [...svg.querySelectorAll('g > g')].filter(g => +getComputedStyle(g).opacity > 0.01);
   const none = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
   const boxes = nodes.map(g => ({ id: g.__data__.id, label: g.querySelector('text.label').getBoundingClientRect(),
-                                 dot: g.__data__.text ? none : g.querySelector('circle').getBoundingClientRect() }));
+                                 dot: g.__data__.text ? none : g.querySelector('circle').getBoundingClientRect(),
+                                 inside: g.__data__.labelPos === 'center' && !g.__data__.text,
+                                 lines: [...g.querySelectorAll('text.label tspan')].map(t => t.getBoundingClientRect()) }));
   const hit = (a, b, m = 2) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
   const problems = [];
   boxes.forEach((a, i) => {
     if (a.label.width === 0) return;
     if (a.label.left < frame.left || a.label.right > frame.right || a.label.top < frame.top || a.label.bottom > frame.bottom)
       problems.push(`label cut off: ${a.id}`);
+    // a name written inside its dot (white text) must fit inside the dot, or part of it turns invisible
+    // (each line is compared with the circle's width at that line's height, where a circle is narrower)
+    if (a.inside) {
+      const r = a.dot.width / 2, cy = a.dot.top + r;
+      a.lines.forEach(t => {
+        const dy = Math.max(Math.abs(t.top + 2 - cy), Math.abs(t.bottom - 3 - cy));
+        const room = dy >= r ? 0 : 2 * Math.sqrt(r * r - dy * dy);
+        if (t.width > room + 1) problems.push(`label spills out of its dot: ${a.id}`);
+      });
+    }
     boxes.forEach((b, j) => {
       if (j > i && b.label.width > 0 && hit(a.label, b.label)) problems.push(`labels overlap: ${a.id} / ${b.id}`);
       if (j !== i && hit(a.label, b.dot, 4)) problems.push(`label covers a dot: ${a.id} over ${b.id}`);
@@ -132,7 +147,8 @@ with sync_playwright() as p:
     for n in sorted(ONLY):
         slug, name, moments, variants = CHAPTERS[n]
         for variant in variants:
-            tag = f"ch{n}" + (f"_{variant.lower().replace(' ', '_')}" if variant else "")
+            short = {"Switch on all four, one by one": "all_on"}.get(variant, variant)
+            tag = f"ch{n}" + (f"_{short.lower().replace(' ', '_')}" if variant else "")
             # 1. readability at two screen sizes, plus screenshots at the larger one
             for w, h in SIZES:
                 page = browser.new_page(viewport={"width": w, "height": h})
