@@ -64,9 +64,10 @@
         const x = pos === "left" ? -(d.r + 8) : pos === "right" ? d.r + 8 : 0;
         const lh = d.text ? 21 : 17;
         d3.select(this).selectAll("tspan").attr("x", x).attr("y", (_, i) => first + i * lh);
-        if (d.text) d3.select(this).attr("fill", SPEC.colors[d.group] || "#1d2b36").attr("font-size", 19);
+        if (d.text) d3.select(this).attr("fill", SPEC.colors[d.group] || "#1d2b36")
+          .attr("font-size", d.fontSize || 19).attr("font-weight", d.fontSize ? 500 : 600);
         else if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none")
-          .attr("font-size", d.r < 38 ? 13 : 15);
+          .attr("font-size", d.fontSize || (d.r < 38 ? 13 : 15));
       });
   }
 

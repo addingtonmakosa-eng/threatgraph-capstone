@@ -27,7 +27,8 @@ Optional keys: "dur" (seconds a step's own animation takes), "hop" (seconds per 
 
 Node fields: id, label, group (color key), x and y in 0..1 (optional: missing ones are placed by a
 force layout that is computed before anything is drawn, so nothing jiggles), r (radius), icon (emoji),
-wrap (characters per label line), text (True = a title with no dot, in its group's color),
+wrap (characters per label line), text (True = a title with no dot, in its group's color), fontSize (a smaller
+font for a title or for a name inside a dot),
 labelPos ("below", "above", "left", "right", "center" = white text inside the dot, or "auto" = the side
 with the most room between the dot's own connections; auto is the default for placed dots).
 Links: [a, b] or [a, b, {"curve": 0.2, "color": "#hex", "width": 3}] (curve bends the middle sideways

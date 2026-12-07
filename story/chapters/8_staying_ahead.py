@@ -82,7 +82,7 @@ fig.add_hline(y=dm["ceiling"], line={"dash": "dot", "color": c.PALETTE["muted"]}
               annotation_text=f"every planned defense: {dm['ceiling']:.1f}%", annotation_font_size=16,
               annotation_position="top left")
 fig.update_layout(height=380, margin={"l": 60, "r": 30, "t": 50, "b": 10}, font={"size": 16},
-                  title={"text": "Attack steps stopped where it counts: <b>plan, not measurement</b>",
+                  title={"text": "Attack steps covered where it counts: <b>plan, not measurement</b>",
                          "font": {"size": 19}},
                   yaxis={"title": "", "range": [30, 62], "ticksuffix": "%", "tickfont": {"size": 15}},
                   xaxis={"tickfont": {"size": 16}},

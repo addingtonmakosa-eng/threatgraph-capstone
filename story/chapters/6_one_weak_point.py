@@ -28,7 +28,7 @@ st.subheader("The recovery trap")
 graph_animation(**scenes.recovery_trap(depends, cycle))
 st.markdown("The login system runs on the virtual servers, and the virtual servers need the login system to let "
             "anyone in. After an attack, neither can be brought back first, and the backup server signs in "
-            "through the login system too. That is why recovery after ransomware can take weeks.")
+            "through the login system too. Loops like this are one reason recovery after ransomware can take weeks.")
 st.markdown(f"**Why the pharmacy?** The graph scores every department on five things: attack steps left undefended "
             "on the systems it needs, flaws on the government list, exposure to the internet, how far a failure "
             "spreads, and how critical it is for patients. The pharmacy comes out on top, and both real attacks "

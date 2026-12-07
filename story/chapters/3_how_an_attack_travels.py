@@ -22,7 +22,7 @@ if key == "fortinet":
                "logging in, so in reality none of them stop it.")
 else:
     c.headline(f"Once an attacker is inside, <b>{'no' if not implemented else len(implemented)}</b> "
-               "defense that is fully in place stops this route.")
+               "defense that is fully in place covers this route.")
 graph_animation(**scenes.attack_travels(path, key))
 
 used = ", and ransomware gangs have used it" if d["ransomware_use"] == "Known" else ""

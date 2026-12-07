@@ -1,5 +1,5 @@
 """Chapter 7: What to fix first. Defense switches (the budget planner's default plan) turn the attack steps
-they stop green and fill the "where it counts" bar; then the three honest coverage levels and the ceiling.
+they cover green and fill the "where it counts" bar; then the three honest coverage levels and the ceiling.
 Same coverage model as the planner and scorecard (src/queries/planner.py, scorecard.py). What-if only:
 switching a defense on changes nothing in the database."""
 import streamlit as st
@@ -20,8 +20,8 @@ WHAT = {
 }
 
 c.chapter_header(7)
-c.headline(f"Even with every planned defense, Willowmere would stop only about <b>{ceiling:.0f}%</b> of attack "
-           "steps where it counts. The rest needs detection.")
+c.headline(f"Even with every planned defense, only about <b>{ceiling:.0f}%</b> of attack steps are covered "
+           "where it counts. The rest needs detection.")
 
 # Restore the switches when coming back to this chapter (Streamlit forgets widgets on other pages).
 shown = st.session_state.get("fix_shown", [])
@@ -34,14 +34,15 @@ def all_on():
         st.session_state[f"fix_{cid}"] = True
 
 
-st.markdown("**Switch on a defense** to see which attack steps it stops, and how far the bar fills. These are "
-            "the four the budget planner picks first.")
+st.markdown("**Switch on a defense** to see which attack steps it covers, and how far the bar fills. These are "
+            "the four the budget planner picks first. *Covered* means a defense in place deals with the step: "
+            "some help block it, backups help you recover, and logging helps you spot it.")
 cols = st.columns(4)
 for col, (cid, name) in zip(cols, scenes.FIX_DEFENSES.items()):
     r = dm["ranges"][cid]
     col.toggle(name, key=f"fix_{cid}", help=WHAT[cid])
-    col.caption(f"{r['hours_min']:,.0f}–{r['hours_max']:,.0f} staff hours, {c.money(r['cash_min'])}–"
-                f"{c.money(r['cash_max'])} a year")
+    col.caption(f"**{scenes.FIX_VERBS[cid].capitalize()}.** {r['hours_min']:,.0f}–{r['hours_max']:,.0f} staff "
+                f"hours, {c.money(r['cash_min'])}–{c.money(r['cash_max'])} a year")
 st.button("Switch on all four, one by one", on_click=all_on)
 
 # From what was on screen last time to what is switched on now: one step per change, in the planner's order.
@@ -64,23 +65,23 @@ for cid in [x for x in now if x not in shown]:
 st.session_state["fix_shown"] = now
 graph_animation(**scenes.fix_first(states, ceiling))
 st.markdown(f'<p class="tg-note">The picture shows {len(scenes.FIX_STEPS)} of the {lv["profile_techniques"]} '
-            "attack steps used against hospitals: for each defense, the most important ones it stops, and the "
-            "top ones that no planned defense stops. The bar counts all of them.</p>", unsafe_allow_html=True)
+            "attack steps used against hospitals: for each defense, the most important ones it covers, and the "
+            "top ones that no planned defense covers. The bar counts all of them.</p>", unsafe_allow_html=True)
 
 st.subheader("Three honest answers to “how covered are we?”")
 c.bars([
     ("On paper", lv["compliance"], "#9aa7b0",
      "The hospital meets the government's security goals that are meant to cover the attack step."),
     ("Defenses we have", lv["mitigation"], c.PALETTE["system"],
-     "A defense that is in place is meant to stop the step, somewhere in the hospital."),
+     "A defense that is in place is meant to cover the step, somewhere in the hospital."),
     ("Where it counts", lv["on_system"], c.PALETTE["defense"],
      f"The defense is in place on the computer system where the step actually runs. The dashed line is every "
      f"planned defense: about {ceiling:.0f}%.", ceiling),
 ])
 st.markdown(f"**The ceiling.** Even with every planned defense switched on, about {ceiling:.0f}% of attack steps "
-            "are stopped where they run. The rest needs **detection**, spotting attackers at work, because many "
-            "steps, like browsing files or checking system details, look like normal work and can't simply be "
-            "blocked.")
+            "are covered where they run. Many of the rest, like browsing files or checking system details, look "
+            "like normal work and can't simply be blocked, so the hospital also needs better **detection**: "
+            "spotting attackers at work.")
 st.markdown(f"**Time, not money.** With {c.money(story_q.PLAN_CASH)} and {story_q.PLAN_HOURS:,} staff hours a "
             f"year, the four defenses above use up the staff hours while spending only about "
             f"{c.money(plan['cash_used'])} of the money: people's time is the limit more than money.")

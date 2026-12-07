@@ -25,7 +25,7 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 
 ## Setup on a new laptop
 
-From an empty laptop to the working app, in order. Takes about 30 minutes, most of it downloads. Every
+From an empty laptop to the working presentation app, in order. Takes about 30 minutes, most of it downloads. Every
 script checks its own counts and prints `OK` or `BAD`; stop at the first `BAD`. Tested on Dec 5, 2026 from a
 fresh copy of this repo, a new virtual environment and an empty Neo4j 2026.10.2 Enterprise server with GDS:
 every count matched and the smoke test passed.
@@ -89,15 +89,27 @@ All inputs are saved in `data/external/` and `data/hospital/`, so nothing is dow
 **7. Check**
 ```bash
 ~/capstone-venv/bin/python src/hospital/check_isolation.py   # expect: hospital total 2,370 nodes, 30,349 relationships
-~/capstone-venv/bin/python app/smoke_test.py                 # expect: every line starts with OK (27 lines)
+~/capstone-venv/bin/python story/smoke_test.py               # story app: expect "All story checks passed." (79 OK lines)
+~/capstone-venv/bin/python app/smoke_test.py                 # full analyst tool: every line starts with OK (27 lines)
 ```
+Optional, in a real browser with the internet blocked (needs `playwright` and Chrome): start the story app
+(step 8), then `~/capstone-venv/bin/python story/capture.py 8598 outputs/story_screens/latest`. It checks every
+animation at two screen sizes (no overlapping or cut-off names, names inside dots fit, also while the animation
+plays), takes screenshots and records each animation to `outputs/story_videos/`. Convert a recording to MP4
+with `ffmpeg -i in.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart out.mp4`.
 
 **8. Use it**
-- App: `~/capstone-venv/bin/streamlit run app/Home.py`, then open the address it prints. It works offline;
-  only the Threat watch "check for new KEV entries" button goes online, and it falls back to the saved data.
+- Presentation (story) app: `~/capstone-venv/bin/streamlit run story/Home.py` (add
+  `--server.port 8598` for the capture script), then open the address it prints. 8 chapters about Willowmere
+  Community Hospital, fully offline (D3 is bundled in `story/vendor/`); only chapter 8's "Check for new
+  warnings" button tries to go online, and without internet it says so and keeps the loaded data.
+  Read-only: it never writes to the database.
+- Full analyst tool: `~/capstone-venv/bin/streamlit run app/Home.py`. Also offline; only Threat watch's
+  "check for new KEV entries" button goes online, and it falls back to the saved data.
 - Notebooks: `~/capstone-venv/bin/jupyter lab`. `ThreatGraph_Analysis.ipynb` (graded) uses the default
   database; `Hospital_Layer.ipynb` uses `hospital`. Both run top to bottom.
-- Demo click-path: `docs/DEMO_SCRIPT.md`; backup screenshots: `outputs/app_screens/final/`.
+- Demo click-path (story app, about 4 minutes, chapters 1 → 3 → 6 → 7 → 8): `docs/DEMO_SCRIPT.md`; backup
+  screenshots and MP4s in demo order: `outputs/story_final/`.
 
 Optional, only when the source data changes: `src/hospital/extract_hhs_cpg.py` rebuilds the HHS goal CSVs from
 the saved HHS page; `src/hospital/cost_table.py --write` refills the cost columns of `controls.csv`.

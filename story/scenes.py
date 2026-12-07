@@ -191,7 +191,7 @@ PATH_TEXT = {
         "notes": ["Already inside: an attacker has a foothold on the patient portal's server",
                   "Only {n} defense applies here, and it is only partly in place",
                   "A Windows flaw turns the foothold into full control",
-                  "Nothing fully in place stops this route"],
+                  "Nothing fully in place covers this route"],
     },
 }
 
@@ -286,8 +286,8 @@ def one_weak_point(supports, depends, systems_hit, departments_hit, most_exposed
         a = math.atan2(sum(map(math.sin, angles)), sum(map(math.cos, angles)))
         x, y = at(a, 0.29, 0.32)
         # names inside the dots: connections leave these dots on both sides, so there is no free side
-        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 36, "x": x, "y": y,
-                      "labelPos": "center"})
+        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 38, "x": x, "y": y,
+                      "labelPos": "center", "fontSize": 12})
     for d in RING:
         x, y = at(angle[d], 0.47, 0.5)
         name, icon = c.DEPARTMENTS[d]
@@ -565,8 +565,12 @@ def gangs_alike(members, links):
 # The planner's default plan ($250k, 1,000 staff hours, likely costs) funds these four, in this order.
 FIX_DEFENSES = {"C08": "Offsite backups", "C22": "Locked-down settings", "C17": "Protective software",
                 "C20": "Central logging"}
-NOTHING = "none"   # the column of steps no planned defense stops
-FIX_COLUMNS = {    # per defense: the most important attack steps (healthcare ranking) it newly stops
+NOTHING = "none"   # the column of steps no planned defense covers
+# What each defense really does for a step it covers (backups don't stop encryption, logging doesn't stop
+# an attack): shown under its name, so "covered" never reads as "blocked".
+FIX_VERBS = {"C08": "helps you recover", "C22": "helps block it", "C17": "helps block it",
+             "C20": "helps you spot it"}
+FIX_COLUMNS = {    # per defense: the most important attack steps (healthcare ranking) it newly covers
     "C08": ["T1486", "T1491.001", "T1561.001"],
     "C22": ["T1059.003", "T1135", "T1106", "T1087.002", "T1219"],
     "C17": ["T1027.013", "T1027.002", "T1055.001"],
@@ -585,7 +589,7 @@ FIX_STEP_NAMES = {
     "T1057": "Listing running programs", "T1018": "Finding other computers",
 }
 FIX_STEPS = [t for col in FIX_COLUMNS.values() for t in col]
-MOST = 0.9   # stopped on at least 90% of the systems where the step can run = "almost everywhere"
+MOST = 0.9   # covered on at least 90% of the systems where the step can run = "almost everywhere"
 TIER_COLOR = {"none": P["step"], "some": _tint(P["defense"], 0.55), "most": P["defense"]}
 
 
@@ -595,14 +599,17 @@ def tier(share):
 
 def fix_first(states, ceiling):
     """states: the starting state, then one per defense switched (in order); each a dict with
-    `label` (e.g. "Offsite backups on"), `shares` ({step: share of its systems where it's stopped})
+    `label` (e.g. "Offsite backups on"), `shares` ({step: share of its systems where it's covered})
     and `coverage` (% where it counts). ceiling: % with every planned defense."""
     nodes = []
     for k, (col, steps) in enumerate(FIX_COLUMNS.items()):
         x = 0.24 * k
-        title = FIX_DEFENSES.get(col, "Nothing planned stops these")
+        title = FIX_DEFENSES.get(col, "Nothing planned covers these")
         nodes.append({"id": f"col-{col}", "label": title, "group": "title", "text": True, "r": 0,
-                      "x": x + 0.075, "y": 0.0, "labelPos": "center", "wrap": 16})
+                      "x": x + 0.075, "y": -0.04, "labelPos": "center", "wrap": 16})
+        if col in FIX_VERBS:
+            nodes.append({"id": f"verb-{col}", "label": FIX_VERBS[col], "group": "verb", "text": True, "r": 0,
+                          "x": x + 0.075, "y": 0.075, "labelPos": "center", "wrap": 20, "fontSize": 16})
         for j, t in enumerate(steps):
             nodes.append({"id": t, "label": FIX_STEP_NAMES[t], "group": tier(states[0]["shares"][t]), "r": 12,
                           "x": x, "y": 0.22 + 0.19 * j, "labelPos": "right", "wrap": 13})
@@ -628,14 +635,14 @@ def fix_first(states, ceiling):
         t += 2.2
     last = states[-1]
     if set(FIX_DEFENSES) <= set(last.get("funded", ())):
-        steps.append({"t": t, "do": "note", "text": f"Even every planned defense: about {ceiling:.0f}%. "
+        steps.append({"t": t, "do": "note", "text": f"Every planned defense: about {ceiling:.0f}% covered. "
                                                     "The rest needs detection"})
     elif len(states) == 1 and not last["funded"]:
-        steps.append({"t": 0.6, "do": "note", "text": "Switch on a defense above to see what it stops"})
+        steps.append({"t": 0.6, "do": "note", "text": "Switch on a defense above to see what it covers"})
     return {"nodes": nodes, "links": [], "steps": steps, "directed": False, "height": 660,
-            "colors": {"title": P["ink"]} | TIER_COLOR,
-            "legend": [("Not stopped", TIER_COLOR["none"]), ("Stopped on some systems", TIER_COLOR["some"]),
-                       ("Stopped almost everywhere", TIER_COLOR["most"])],
+            "colors": {"title": P["ink"], "verb": P["muted"]} | TIER_COLOR,
+            "legend": [("Not covered", TIER_COLOR["none"]), ("Covered on some systems", TIER_COLOR["some"]),
+                       ("Covered almost everywhere", TIER_COLOR["most"])],
             "pad": {"top": 150, "bottom": 110, "left": 40, "right": 130}}
 
 
@@ -681,8 +688,9 @@ def new_warning(warning, supports, depends):
     ]
     for s in WARN_ROW:
         x = sum(dx[d] for d in WARN_VIA[s]) / len(WARN_VIA[s])
-        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 36, "x": round(x, 3),
-                      "y": 0.62, "labelPos": "center"})
+        # a little bigger, with slightly smaller text, so "Staff computers" fits with room to spare
+        nodes.append({"id": s, "label": c.SYSTEMS[s], "group": "system", "r": 38, "x": round(x, 3),
+                      "y": 0.62, "labelPos": "center", "fontSize": 12})
     for d in depts:
         name, icon = c.DEPARTMENTS[d]
         nodes.append({"id": d, "label": name, "icon": icon, "group": "department", "r": 22, "x": dx[d],

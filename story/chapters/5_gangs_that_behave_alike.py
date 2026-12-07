@@ -26,7 +26,7 @@ st.markdown(f'<p class="tg-note">The picture shows {n_shown} of the {len(members
             "family.</p>", unsafe_allow_html=True)
 
 st.markdown("The ransomware gangs (Akira, INC Ransom, Play, Medusa) share one family. But **Storm-1811**, a group "
-            "known to use Black Basta, the ransomware from the Ascension attack, behaves like the break-in experts. "
+            "known to use Black Basta, the ransomware from the Ascension attack, is grouped with the break-in experts. "
             "**Scattered Spider**, known to use BlackCat, the ransomware from the Change Healthcare attack, sits with "
             "the big, well-documented groups. So Willowmere should defend against the playbook, not the "
             "ransomware's name.")

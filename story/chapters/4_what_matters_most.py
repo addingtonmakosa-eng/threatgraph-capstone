@@ -14,10 +14,10 @@ c.headline(f"Encrypting files is #{enc['pagerank_rank']} in general, but <b>#{en
            "for the ransomware that hits hospitals.")
 graph_animation(**scenes.what_matters_most(rank))
 
-st.markdown("Some attack steps show up almost everywhere: nearly every hacker downloads more tools and checks "
-            "system details, so a general ranking puts those first. Seen from the ransomware that hits hospitals, "
+st.markdown("Some attack steps show up almost everywhere: many hacker groups and their tools download more "
+            "tools and check system details, so a general ranking puts those first. Seen from the ransomware that hits hospitals, "
             "the order changes: encrypting files, deleting backups and stopping services rise to the top. Those are "
-            "the steps that stop patient care. The graph lets us measure importance from the hospital's point of view.")
+            "the steps that disrupt patient care. The graph lets us measure importance from the hospital's point of view.")
 c.simple_table(["Attack step", "Rank in general", "Rank for hospital ransomware"],
                [[scenes.STEPS[i], f"#{rank[i]['pagerank_rank']}", f"#{rank[i]['ppr_rank']}"] for i in scenes.WATCH])
 

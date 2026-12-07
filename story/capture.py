@@ -62,7 +62,7 @@ READABILITY_JS = """() => {
       a.lines.forEach(t => {
         const dy = Math.max(Math.abs(t.top + 2 - cy), Math.abs(t.bottom - 3 - cy));
         const room = dy >= r ? 0 : 2 * Math.sqrt(r * r - dy * dy);
-        if (t.width > room + 1) problems.push(`label spills out of its dot: ${a.id}`);
+        if (t.width > room - 4) problems.push(`label spills out of its dot (or touches its edge): ${a.id}`);
       });
     }
     boxes.forEach((b, j) => {
@@ -93,6 +93,25 @@ READABILITY_JS = """() => {
     });
   });
   return [...new Set(problems)];
+}"""
+
+# Runs many times while the animation plays: every name written inside a dot must fit the circle line by line
+# (dots still growing in are skipped: they are fading in at that moment). Returns the ids that spilled.
+INSIDE_FIT_JS = """() => {
+  const bad = [];
+  document.querySelectorAll('#graph g > g').forEach(g => {
+    const d = g.__data__; if (!d || d.text || d.labelPos !== 'center') return;
+    const c = g.querySelector('circle');
+    if (+c.getAttribute('r') < d.r - 0.5 || +getComputedStyle(g).opacity < 0.99) return;
+    const box = c.getBoundingClientRect(), r = box.width / 2, cy = box.top + r;
+    g.querySelectorAll('text.label tspan').forEach(t => {
+      const b = t.getBoundingClientRect();
+      const dy = Math.max(Math.abs(b.top + 2 - cy), Math.abs(b.bottom - 3 - cy));
+      const room = dy >= r ? 0 : 2 * Math.sqrt(r * r - dy * dy);
+      if (b.width > room - 4) bad.push(d.id);
+    });
+  });
+  return [...new Set(bad)];
 }"""
 
 
@@ -160,6 +179,19 @@ with sync_playwright() as p:
                         time.sleep(max(0, at - (time.time() - start)))
                         page.locator("iframe").first.screenshot(path=OUT / f"{tag}_{chr(97 + k)}_during.png")
                 for k, f in enumerate(fs):
+                    # names inside dots, sampled every 0.3 s while the animation plays (not only at the end)
+                    spilled, samples = set(), 0
+                    if (w, h) == SIZES[0]:    # the screenshots used up the start: play it again from the top
+                        wait_done(f)
+                        f.evaluate("() => document.getElementById('replay').click()")
+                    while not f.evaluate("() => window.tgDone === true"):
+                        spilled |= set(f.evaluate(INSIDE_FIT_JS))
+                        samples += 1
+                        time.sleep(0.3)
+                    ok &= not spilled
+                    print(f"{'OK ' if not spilled else 'BAD'} {tag} picture {k + 1} at {w}x{h} during the animation "
+                          f"({samples} samples): " + ("names inside dots fit" if not spilled
+                                                      else "spills: " + ", ".join(sorted(spilled))))
                     wait_done(f)
                     problems = f.evaluate(READABILITY_JS)
                     ok &= not problems

@@ -43,7 +43,8 @@ Checks
    order, is limited by staff hours, spends about $26k and reaches 51.7% (= the stored plan snapshot); every
    planned defense gives 54.7% (the "about 55%" headline). Each switch's column holds steps that defense
    newly stops; the "nothing planned" steps stay unstopped with every planned defense. The "switch on all
-   four" button and a single switch work without errors.
+   four" button and a single switch work without errors. Wording: coverage is "covered", never "stopped"
+   (backups help you recover, logging helps you spot it), and each defense shows its honest verb.
 16. Chapter 8: the warning is the newest flaw affecting our products, on the virtual servers, which lack
    patching; it reaches the same systems and departments as hospital.dependencies() (13 and 10). The check
    button works offline (no internet: says so, keeps the loaded data) and when up to date; the timeline is
@@ -370,6 +371,18 @@ def main():
                  and not at.toggle(key="fix_C20").value,
                  "chapter 7: headline about 55%; 'switch on all four' and a single switch work",
                  [e.value for e in at.exception])
+
+    sc7 = pictures["chapter 7"]
+    legend7 = [l[0] for l in sc7["legend"]]
+    verbs = {n["id"]: n["label"] for n in sc7["nodes"] if n["id"].startswith("verb-")}
+    texts7 = " ".join(sm for sm in main_texts(at) if "Finish rolling out software" not in sm).lower()
+    notes7 = " ".join(s_["text"] for s_ in sc7["steps"] if s_["do"] == "note").lower()
+    ok &= report(legend7 == ["Not covered", "Covered on some systems", "Covered almost everywhere"]
+                 and verbs == {f"verb-{k}": v for k, v in scenes.FIX_VERBS.items()}
+                 and scenes.FIX_VERBS == {"C08": "helps you recover", "C22": "helps block it",
+                                          "C17": "helps block it", "C20": "helps you spot it"}
+                 and "stop" not in texts7 and "stop" not in notes7 and "covered" in texts7,
+                 "chapter 7 wording: 'covered' (not 'stopped'), each defense with its honest verb")
 
     # 16. chapter 8
     dep_v = hq.dependencies(d).set_index("id").loc["SYS-VIRT"]
