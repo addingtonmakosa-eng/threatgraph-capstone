@@ -19,9 +19,10 @@ c.chapter_header(6)
 c.headline(f"<b>{c.DEPARTMENTS[top['service']][0]}</b> is Willowmere's most exposed department: in the top 3 "
            f"under {'every one' if share == 100 else f'{share:.0f}%'} of 1,000 ways of weighing the risks.")
 graph_animation(**scenes.one_weak_point(supports, depends, wp["systems_hit"], wp["departments_hit"], top["service"]))
+st.markdown(f'<p class="tg-note">The picture shows one route to each department; the counter counts all '
+            f'{len(wp["systems_hit"])} systems that stop.</p>', unsafe_allow_html=True)
 st.markdown(f"Almost every system at Willowmere signs in through one login system. If it goes down, "
-            f"{len(wp['systems_hit'])} systems stop and all {len(wp['departments_hit'])} departments lose something. "
-            "The picture shows one route to each department; the counters show the full count.")
+            f"{len(wp['systems_hit'])} systems stop and all {len(wp['departments_hit'])} departments lose something.")
 
 st.subheader("The recovery trap")
 graph_animation(**scenes.recovery_trap(depends, cycle))

@@ -27,6 +27,8 @@ BASE = f"http://localhost:{PORT}"
 CHAPTERS = {1: ("", "meet_willowmere", [2.0, 4.5], [None]),          # chapter 1 is the start page
             2: ("building-the-graph", "building_the_graph", [2.5, 7.0], [None]),
             3: ("how-an-attack-travels", "how_an_attack_travels", [2.5, 5.6], [None, "Already inside"]),
+            4: ("what-matters-most", "what_matters_most", [2.8, 5.0], [None]),
+            5: ("gangs-that-behave-alike", "gangs_that_behave_alike", [1.6, 3.6], [None]),
             6: ("one-weak-point", "one_weak_point", [1.5, 4.6], [None])}
 SIZES = [(1440, 900), (1280, 800)]
 ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 else set(CHAPTERS)
@@ -39,8 +41,9 @@ blocked = []
 READABILITY_JS = """() => {
   const svg = document.querySelector('#graph'), frame = svg.getBoundingClientRect();
   const nodes = [...svg.querySelectorAll('g > g')].filter(g => +getComputedStyle(g).opacity > 0.01);
+  const none = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
   const boxes = nodes.map(g => ({ id: g.__data__.id, label: g.querySelector('text.label').getBoundingClientRect(),
-                                 dot: g.querySelector('circle').getBoundingClientRect() }));
+                                 dot: g.__data__.text ? none : g.querySelector('circle').getBoundingClientRect() }));
   const hit = (a, b, m = 2) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
   const problems = [];
   boxes.forEach((a, i) => {

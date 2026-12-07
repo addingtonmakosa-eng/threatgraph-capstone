@@ -343,3 +343,116 @@ def recovery_trap(depends, cycle):
             "colors": {"core": P["core"], "system": P["system"]},
             "legend": [("Arrow = needs", P["line"], "line")],
             "pad": {"top": 80, "bottom": 105, "left": 120, "right": 120}}
+
+
+# ---------------------------------------------------------------- chapter 4: What matters most
+# 15 attack steps: the healthcare top 10 (Personalized PageRank) and the 5 general top-10 steps that drop out of it.
+STEPS = {
+    "T1486": "Encrypting files", "T1083": "Browsing files and folders", "T1490": "Deleting backups",
+    "T1489": "Stopping services", "T1082": "Checking system details", "T1059.001": "Running PowerShell scripts",
+    "T1059.003": "Running command-line commands", "T1135": "Finding shared folders",
+    "T1057": "Listing running programs", "T1047": "Using Windows admin tools", "T1105": "Downloading more tools",
+    "T1071.001": "Hiding in web traffic", "T1140": "Unpacking hidden code", "T1016": "Checking network settings",
+    "T1070.004": "Deleting files to hide tracks",
+}
+WATCH = ["T1486", "T1490", "T1489"]   # the steps that jump (plan: encrypting files, deleting backups, stopping services)
+
+
+def ranked_order(rankings, column):
+    return sorted(STEPS, key=lambda i: rankings[i][column])
+
+
+def what_matters_most(rankings):
+    """rankings: {technique id: {pagerank, pagerank_rank, ppr, ppr_rank}} (src/queries/story.py technique_rankings)."""
+    general, hospital = ranked_order(rankings, "pagerank_rank"), ranked_order(rankings, "ppr_rank")
+    row = lambda order: {i: k / (len(order) - 1) for k, i in enumerate(order)}
+    g_row, h_row = row(general), row(hospital)
+
+    def radius(col):   # area follows the score among these 15
+        top = max(rankings[i][col] for i in STEPS)
+        return {i: round(5 + 13 * math.sqrt(rankings[i][col] / top), 1) for i in STEPS}
+    r_general, r_hospital = radius("pagerank"), radius("ppr")
+    label = lambda i, col: f"#{rankings[i][col]}  {STEPS[i]}"
+    nodes = [{"id": i, "label": label(i, "pagerank_rank"), "group": "step", "r": r_general[i], "x": 0.38,
+              "y": g_row[i], "labelPos": "right", "wrap": 40} for i in general]
+    steps = [
+        {"t": 0.0, "do": "note", "text": "Important in general: across all of MITRE's hacker groups and tools"},
+        {"t": 0.1, "do": "show", "nodes": general, "stagger": 0.07, "dur": 0.5},
+        {"t": 2.0, "do": "note", "text": "Watch encrypting files, deleting backups and stopping services"},
+        {"t": 2.1, "do": "color", "nodes": WATCH, "color": P["alert"], "dur": 0.7},
+        {"t": 3.6, "do": "note", "text": "Now seen from the ransomware that hits hospitals…"},
+        {"t": 3.8, "do": "move", "positions": {i: [0.38, h_row[i]] for i in STEPS}, "dur": 2.2},
+        {"t": 3.8, "do": "resize", "sizes": r_hospital, "dur": 2.2},
+        {"t": 3.8, "do": "relabel", "labels": {i: label(i, "ppr_rank") for i in STEPS}, "dur": 0.8},
+        {"t": 6.4, "do": "note", "text": f"Encrypting files: #{rankings['T1486']['pagerank_rank']} in general, "
+                                          f"#{rankings['T1486']['ppr_rank']} for hospital ransomware"},
+    ]
+    return {"nodes": nodes, "links": [], "steps": steps, "directed": False, "height": 700,
+            "colors": {"step": P["system"]},
+            "legend": [("Attack step (bigger = more important)", P["system"]), ("Jumps up", P["alert"])],
+            "pad": {"top": 80, "bottom": 95, "left": 60, "right": 60}}
+
+
+# ---------------------------------------------------------------- chapter 5: Gangs that behave alike
+FAMILIES = {   # Louvain communities lettered by size, as in the graded notebook
+    "A": ("Spies who start with phishing emails", "#3b6ea5", 7, (0.20, 0.30)),
+    "B": ("Break-in experts using internet-facing systems", "#d08a2b", 6, (0.80, 0.30)),
+    "C": ("Ransomware and money crime", "#c8453b", 7, (0.20, 0.86)),
+    "D": ("Big, well-documented groups", "#7a5c99", 5, (0.80, 0.86)),
+}
+RANSOMWARE_GANGS = ["G1024", "G1032", "G1040", "G1051"]      # Akira, INC Ransom, Play, Medusa Group
+CASE_STUDY_GROUPS = {"G1046": "Storm-1811", "G1015": "Scattered Spider"}   # Black Basta (Ascension), BlackCat (Change Healthcare)
+
+
+def pick_groups(members):
+    """About 25 groups: in each family the named groups first, then the most connected members (most similarity links)."""
+    named = set(RANSOMWARE_GANGS) | set(CASE_STUDY_GROUPS)
+    chosen = {}
+    for fam, (_, _, n, _) in FAMILIES.items():
+        m = [r for r in members if r["community"] == fam]
+        m.sort(key=lambda r: (r["id"] not in named, r["id"] != "G1036", -r["similar_links"], r["name"]))
+        chosen[fam] = m[:n]
+    return chosen
+
+
+def gangs_alike(members):
+    """members: rows id, name, community, similar_links (src/queries/story.py group_families)."""
+    import random
+    chosen = pick_groups(members)
+    order = [r for fam in FAMILIES for r in chosen[fam]]
+    rnd = random.Random(7)                       # a fixed shuffle, so the "mixed" picture is always the same
+    cells = [(0.04 + 0.23 * (k % 5), 0.05 + 0.24 * (k // 5)) for k in range(25)]
+    rnd.shuffle(cells)
+    labelled = set(RANSOMWARE_GANGS) | set(CASE_STUDY_GROUPS)
+    nodes, final = [], {}
+    for r, (x, y) in zip(order, cells):
+        nodes.append({"id": r["id"], "label": r["name"] if r["id"] in labelled else "", "group": "mixed",
+                      "r": 14 if r["id"] in labelled else 10, "x": x, "y": y, "labelPos": "right"})
+    for fam, (title, color, n, (cx, cy)) in FAMILIES.items():
+        rows = chosen[fam]
+        for k, r in enumerate(rows):
+            a = -math.pi / 2 + 2 * math.pi * k / len(rows)
+            x, y = cx + 0.085 * math.cos(a), cy + 0.13 * math.sin(a)
+            final[r["id"]] = [round(x, 3), round(y, 3)]
+            node = next(nd for nd in nodes if nd["id"] == r["id"])
+            node["labelPos"] = "right" if math.cos(a) > 0.3 else "left" if math.cos(a) < -0.3 else \
+                ("above" if math.sin(a) < 0 else "below")
+        nodes.append({"id": f"family-{fam}", "label": title, "group": fam, "text": True, "r": 0,
+                      "x": cx, "y": cy - 0.30, "labelPos": "center", "wrap": 30})
+    steps = [
+        {"t": 0.0, "do": "note", "text": "Hacker groups, mixed together"},
+        {"t": 0.1, "do": "show", "nodes": [r["id"] for r in order], "stagger": 0.04, "dur": 0.5},
+        {"t": 1.9, "do": "note", "text": "Groups that use many of the same attack steps pull together…"},
+        {"t": 2.2, "do": "move", "positions": final, "dur": 2.6},
+    ]
+    for fam, (title, color, n, _) in FAMILIES.items():
+        steps.append({"t": 2.2, "do": "color", "nodes": [r["id"] for r in chosen[fam]], "color": color, "dur": 2.6})
+    steps += [
+        {"t": 5.0, "do": "show", "nodes": [f"family-{f}" for f in FAMILIES], "stagger": 0.25, "dur": 0.6},
+        {"t": 5.0, "do": "note", "text": "…into 4 families"},
+        {"t": 6.6, "do": "note", "text": "Ransomware gangs share a family; groups using the hospital-attack ransomware don't"},
+    ]
+    colors = {"mixed": P["step"]} | {fam: color for fam, (_, color, _, _) in FAMILIES.items()}
+    return {"nodes": nodes, "links": [], "steps": steps, "directed": False, "height": 680,
+            "colors": colors, "legend": [],
+            "pad": {"top": 70, "bottom": 80, "left": 110, "right": 110}}

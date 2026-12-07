@@ -4,6 +4,8 @@ Chapter 1: which systems each department directly needs (System -[:SUPPORTS]-> C
 Chapter 2: how many dots and connections each source brings, how many connections join the sources,
 and a small representative slice of the graph whose connections are all checked against the database.
 """
+import pandas as pd
+
 from queries import hospital as hq
 
 # ---------------------------------------------------------------- chapter 1
@@ -167,3 +169,102 @@ def attack_path(driver, key):
     return {"ids": {k: ex[k] for k in ["cve", "technique", "entry", "hub", "system", "service"]},
             "detail": detail.iloc[0].to_dict(), "product": product.iloc[0].to_dict(),
             "defenses": defenses.to_dict("records")}
+
+
+# ---------------------------------------------------------------- chapters 4 and 5: the graded notebook's GDS runs
+# The same projections and settings as notebooks/ThreatGraph_Analysis.ipynb sections 5.2 and 5.3, streamed on the
+# `hospital` database (whose ATT&CK part is identical to the graded database: 1,842 / 21,838). Stream mode only:
+# nothing is written; every projection is dropped afterwards.
+RANK_GRAPH = "tg_story_pagerank"
+RANK_PROJECTION = """
+MATCH (a)-[:USES]->(b)
+WHERE (a:Group OR a:Software) AND (b:Technique OR b:Software)
+WITH gds.graph.project($name, a, b, {sourceNodeLabels: labels(a), targetNodeLabels: labels(b)}) AS p
+RETURN p.nodeCount AS nodes, p.relationshipCount AS relationships
+"""
+PAGERANK_Q = """
+CALL gds.pageRank.stream($name, {dampingFactor: 0.85, maxIterations: 20, tolerance: 1e-7, concurrency: 1})
+YIELD nodeId, score
+WITH gds.util.asNode(nodeId) AS t, score WHERE t:Technique
+RETURN t.id AS id, t.name AS name, score ORDER BY score DESC
+"""
+PPR_Q = """
+MATCH (seed) WHERE (seed:Software OR seed:Group) AND seed.id IN $seeds
+WITH collect(seed) AS seeds
+CALL gds.pageRank.stream($name, {dampingFactor: 0.85, maxIterations: 20, tolerance: 1e-7,
+                                 concurrency: 1, sourceNodes: seeds})
+YIELD nodeId, score
+WITH gds.util.asNode(nodeId) AS t, score WHERE t:Technique
+RETURN t.id AS id, score ORDER BY score DESC
+"""
+
+
+def technique_rankings(driver):
+    """Every technique's global PageRank and healthcare Personalized PageRank (score and rank)."""
+    from queries import profile
+    from queries.gds import drop_graph
+    drop_graph(driver, RANK_GRAPH, database_name=hq.DATABASE)
+    try:
+        hq.run(driver, RANK_PROJECTION, name=RANK_GRAPH)
+        pr = hq.run(driver, PAGERANK_Q, name=RANK_GRAPH)
+        ppr = hq.run(driver, PPR_Q, name=RANK_GRAPH, seeds=profile.SEED_IDS)
+    finally:
+        drop_graph(driver, RANK_GRAPH, database_name=hq.DATABASE)
+    pr["pagerank_rank"] = range(1, len(pr) + 1)
+    ppr["ppr_rank"] = range(1, len(ppr) + 1)
+    out = pr.rename(columns={"score": "pagerank"}).merge(ppr.rename(columns={"score": "ppr"}), on="id")
+    return out.set_index("id")
+
+
+SIM_GRAPH, COMM_GRAPH = "tg_story_similarity", "tg_story_communities"
+SIMILARITY_CONFIG = {"topK": 10, "degreeCutoff": 10, "concurrency": 1}
+SIM_STEPS = [
+    """MATCH (g:Group)-[:USES]->(x) WHERE x:Technique OR x:Software
+       WITH gds.graph.project($sim, g, x, {sourceNodeLabels: labels(g), targetNodeLabels: labels(x)}) AS p
+       RETURN p.nodeCount AS n""",
+    """CALL gds.nodeSimilarity.mutate($sim, {topK: 10, degreeCutoff: 10, concurrency: 1,
+                                            mutateRelationshipType: 'SIMILAR', mutateProperty: 'score'})
+       YIELD relationshipsWritten RETURN relationshipsWritten AS n""",
+    """CALL gds.graph.relationships.toUndirected($sim, {relationshipType: 'SIMILAR',
+            mutateRelationshipType: 'SIMILAR_UNDIRECTED', aggregation: 'MAX'})
+       YIELD relationshipsWritten RETURN relationshipsWritten AS n""",
+    """CALL gds.degree.mutate($sim, {relationshipTypes: ['SIMILAR_UNDIRECTED'], mutateProperty: 'similar_degree'})
+       YIELD nodePropertiesWritten RETURN nodePropertiesWritten AS n""",
+    """CALL gds.graph.filter($comm, $sim, 'n:Group AND n.similar_degree > 0.0', 'r:SIMILAR_UNDIRECTED')
+       YIELD nodeCount RETURN nodeCount AS n""",
+]
+LOUVAIN_Q = """
+CALL gds.louvain.stream($comm, {relationshipWeightProperty: 'score', concurrency: 1})
+YIELD nodeId, communityId
+WITH gds.util.asNode(nodeId) AS g, communityId
+RETURN g.id AS id, g.name AS name, communityId
+"""
+LINKS_Q = """
+CALL gds.graph.relationshipProperty.stream($comm, 'score', ['SIMILAR_UNDIRECTED'])
+YIELD sourceNodeId, targetNodeId, propertyValue
+WITH gds.util.asNode(sourceNodeId) AS a, gds.util.asNode(targetNodeId) AS b, propertyValue
+WHERE a.id < b.id
+RETURN a.id AS a, b.id AS b, propertyValue AS jaccard
+"""
+
+
+def group_families(driver):
+    """Louvain communities of groups on the Node Similarity graph (notebook 5.1-5.2), lettered A, B, ... by size
+    as in the notebook. Returns (members: id, name, community, links: within-graph similarity degree)."""
+    from queries.gds import drop_graph
+    for g in (COMM_GRAPH, SIM_GRAPH):
+        drop_graph(driver, g, database_name=hq.DATABASE)
+    try:
+        for q in SIM_STEPS:
+            hq.run(driver, q, sim=SIM_GRAPH, comm=COMM_GRAPH)
+        members = hq.run(driver, LOUVAIN_Q, comm=COMM_GRAPH)
+        links = hq.run(driver, LINKS_Q, comm=COMM_GRAPH)
+    finally:
+        for g in (COMM_GRAPH, SIM_GRAPH):
+            drop_graph(driver, g, database_name=hq.DATABASE)
+    sizes = members["communityId"].value_counts()
+    letters = {cid: chr(65 + i) for i, cid in enumerate(sizes.index)}
+    members["community"] = members["communityId"].map(letters)
+    degree = pd.concat([links["a"], links["b"]]).value_counts()
+    members["similar_links"] = members["id"].map(degree).fillna(0).astype(int)
+    return members.drop(columns="communityId"), links

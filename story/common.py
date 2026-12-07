@@ -255,6 +255,19 @@ def weak_point():
             "top3_share": top3.to_dict()}
 
 
+@st.cache_data(show_spinner="Ranking attack steps with PageRank…")
+def technique_rankings():
+    """Chapter 4: PageRank and Personalized PageRank for every attack step (graded notebook settings)."""
+    return story_q.technique_rankings(driver()).to_dict("index")
+
+
+@st.cache_data(show_spinner="Grouping hacker groups by playbook…")
+def group_families():
+    """Chapter 5: Louvain families on the Node Similarity graph (graded notebook settings)."""
+    members, links = story_q.group_families(driver())
+    return members.to_dict("records"), len(links)
+
+
 @st.cache_data(show_spinner=False)
 def hospital_map():
     """Departments, systems and the connections between them, from the hospital database.

@@ -57,13 +57,15 @@
     sel.attr("text-anchor", d => ({ left: "end", right: "start" })[d.labelPos] || "middle")
       .each(function (d) {
         const n = this.childNodes.length, pos = d.labelPos || "below";
-        const first = pos === "center" ? 5 - (n - 1) * 8.5
+        const first = pos === "center" ? (d.text ? 6 - (n - 1) * 10 : 5 - (n - 1) * 8.5)
                     : pos === "above" ? -(d.r + 9) - (n - 1) * 17
                     : pos === "below" ? d.r + 18
                     : 5 - (n - 1) * 8.5;
         const x = pos === "left" ? -(d.r + 8) : pos === "right" ? d.r + 8 : 0;
-        d3.select(this).selectAll("tspan").attr("x", x).attr("y", (_, i) => first + i * 17);
-        if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none")
+        const lh = d.text ? 21 : 17;
+        d3.select(this).selectAll("tspan").attr("x", x).attr("y", (_, i) => first + i * lh);
+        if (d.text) d3.select(this).attr("fill", SPEC.colors[d.group] || "#1d2b36").attr("font-size", 19);
+        else if (pos === "center") d3.select(this).attr("fill", "#ffffff").attr("stroke", "none")
           .attr("font-size", d.r < 38 ? 13 : 15);
       });
   }
@@ -112,7 +114,7 @@
       .attr("font-size", 15).attr("font-weight", 600).attr("fill", "#1d2b36")
       .attr("stroke", "#ffffff").attr("stroke-width", 4).attr("paint-order", "stroke")
       .each(function (d) {  // wrap long labels onto two or three short lines
-        const lines = wrapLabel(d.label || "", d.labelPos === "center" ? 8 : 14);
+        const lines = wrapLabel(d.label || "", d.wrap || (d.text ? 24 : d.labelPos === "center" ? 8 : 14));
         d3.select(this).selectAll("tspan").data(lines).join("tspan").text(t => t);
       })
       .call(placeLabel);
@@ -235,6 +237,16 @@
       num.transition().duration(ms(s.dur ?? 1.5)).tween("text", () => {
         const i = d3.interpolateRound(from, s.to);
         return t => num.text(d3.format(",")(i(t)));
+      });
+    },
+    relabel(s) {   // change label text: fade out, swap, fade in
+      const ids = new Set(Object.keys(s.labels)), dur = ms(s.dur ?? 0.8);
+      const sel = G.nodeSel.filter(d => ids.has(d.id)).select("text.label");
+      sel.transition("relabel").duration(dur / 2).attr("opacity", 0).on("end", function (d) {
+        d.label = s.labels[d.id];
+        const lines = wrapLabel(d.label, d.wrap || 14);
+        d3.select(this).selectAll("tspan").data(lines).join("tspan").text(t => t);
+        d3.select(this).call(placeLabel).transition("relabel").duration(dur / 2).attr("opacity", 1);
       });
     },
     note(s) {

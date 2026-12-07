@@ -27,8 +27,17 @@ Checks
 10. Chapter 6 matches the notebook's dependency analysis: the login system's failure reaches the same
    systems and departments as hospital.dependencies() (13 and 10), the mutual dependency is login system
    <-> virtualization hosts, and Pharmacy ranks first and is top 3 under every one of 1,000 weightings.
+   The picture note says it shows one route per department while the counter counts all 13 systems.
+11. Chapter 4 uses the graded notebook's PageRank numbers (section 5.3): encrypting files #35 -> #1,
+   deleting backups #58 -> #3, stopping services #66 -> #4; the dots end in Personalized PageRank order.
+12. Chapter 5 uses the graded notebook's families (sections 5.1-5.2): 138 groups in 4 Louvain families of
+   53 / 31 / 30 / 24; the 4 ransomware gangs share the money-crime family, Storm-1811 and Scattered Spider
+   sit elsewhere; about 25 dots, and only the ransomware gangs and the two case-study groups are named.
+13. Safety of the story queries: src/queries/story.py runs GDS only in stream / mutate mode (in memory)
+   and never writes to the database; every projection it makes is dropped again.
 """
 import hashlib
+from collections import Counter
 import re
 import sys
 import time
@@ -165,19 +174,28 @@ def main():
     systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
     cycles = story_q.mutual_dependencies(d)
     _, services, top3 = story_q.exposure_ranking(d)
+    graphs_before = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
+    rank = story_q.technique_rankings(d).to_dict("index")
+    members, sim_links = story_q.group_families(d)
+    sim_links = len(sim_links)
+    members = members.to_dict("records")
+    graphs_after = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
     pictures = {"chapter 1": scenes.meet_willowmere(rows),
                 "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals),
                 "chapter 3 (internet)": scenes.attack_travels(paths_["fortinet"], "fortinet"),
                 "chapter 3 (inside)": scenes.attack_travels(paths_["clfs"], "clfs"),
                 "chapter 6 (ripple)": scenes.one_weak_point(rows, depends, systems_hit, departments_hit,
                                                             services.index[0]),
-                "chapter 6 (trap)": scenes.recovery_trap(depends, tuple(cycles.iloc[0][["a", "b"]]))}
+                "chapter 6 (trap)": scenes.recovery_trap(depends, tuple(cycles.iloc[0][["a", "b"]])),
+                "chapter 4": scenes.what_matters_most(rank),
+                "chapter 5": scenes.gangs_alike(members)}
     for name, sc in pictures.items():
         spec = ga.compile_spec(sc["nodes"], sc["links"], sc["steps"], sc["colors"], sc.get("legend"),
                                sc.get("directed", True), sc.get("pad"))
         cross = ga.crossings(spec)
-        ok &= report(len(spec["nodes"]) <= ga.MAX_DOTS and not cross,
-                     f"{name} picture: {len(spec['nodes'])} dots (max {ga.MAX_DOTS}), {len(spec['links'])} "
+        dots = len([n for n in spec["nodes"] if not n.get("text")])
+        ok &= report(dots <= ga.MAX_DOTS and not cross,
+                     f"{name} picture: {dots} dots (max {ga.MAX_DOTS}), {len(spec['links'])} "
                      f"connections, no crossings, {spec['length']:.0f} s", cross)
     try:
         ga.compile_spec([{"id": str(i)} for i in range(ga.MAX_DOTS + 1)], [], [], {})
@@ -237,7 +255,53 @@ def main():
     head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
     ok &= report(not at.exception and "<b>Pharmacy</b>" in head and "every one" in head,
                  "chapter 6 headline: Pharmacy is the most exposed department", [e.value for e in at.exception])
+    at.switch_page(c.CHAPTERS[5][0]).run()
+    notes = " ".join(m.value for m in at.main.markdown if "tg-note" in m.value)
+    ok &= report("one route to each department" in notes and f"all {len(systems_hit)} systems" in notes,
+                 "chapter 6 note: one route per department, the counter counts all 13 systems")
+
+    # 11. chapter 4 against the graded notebook (cell outputs of section 5.3)
+    want = {"T1486": (35, 1), "T1490": (58, 3), "T1489": (66, 4), "T1105": (1, 30), "T1083": (5, 2)}
+    got = {i: (rank[i]["pagerank_rank"], rank[i]["ppr_rank"]) for i in want}
+    ok &= report(got == want, "chapter 4 ranks = graded notebook (encrypting files #35 -> #1, deleting backups "
+                 "#58 -> #3, stopping services #66 -> #4)", got)
+    sc = pictures["chapter 4"]
+    end = next(s for s in sc["steps"] if s["do"] == "move")["positions"]
+    by_y = sorted(end, key=lambda i: end[i][1])
+    ok &= report(by_y == sorted(scenes.STEPS, key=lambda i: rank[i]["ppr_rank"]) and len(by_y) == 15
+                 and by_y[0] == "T1486", "chapter 4: 15 steps end in hospital order, encrypting files on top")
+    at.switch_page(c.CHAPTERS[3][0]).run()
+    head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
+    ok &= report(not at.exception and "#35" in head and "<b>#1</b>" in head, "chapter 4 headline: #35 -> #1",
+                 [e.value for e in at.exception])
+
+    # 12. chapter 5 against the graded notebook (cell outputs of sections 5.1-5.2)
+    fam = {m["id"]: m["community"] for m in members}
+    sizes = sorted(Counter(fam.values()).values(), reverse=True)
+    ok &= report(len(members) == 138 and sizes == [53, 31, 30, 24] and sim_links == 1047,
+                 f"chapter 5 families = graded notebook: {len(members)} groups, sizes {sizes}, {sim_links:,} links")
+    gangs = {fam[g] for g in scenes.RANSOMWARE_GANGS}
+    ok &= report(gangs == {"C"} and fam["G1046"] not in gangs and fam["G1015"] not in gangs,
+                 f"chapter 5: ransomware gangs all in family C; Storm-1811 in {fam['G1046']}, "
+                 f"Scattered Spider in {fam['G1015']}")
+    sc = pictures["chapter 5"]
+    named = {n["id"] for n in sc["nodes"] if n["label"] and not n.get("text")}
+    n_dots = len([n for n in sc["nodes"] if not n.get("text")])
+    placed = all(fam[n["id"]] == f for f in scenes.FAMILIES for n in sc["nodes"]
+                 if not n.get("text") and n["id"] in {r["id"] for r in scenes.pick_groups(members)[f]})
+    ok &= report(named == set(scenes.RANSOMWARE_GANGS) | set(scenes.CASE_STUDY_GROUPS) and 22 <= n_dots <= 28
+                 and placed, f"chapter 5 picture: {n_dots} dots, only the 6 named groups labelled, each in its family")
+    at.switch_page(c.CHAPTERS[4][0]).run()
+    texts5 = " ".join(m.value for m in at.main.markdown)
+    ok &= report(not at.exception and "same attack steps" in texts5, "chapter 5 explains 'alike' in one sentence",
+                 [e.value for e in at.exception])
     d.close()
+
+    # 13. the story queries: GDS in memory only, projections cleaned up
+    q_src = (STORY.parent / "src" / "queries" / "story.py").read_text()
+    q_writes = re.findall(r"\bgds\.[\w.]*\.write\b|\b(?:MERGE|CREATE|DELETE|DETACH|REMOVE|SET)\s", q_src)
+    ok &= report(not q_writes and graphs_after == graphs_before,
+                 "story queries: GDS stream / mutate only, no database writes, projections dropped", q_writes)
 
     # 5. safety
     source = "\n".join(p.read_text() for p in STORY.rglob("*.py") if p.name != "smoke_test.py")

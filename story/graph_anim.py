@@ -20,10 +20,12 @@ Steps (each a dict with "t" = start time in seconds):
     {"t": 7,   "do": "dim",    "keep": [ids]}                       fade everything except these
     {"t": 0,   "do": "counter","label": "dots", "to": 1842}         count a number up in the corner panel
     {"t": 0,   "do": "note",   "text": "plain sentence"}            caption at the bottom of the picture
+    {"t": 5,   "do": "relabel","labels": {id: "new text"}}           change labels (fade out, swap, fade in)
 Optional keys: "dur" (seconds a step's own animation takes), "hop" (seconds per hop for pulse / ripple).
 
 Node fields: id, label, group (color key), x and y in 0..1 (optional: missing ones are placed by a
 force layout that is computed before anything is drawn, so nothing jiggles), r (radius), icon (emoji),
+wrap (characters per label line), text (True = a title with no dot, in its group's color),
 labelPos ("below", "above", "left", "right", "center" = white text inside the dot, or "auto" = the side
 with the most room between the dot's own connections; auto is the default for placed dots).
 Links: [a, b] or [a, b, {"curve": 0.2, "color": "#hex", "width": 3}] (curve bends the middle sideways
@@ -46,7 +48,7 @@ D3 = HERE / "vendor" / "d3" / "d3.min.js"
 PLAYER = HERE / "graph_anim.js"
 MAX_DOTS = 30
 WIDTH = 980          # the picture's width in the page on a 1440-pixel screen (used only to place labels)
-ACTIONS = {"show", "draw", "color", "pulse", "ripple", "resize", "move", "dim", "counter", "note"}
+ACTIONS = {"relabel", "show", "draw", "color", "pulse", "ripple", "resize", "move", "dim", "counter", "note"}
 
 
 def _asset(path):
@@ -71,7 +73,8 @@ def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=No
     """
     ids = {n["id"] for n in nodes}
     assert len(ids) == len(nodes), "duplicate node ids"
-    assert len(nodes) <= MAX_DOTS, f"{len(nodes)} dots: the readability rule allows at most {MAX_DOTS}"
+    dots = [n for n in nodes if not n.get("text")]     # titles are words, not dots
+    assert len(dots) <= MAX_DOTS, f"{len(dots)} dots: the readability rule allows at most {MAX_DOTS}"
     opts = [l[2] if len(l) > 2 else {} for l in links]
     links = [tuple(l[:2]) for l in links]
     link_keys = []
@@ -108,8 +111,8 @@ def compile_spec(nodes, links, steps, colors, legend=None, directed=True, pad=No
         elif s["do"] == "ripple":
             out.extend(_ripple(s, links, check))
             continue
-        elif s["do"] in ("resize", "move"):
-            check(list(s.get("sizes", s.get("positions", {}))))
+        elif s["do"] in ("resize", "move", "relabel"):
+            check(list(s.get("sizes", s.get("positions", s.get("labels", {})))))
         out.append(s)
 
     nodes = _auto_labels(nodes, links, opts, aspect)
