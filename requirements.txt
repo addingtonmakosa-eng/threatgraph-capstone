@@ -9,3 +9,4 @@ plotly==7.2.0         # app charts
 streamlit==1.68.0     # the app
 pypdf==7.2.0          # reads the HICP PDF (src/hospital/extract_hhs_cpg.py)
 jupyter==1.1.1        # run the notebooks
+networkx==3.7         # Validation notebook: null model (degree-preserving rewiring), cycle check
