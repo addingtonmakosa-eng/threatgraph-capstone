@@ -9,6 +9,11 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter8(DB)
+    st.stop()
+import any_hospital
 import scenes
 from alerts import kev_feed
 from graph_anim import graph_animation
@@ -24,6 +29,12 @@ c.headline(f"When a new warning arrives, the graph shows in seconds that it reac
 
 # ------------------------------------------------------------------ (a) something new arrives
 st.subheader("Something new arrives")
+any_hospital.why(["The warning is the newest flaw on the government's list that matches a product Willowmere runs "
+                  "(the same query picks it for any hospital), on the virtual servers.",
+                  f"Its reach: every system that needs the virtual servers, directly or not ({len(w['systems_hit'])}), "
+                  f"and every department those systems support ({len(w['departments_hit'])}).",
+                  "The flaw is **real** (CISA); the product match uses a reviewed rule; the systems and links are "
+                  "**assumed**."])
 graph_animation(**scenes.new_warning(w, supports, depends))
 st.markdown(f'<p class="tg-note">The picture shows one route to each department; the counter counts all '
             f'{len(w["systems_hit"])} systems reached.</p>', unsafe_allow_html=True)

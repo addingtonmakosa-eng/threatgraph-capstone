@@ -5,6 +5,11 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter6(DB)
+    st.stop()
+import any_hospital
 import scenes
 from graph_anim import graph_animation
 
@@ -19,6 +24,13 @@ cycle = (wp["cycles"][0]["a"], wp["cycles"][0]["b"])
 c.chapter_header(6)
 c.headline(f"<b>{c.DEPARTMENTS[top['service']][0]}</b> is Willowmere's most exposed department: in the top 3 "
            f"under {'every one' if share == 100 else f'{share:.0f}%'} of 1,000 ways of weighing the risks.")
+any_hospital.why([f"Ranking: Pharmacy's score uses five factors (attack steps left undefended on the systems it "
+                  "needs, flaws on the government list, internet exposure, how far a failure spreads, criticality); "
+                  f"1,000 random weightings keep it in the top 3 {'every time' if share == 100 else f'{share:.0f}% of the time'}.",
+                  f"Ripple: the login system is the system whose failure stops the most departments (the rule used "
+                  f"for every hospital; the firewall, which every system needs, is left out). It stops "
+                  f"{len(wp['systems_hit'])} systems through {len(c.why_depends(DB, 'SYS-AD'))} hand-built *needs* "
+                  "connections, all **assumed**."])
 graph_animation(**scenes.one_weak_point(supports, depends, wp["systems_hit"], wp["departments_hit"], top["service"]))
 st.markdown(f'<p class="tg-note">The picture shows one route to each department; the counter counts all '
             f'{len(wp["systems_hit"])} systems that stop.</p>', unsafe_allow_html=True)

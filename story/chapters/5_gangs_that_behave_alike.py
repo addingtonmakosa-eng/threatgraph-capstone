@@ -4,6 +4,7 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+SHORT = c.hospital_info(DB)["short"]   # "Willowmere" for Willowmere
 import scenes
 from graph_anim import graph_animation
 
@@ -29,8 +30,11 @@ st.markdown(f'<p class="tg-note">The picture shows {n_shown} of the {len(members
 st.markdown("The ransomware gangs (Akira, INC Ransom, Play, Medusa) share one family. But **Storm-1811**, a group "
             "known to use Black Basta, the ransomware from the Ascension attack, is grouped with the break-in experts. "
             "**Scattered Spider**, known to use BlackCat, the ransomware from the Change Healthcare attack, sits with "
-            "the big, well-documented groups. So Willowmere should defend against the playbook, not the "
+            "the big, well-documented groups. So " + SHORT + " should defend against the playbook, not the "
             "ransomware's name.")
+st.markdown("**How sure are we?** The four ransomware gangs land in the same family in **every one** of 40 repeat "
+            "runs. If each group keeps only its 5 closest matches instead of 10, Play's and Medusa's closest groups "
+            "fall outside the four, so the families shown use the graded setting of 10.")
 c.simple_table(["Family", "Groups"],
                [[title, len(families[f])] for f, (title, _, _, _) in scenes.FAMILIES.items()])
 
@@ -43,7 +47,10 @@ c.how_the_graph_found_this(
     f"{n_links:,} similarity links, 4 families of 53, 31, 30 and 24 groups. Here it runs in stream / mutate mode on "
     "the hospital database and writes nothing. The faint lines in the picture are, for each group shown, its "
     "highest-Jaccard `SIMILAR` link to another group shown (streamed from the in-memory projection). The family names are ours, from each family's most used steps "
-    "(phishing attachments; exploiting internet-facing applications; ransomware tools; very large playbooks).",
+    "(phishing attachments; exploiting internet-facing applications; ransomware tools; very large playbooks). "
+    "**Robustness** (`notebooks/Validation.ipynb`, checks 4–5): 20 Louvain runs at concurrency 4 and 20 Leiden runs "
+    "keep Akira, INC, Play and Medusa together 100% of the time; at `topK: 5` Play has only Medusa, and Medusa only "
+    "INC, among its nearest groups (the others are outside the four), at every `degreeCutoff` tried.",
     """
 CALL gds.nodeSimilarity.mutate('tg_similarity', {topK: 10, degreeCutoff: 10, concurrency: 1,
                                mutateRelationshipType: 'SIMILAR', mutateProperty: 'score'})

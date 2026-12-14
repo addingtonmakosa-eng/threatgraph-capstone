@@ -54,3 +54,13 @@ def register(database, **fields):
     doc["hospitals"] = rows
     header = "".join(line + "\n" for line in REGISTRY.read_text().splitlines() if line.startswith("#"))
     REGISTRY.write_text(header + yaml.safe_dump(doc, sort_keys=False, width=120, allow_unicode=True))
+
+
+def unregister(database):
+    """Remove one compiled hospital's entry (used when its database is dropped). Never Willowmere's."""
+    database = db.hospital_db(database)
+    assert database != DEFAULT_DATABASE, "Willowmere's entry is maintained by hand"
+    doc = yaml.safe_load(REGISTRY.read_text())
+    doc["hospitals"] = [r for r in doc["hospitals"] if r["database"] != database]
+    header = "".join(line + "\n" for line in REGISTRY.read_text().splitlines() if line.startswith("#"))
+    REGISTRY.write_text(header + yaml.safe_dump(doc, sort_keys=False, width=120, allow_unicode=True))

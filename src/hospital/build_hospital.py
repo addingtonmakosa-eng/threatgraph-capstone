@@ -95,7 +95,9 @@ def main():
     driver = db.connect()
     if args.drop:
         drop(driver, args.database)
-        print(f"Dropped {args.database}.")
+        from queries import registry
+        registry.unregister(args.database)   # the sidebar must never offer a hospital whose database is gone
+        print(f"Dropped {args.database} and removed it from profiles/registry.yaml.")
         return 0
     if args.profile:
         from hospital.compile_profile import Compiler

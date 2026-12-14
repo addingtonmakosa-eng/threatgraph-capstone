@@ -3,6 +3,11 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter1(DB)
+    st.stop()
+import any_hospital
 import scenes
 from graph_anim import graph_animation
 
@@ -12,6 +17,11 @@ needs_records = sorted({r["service"] for r in rows if r["system"] == scenes.CENT
 c.chapter_header(1)
 c.headline(f"<b>{len(needs_records)} of {len(c.DEPARTMENTS)}</b> departments can't work normally "
            "without one system: patient records.")
+any_hospital.why([f"Each department is linked to the systems it needs (`SUPPORTS`); {len(needs_records)} of the "
+                  f"{len(c.DEPARTMENTS)} departments link to the patient records system.",
+                  "Willowmere's links were written by hand (`data/hospital/system_services.csv`), each with a "
+                  "source: case-study reports of the Ascension and Change Healthcare attacks. They are **assumed** "
+                  "for a typical community hospital, not measured."])
 graph_animation(**scenes.meet_willowmere(rows))
 
 st.markdown("Like every community hospital, Willowmere runs on computers. Each department needs a few "

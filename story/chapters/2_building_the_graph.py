@@ -4,6 +4,10 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter2(DB)
+    st.stop()
 import scenes
 from graph_anim import graph_animation
 

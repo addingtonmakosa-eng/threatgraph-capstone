@@ -4,6 +4,7 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+SHORT = c.hospital_info(DB)["short"]   # "Willowmere" for Willowmere
 import scenes
 from graph_anim import graph_animation
 
@@ -19,6 +20,9 @@ st.markdown("Some attack steps show up almost everywhere: many hacker groups and
             "tools and check system details, so a general ranking puts those first. Seen from the ransomware that hits hospitals, "
             "the order changes: encrypting files, deleting backups and stopping services rise to the top. Those are "
             "the steps that disrupt patient care. The graph lets us measure importance from the hospital's point of view.")
+st.markdown("**How sure are we?** We re-ran the ranking 22 ways (different settings, and leaving out each attacker "
+            "in turn). Encrypting files came first **every time**, and deleting backups third or fourth **every "
+            "time**. Stopping services **usually** stays near the top; it slips once, when one gang is left out.")
 c.simple_table(["Attack step", "Rank in general", "Rank for hospital ransomware"],
                [[scenes.STEPS[i], f"#{rank[i]['pagerank_rank']}", f"#{rank[i]['ppr_rank']}"] for i in scenes.WATCH])
 
@@ -27,9 +31,12 @@ c.how_the_graph_found_this(
     "pointing at the attack steps they use (`Group`/`Software` `-[:USES]->` `Technique`/`Software`), the same "
     "projection and settings as the graded notebook (section 5.3). *Personalized* PageRank starts every random walk "
     "from the 11 ransomware strains and 8 groups in the hospital threat profile, so importance flows out from the "
-    "attackers that matter to Willowmere. Both run in stream mode on the hospital database and give the notebook's "
+    "attackers that matter to " + SHORT + ". Both run in stream mode on the hospital database and give the notebook's "
     "numbers (`T1486`: #35 → #1; `T1490`: #58 → #3; `T1489`: #66 → #4). A table can count uses; only the graph can "
-    "pass importance along chains of connections.",
+    "pass importance along chains of connections. **Robustness** (`notebooks/Validation.ipynb`, check 9): damping "
+    "0.75 / 0.85 / 0.95 and leaving out each of the 19 seeds: `T1486` is #1 and `T1490` #3–4 in all 22 runs; "
+    "`T1489` drops to #11 when Akira is left out, because Akira is in the seeds three times (the group and two "
+    "of its tools), so removing it removes a large share of the starting weight.",
     """
 // general importance
 CALL gds.pageRank.stream('tg_pagerank', {dampingFactor: 0.85, maxIterations: 20, tolerance: 1e-7, concurrency: 1})

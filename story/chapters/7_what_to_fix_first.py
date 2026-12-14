@@ -6,6 +6,11 @@ import streamlit as st
 
 import common as c
 DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter7(DB)
+    st.stop()
+import any_hospital
 import scenes
 from graph_anim import graph_animation
 from queries import story as story_q
@@ -23,6 +28,13 @@ WHAT = {
 c.chapter_header(7)
 c.headline(f"Even with every planned defense, only about <b>{ceiling:.0f}%</b> of attack steps are covered "
            "where it counts. The rest needs detection.")
+
+any_hospital.why([f"Coverage counts (system, attack step) pairs: {lv['system_technique_pairs']:,} pairs where an "
+                  "attack step used against hospitals can run on one of Willowmere's systems.",
+                  f"Every planned defense switched on covers {ceiling:.1f}% of them where they run; the rest are steps "
+                  "that look like normal work (browsing files, checking system details).",
+                  "Defense statuses are Willowmere's hand-built, **assumed** answers; costs are researched prices "
+                  "with sources (low / likely / high)."])
 
 # Restore the switches when coming back to this chapter (Streamlit forgets widgets on other pages).
 shown = st.session_state.get("fix_shown", [])
@@ -86,6 +98,9 @@ st.markdown(f"**The ceiling.** Even with every planned defense switched on, abou
 st.markdown(f"**Time, not money.** With {c.money(story_q.PLAN_CASH)} and {story_q.PLAN_HOURS:,} staff hours a "
             f"year, the four defenses above use up the staff hours while spending only about "
             f"{c.money(plan['cash_used'])} of the money: people's time is the limit more than money.")
+st.markdown("**Is this the best plan?** We tried every possible combination of the defenses. At this budget the "
+            "plan is **exactly** the best one, and so it is at all 12 budgets we tried, from $25k to $500k and "
+            "500 to 2,000 hours.")
 
 c.how_the_graph_found_this(
     "Coverage is counted on (system, attack step) pairs: every attack step in the hospital threat profile "
