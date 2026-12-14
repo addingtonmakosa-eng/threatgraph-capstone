@@ -1,7 +1,7 @@
 {
   "database": "hospital-juniper",
   "proposed_on": "2026-12-14",
-  "approved_by": null,
+  "approved_by": "Addington Makosa",
   "numbers": {
     "departments": 9,
     "systems": 19,
