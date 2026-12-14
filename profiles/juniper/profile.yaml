@@ -1,0 +1,88 @@
+# Juniper Ridge Community Hospital: a FICTIONAL rural critical access hospital (docs/MULTI_HOSPITAL_PLAN.md 3.3).
+# Every answer below is assumed (source_type 'assumed'): it describes a typical hospital of this kind, not a real one.
+# Name checked against CMS Hospital General Information on 2026-12-13: no match (data/external/cms/name_check.json).
+# Compile:  ~/capstone-venv/bin/python src/hospital/compile_profile.py profiles/juniper
+# Build:    ~/capstone-venv/bin/python src/hospital/build_hospital.py --database hospital-juniper --profile profiles/juniper
+hospital:
+  name: Juniper Ridge Community Hospital
+  short: Juniper Ridge
+  slug: juniper
+  codename: PA-CAH-25
+  state: PA
+  type: critical_access
+  ownership: Voluntary non-profit - Other
+  emergency_services: 'Yes'
+  beds: 25
+  staff: 180
+  workstations: 120
+  servers: 6
+  sites: 2
+  it_staff: 1            # one in-house IT generalist; the outside IT company does the rest
+  security_staff: 0
+  it_model: outsourced   # an outside IT company (managed service provider) runs most of IT
+  fictional: true
+  fictional_line: Juniper Ridge is fictional, modeled on a typical rural critical access hospital.
+
+departments: [ED, INPT, LAB, RAD, PHARM, CLINIC, SWING, REG, BILL]
+
+systems:
+  ehr:           {product: meditech_expanse, hosting: vendor_hosted, name: "Electronic health record (EHR, vendor-hosted)"}
+  lab:           {part_of: ehr, name: Laboratory module (in the hosted EHR)}
+  pharmacy:      {product: pyxis, hosting: on_prem}
+  pacs:          {product: hosted_pacs, hosting: vendor_hosted, name: "Image archive (PACS, vendor-hosted)"}
+  identity:      {product: entra_id, mode: cloud_only, hosting: saas, name: Microsoft Entra ID / sign-in (cloud only)}
+  email:         {product: m365, hosting: saas, name: Email and collaboration (Microsoft 365)}
+  firewall:      {product: sonicwall, also_vpn: true, name: Firewall and network (SonicWall)}
+  servers:       {product: hyperv, name: Virtual server hosts (Hyper-V)}
+  backups:       {product: datto_bcdr, offsite: true, immutable: unknown, name: Backups (Datto appliance with cloud copy)}
+  phones:        {product: hosted_voip, hosting: saas, name: Phones (hosted VoIP)}
+  workstations:  {product: windows_11}
+  meddev:        {product: alaris}
+  clearinghouse: {product: clearinghouse, hosting: third_party_saas}
+
+internet: {lines: 1}
+
+outside_access:          # every outside party that can connect in
+  - {party: managed_it, tool: screenconnect, mfa: 'yes', management_tool: true}
+  - {party: ehr_vendor, tool: vendor_vpn, mfa: unknown}
+  - {party: imaging_vendor, tool: teamviewer, mfa: 'no'}
+  - {party: pharmacy_vendor, tool: vendor_vpn, mfa: unknown}
+
+# yes | no | partly | unknown. "partly" lists the systems where it is missing (gaps) or in place (in_place).
+# C03 (MFA) on outside access comes from each party's mfa answer above.
+defenses:
+  C01: {answer: partly, gaps: [firewall, remote_access, pharmacy, servers], why: "The IT company patches Windows monthly; the SonicWall, the Hyper-V hosts' firmware and the vendor-run cabinet server are patched when someone remembers"}
+  C02: {answer: 'yes', why: "Microsoft 365 email filtering is switched on"}
+  C03: {answer: partly, per_system: {email: 'yes', identity: 'yes', remote_access: 'yes', servers: 'no', firewall: 'no', backups: unknown}, why: "MFA on Microsoft 365 and the SSL VPN; not on the Hyper-V hosts or firewall admin; unknown on the backup portal"}
+  C04: {answer: 'yes', why: "Yearly training from the cyber insurer's program"}
+  C05: {answer: 'yes', why: "Hosted systems and the VPN use encrypted connections"}
+  C06: {answer: 'yes', why: "HR tells the IT company when people leave"}
+  C07: {answer: 'yes', why: "A written incident response plan from the insurer's template"}
+  C08: {answer: unknown, why: "Backups go offsite to Datto's cloud, but nobody could say whether the copy is locked against deletion"}
+  C09: {answer: 'yes', why: "No shared accounts in Entra ID"}
+  C10: {answer: unknown, why: "The IT company manages admin accounts; not known whether they are separate from daily accounts"}
+  C11: {answer: partly, gaps: [outside_access], why: "Business associate agreements exist, but none covers remote-access security"}
+  C12: {answer: 'no', why: "No inventory of medical devices"}
+  C13: {answer: 'no', why: "No process"}
+  C14: {answer: 'no', why: "No process"}
+  C15: {answer: 'no', why: "Never tested"}
+  C16: {answer: 'no', why: "No tests, so no findings to fix"}
+  C17: {answer: unknown, why: "The IT company says it has 'security software' on the machines; not known whether it is EDR"}
+  C18: {answer: 'yes', why: "The SonicWall's intrusion prevention is licensed and on"}
+  C19a: {answer: 'no', why: "One flat network"}
+  C19b: {answer: 'no', why: "No network access control"}
+  C20: {answer: 'no', why: "No central logging"}
+  C21: {answer: 'no', why: "No drills"}
+  C22: {answer: 'no', why: "No baselines"}
+
+budget:
+  cash_per_year: 60000
+  own_hours_per_year: 150
+  msp_hours_per_year: 100     # included in the IT company's contract
+  msp_rate: assumed           # extra IT-company hours, bought with cash (default rate, see compile report)
+
+# Each override needs a reason; capped at about 10 (plan G1b).
+overrides:
+  dependencies_add: []
+
+  dependencies_remove: []

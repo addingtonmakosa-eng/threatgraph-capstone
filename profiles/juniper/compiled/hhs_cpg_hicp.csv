@@ -1,0 +1,77 @@
+goal_id,kind,name,page_name,hicp_id,sub_practice_id
+ESS-01,practice,Vulnerability Management,Vulnerability Management,HICP-07,
+ESS-01,practice,Endpoint Protection Systems,Endpoint Protection,HICP-02,
+ESS-01,sub-practice,Host/Server-Based Scanning,Host/Server-Based Scanning,HICP-07,7.M.A
+ESS-01,sub-practice,Web Application Scanning,Web Application Scanning,HICP-07,7.M.B
+ESS-01,sub-practice,Basic Endpoint Protection,Basic Endpoint Protection,HICP-02,2.M.A
+ESS-02,practice,Email Protection Systems,Email Protection Systems,HICP-01,
+ESS-02,sub-practice,Email System Controls,Email System Controls,HICP-01,1.M.A
+ESS-02,sub-practice,Workforce Education,Workforce Education,HICP-01,1.M.D
+ESS-02,sub-practice,MFA for Email Access,MFA for Email Access,HICP-01,1.M.B
+ESS-03,practice,Identity and Access Management,Identity & Access Management,HICP-03,
+ESS-03,sub-practice,Identity,Identity,HICP-03,3.M.A
+ESS-03,sub-practice,Authentication,Authentication,HICP-03,3.M.C
+ESS-03,sub-practice,Multi-factor Authentication for Remote Access,Multi-factor Authentication for Remote Access,HICP-03,3.M.D
+ESS-04,practice,Email Protection Systems,Email Protection Systems,HICP-01,
+ESS-04,practice,Cybersecurity Oversight and Governance,Cybersecurity Oversight & Governance,HICP-10,
+ESS-04,sub-practice,Workforce Education,Workforce Education,HICP-01,1.M.D
+ESS-04,sub-practice,Security Awareness & Training,Security Awareness & Training,HICP-10,10.M.C
+ESS-05,practice,Email Protection Systems,Email Protection Systems,HICP-01,
+ESS-05,practice,Endpoint Protection Systems,Endpoint Protection Systems,HICP-02,
+ESS-05,practice,Data Protection and Loss Prevention,Data Protection & Loss Prevention,HICP-04,
+ESS-05,sub-practice,Email Encryption,Email Encryption,HICP-01,1.M.C
+ESS-05,sub-practice,Basic Endpoint Protection Controls,Basic Endpoint Protection Controls,HICP-02,2.M.A
+ESS-05,sub-practice,Data Security,Data Security,HICP-04,4.M.C
+ESS-06,practice,Identity and Access Management,Identity & Access Management,HICP-03,
+ESS-06,sub-practice,"Provisioning, Transfers and Deprovisioning Procedures","Provisioning, Transfers and Deprovisioning Procedures",HICP-03,3.M.B
+ESS-06,sub-practice,Authentication,Authentication,HICP-03,3.M.C
+ESS-07,practice,Cybersecurity Oversight and Governance,Cybersecurity Oversight & Governance,HICP-10,
+ESS-07,sub-practice,Incident Response,Incident Response,HICP-08,8.M.B
+ESS-07,sub-practice,Policies,Policies,HICP-10,10.M.A
+ESS-07,sub-practice,Backup Strategies,Backup Strategies,HICP-04,4.M.D
+ESS-08,practice,Identity and Access Management,Identity and Access Management,HICP-03,
+ESS-08,sub-practice,Identity,Identity,HICP-03,3.M.A
+ESS-08,sub-practice,"Provisioning, Transfers, and Deprovisioning Procedures","Provisioning, Transfers, and Deprovisioning Procedures",HICP-03,3.M.B
+ESS-08,sub-practice,Authentication,Authentication,HICP-03,3.M.C
+ESS-08,sub-practice,Multi-Factor Authentication,Multi-Factor Authentication,HICP-03,3.M.D
+ESS-09,practice,Identity and Access Management,Identity & Access Management,HICP-03,
+ESS-09,sub-practice,Identity,Identity,HICP-03,3.M.A
+ESS-09,sub-practice,"Provisioning, Transfers, and Deprovisioning Procedures","Provisioning, Transfers, and Deprovisioning Procedures",HICP-03,3.M.B
+ESS-09,sub-practice,Authentication,Authentication,HICP-03,3.M.C
+ESS-09,sub-practice,Multi-Factor Authentication,Multi-Factor Authentication,HICP-03,3.M.D
+ESS-10,practice,Cybersecurity Oversight and Governance,Cybersecurity Oversight & Governance,HICP-10,
+ESS-10,sub-practice,Cybersecurity Risk Assessment & Management,Cybersecurity Risk Assessment & Management,HICP-10,10.M.B
+ENH-01,practice,IT Asset Management,IT Asset Management,HICP-05,
+ENH-01,sub-practice,Inventory of Endpoints and Servers,Inventory of Endpoints and Servers,HICP-05,5.M.A
+ENH-01,sub-practice,Procurement,Procurement,HICP-05,5.M.B
+ENH-01,sub-practice,Secure Storage for Inactive Devices,Secure Storage for Inactive Devices,HICP-05,5.M.C
+ENH-01,sub-practice,System Placement and Data Classification,System Placement and Data Classification,HICP-07,7.M.C
+ENH-02,practice,Cybersecurity Oversight and Governance,Cybersecurity Oversight and Governance,HICP-10,
+ENH-02,sub-practice,Cybersecurity Risk Assessment and Management,Cybersecurity Risk Assessment and Management,HICP-10,10.M.B
+ENH-03,practice,Cybersecurity Oversight and Governance,Cybersecurity Oversight and Governance,HICP-10,
+ENH-03,practice,Vulnerability Management,Vulnerability Management,HICP-07,
+ENH-03,practice,Security Operations Center and Incident Response,Security Operations Center and Incident Response,HICP-08,
+ENH-03,sub-practice,Cybersecurity Risk Assessment and Management,Cybersecurity Risk Assessment and Management,HICP-10,10.M.B
+ENH-03,sub-practice,"Patch Management, Configuration Management","Patch Management, Configuration Management",HICP-07,7.M.D
+ENH-03,sub-practice,Information Sharing and ISACs/ISAOs,Information Sharing and ISACs/ISAOs,HICP-08,8.M.C
+ENH-04,practice,Vulnerability Management,Vulnerability Management,HICP-07,
+ENH-04,practice,Security Operations Center and Incident Response,Security Operations Center and Incident Response,HICP-08,
+ENH-04,sub-practice,Penetration Testing,Penetration Testing,HICP-07,7.L.A
+ENH-04,sub-practice,Attack Simulation,Attack Simulation,HICP-07,7.L.C
+ENH-04,sub-practice,Information Sharing and ISACs/ISAOs,Information Sharing and ISACs/ISAOs,HICP-08,8.M.C
+ENH-05,practice,Security Operations Center and Incident Response,Security Operations Center and Incident Response,HICP-08,
+ENH-05,sub-practice,Information Sharing and ISACs/ISAOs,Information Sharing and ISACs/ISAOs,HICP-08,8.M.C
+ENH-05,sub-practice,Patch Management,Patch Management,HICP-07,7.M.D
+ENH-05,sub-practice,Vulnerability Remediation Planning,Vulnerability Remediation Planning,HICP-07,7.L.B
+ENH-06,practice,Endpoint Protection Systems,Endpoint Protection Systems,HICP-02,
+ENH-06,sub-practice,Endpoint Detection and Response,Endpoint Detection and Response,HICP-02,2.L.C
+ENH-07,practice,Network Management,Network Management,HICP-06,
+ENH-07,sub-practice,Network Segmentation,Network Segmentation,HICP-06,6.M.B
+ENH-08,practice,Security Operations Center and Incident Response,Security Operations Center and Incident Response,HICP-08,
+ENH-08,sub-practice,Security Operations Center,Security Operations Center,HICP-08,8.M.A
+ENH-08,sub-practice,Incident Response,Incident Response,HICP-08,8.M.B
+ENH-09,practice,Security Operations Center and Incident Response,Security Operations Center and Incident Response,HICP-08,
+ENH-09,sub-practice,Security Operations Center,Security Operations Center,HICP-08,8.M.A
+ENH-09,sub-practice,Incident Response,Incident Response,HICP-08,8.M.B
+ENH-10,practice,Vulnerability Management,Vulnerability Management,HICP-07,
+ENH-10,sub-practice,"Patch Management, Configuration Management","Patch Management, Configuration Management",HICP-07,7.M.D

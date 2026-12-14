@@ -1,0 +1,8 @@
+rule_id,from,to,condition,justification,source_type,source_ref
+R01,tag:staff_signin,identity,always,Staff and service accounts sign in through the {to_name},assumed,data/library/dependency_rules.csv (pattern from Willowmere's hand-built dependencies)
+R02,tag:on_vm,servers,from_on_site,Runs as virtual machines on the hypervisor hosts,assumed,data/library/dependency_rules.csv (pattern from Willowmere's hand-built dependencies)
+R03,all,firewall,always,Needs the hospital network and firewalls to reach users and other systems,assumed,data/library/dependency_rules.csv (pattern from Willowmere's hand-built dependencies)
+R04,tag:feeds_from_ehr,ehr,always,Gets its orders or patient data from the EHR,assumed,data/library/dependency_rules.csv (pattern from Willowmere's hand-built dependencies)
+R05,hosted,internet,single_internet_line,"Hosted outside the hospital, so staff reach it over the internet line",assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (internet connection)
+R06,type:remote_access,internet,single_internet_line,Remote users come in over the internet line,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (internet connection)
+R07,type:outside_access,internet,single_internet_line,The outside party connects in over the internet line,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (internet connection)

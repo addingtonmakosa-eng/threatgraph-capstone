@@ -5,3 +5,6 @@ __pycache__/
 
 # hospital builder output (build logs and join reports of scratch / compiled builds)
 outputs/builds/
+
+# hospital profiles that describe a real organization stay off git (plan 4, lock-down)
+profiles/private/

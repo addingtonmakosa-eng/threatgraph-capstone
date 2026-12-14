@@ -1,0 +1,23 @@
+{
+  "dataset": "CMS Provider Data Catalog: Hospital General Information (xubh-q36u)",
+  "url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
+  "checked_on": "2026-12-13",
+  "rows": 5435,
+  "sha256_prefix": "ff2a82a7149975fb",
+  "names_checked": {
+    "Juniper Ridge Community Hospital": {
+      "facility_names_containing_JUNIPER": 0,
+      "facility_names_containing_RIDGE_COMMUNITY": [
+        "CROSSRIDGE COMMUNITY HOSPITAL (Wynne, AR): different name"
+      ],
+      "cities_containing_JUNIPER": 0,
+      "other_hits": [
+        "an address on Juniper Avenue (Slayton, MN): a street, not a hospital name"
+      ]
+    },
+    "Willowmere": {
+      "facility_names_containing_WILLOWMERE": 0
+    }
+  },
+  "result": "No real hospital has either name. The file itself is not stored (public, re-downloadable)."
+}

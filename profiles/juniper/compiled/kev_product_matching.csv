@@ -1,0 +1,127 @@
+scenario,product_id,kev_vendorProject,kev_product,cve_filter,decision,reason
+base,P-WIN11,Microsoft,Windows,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Win32k,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv1 server,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv1,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SMBv3,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DirectX Graphics Kernel (DXGKRNL),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DirectX,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Graphics Device Interface (GDI),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Graphics Component,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Enhanced Cryptographic Provider,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Internet Key Exchange (IKE) Service Extensions,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows Ancillary Function Driver for WinSock,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Ancillary Function Driver (afd.sys),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,DWM Core Library,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,SmartScreen Prompt,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Streaming Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Streaming Service Proxy,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows CNG Key Isolation Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Windows COM+ Event System Service,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Update Notification Manager,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,HTTP Protocol Stack,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,HTTP.sys,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Client-Server Run-time Subsystem (CSRSS),,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Task Scheduler,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,ATM Font Driver,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,WinVerifyTrust function,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Remote Desktop Services,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,MSHTML,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,XML Core Services,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,WordPad,,match,Windows operating system or a built-in Windows component
+base,P-WIN11,Microsoft,Input Method Editor (IME) Japanese,,match,Windows operating system or a built-in Windows component
+base,P-WINSRV,Microsoft,Windows,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Win32k,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv1 server,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv1,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SMBv3,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DirectX Graphics Kernel (DXGKRNL),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DirectX,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Graphics Device Interface (GDI),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Graphics Component,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Enhanced Cryptographic Provider,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Internet Key Exchange (IKE) Service Extensions,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows Ancillary Function Driver for WinSock,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Ancillary Function Driver (afd.sys),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,DWM Core Library,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,SmartScreen Prompt,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Streaming Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Streaming Service Proxy,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows CNG Key Isolation Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Windows COM+ Event System Service,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Update Notification Manager,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,HTTP Protocol Stack,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,HTTP.sys,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Client-Server Run-time Subsystem (CSRSS),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Task Scheduler,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,ATM Font Driver,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,WinVerifyTrust function,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Remote Desktop Services,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,MSHTML,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,XML Core Services,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,WordPad,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Input Method Editor (IME) Japanese,,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,P-WINSRV,Microsoft,Internet Information Services (IIS),,match,Windows operating system or a built-in Windows component (IIS: assumed web server for the portal)
+base,,Microsoft,Active Directory,,exclude,"Product we do not run (not in this hospital's profile): Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,,Microsoft,Kerberos Key Distribution Center (KDC),,exclude,"Product we do not run (not in this hospital's profile): Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,,Microsoft,Netlogon,,exclude,"Product we do not run (not in this hospital's profile): Active Directory, or a domain-controller service (KDC, Netlogon)"
+base,,Microsoft,Office,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Word,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Excel,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,PowerPoint,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Outlook,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Office Outlook,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Publisher,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Project,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Visual Basic for Applications (VBA),,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Office and WordPad,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,MSCOMCTL.OCX,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Skype for Business,,exclude,"Desktop Office apps are not in our step-2.2 product definition of Microsoft 365 (Exchange Online, Teams); reported, not counted"
+base,,Microsoft,Exchange Server,,exclude,On-premises Exchange; we use Exchange Online
+base,,Microsoft,Exchange,,exclude,On-premises Exchange; we use Exchange Online
+base,,Microsoft,Internet Explorer,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Internet Explorer Scripting Engine,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Edge and Internet Explorer,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Internet Explorer and Edge,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Edge,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,Silverlight,,exclude,Browser / plug-in not in our product list
+base,,Microsoft,SharePoint,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,SharePoint Server,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,".NET Framework, SharePoint, Visual Studio",,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,SQL Server,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,.NET Framework,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,.NET Core and Visual Studio,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Defender,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Malware Protection Engine,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Configuration Manager,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Open Management Infrastructure (OMI),,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Active Directory Federation Services,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Forefront Threat Management Gateway (TMG),,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Partner Center,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Power Pages,,exclude,Product we do not run (not in products.csv)
+base,,Microsoft,Microsoft,,exclude,Product we do not run (not in products.csv)
+office_variant,P-M365(variant),Microsoft,Office,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Word,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Excel,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,PowerPoint,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Outlook,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Office Outlook,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Publisher,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Project,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Visual Basic for Applications (VBA),,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Office and WordPad,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,MSCOMCTL.OCX,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+office_variant,P-M365(variant),Microsoft,Skype for Business,,match,Sensitivity variant: desktop Office apps counted as part of Microsoft 365 (not loaded)
+base,P-SCREENCONNECT,ConnectWise,ScreenConnect,,match,The remote support tool itself
+base,,SonicWall,SMA 100 Appliances,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,SMA100,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,SMA100 Appliances,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,SMA1000 Appliances,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,SMA1000 appliance,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,SSLVPN SMA100,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,,SonicWall,Secure Remote Access (SRA),,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,P-SONICWALL,SonicWall,SonicOS,,match,SonicOS is the firewall's operating system
+base,P-SONICWALL,SonicWall,SonicOS SSLVPN,,match,The SSL VPN built into SonicOS (our remote access)
+base,,SonicWall,SonicWall Email Security,,exclude,"Separate SonicWall product (SMA / SRA remote-access appliance or Email Security), not the firewall"
+base,P-TEAMVIEWER,TeamViewer,Desktop,,match,The TeamViewer desktop client and service
+base,,Microsoft,Hyper-V RemoteFX,,exclude,RemoteFX vGPU was removed from Windows and Hyper-V by updates in 2020-2021; not present on current Hyper-V hosts

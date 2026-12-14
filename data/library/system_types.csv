@@ -1,0 +1,19 @@
+type,system_id,default_name,description,internet_facing,tags,source_type,source_ref
+ehr,SYS-EHR,Electronic health record (EHR),"Clinical documentation, orders, results, registration, charge capture",false,staff_signin;on_vm,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+lab,SYS-LIS,Laboratory information system,Lab orders and results (EHR module),false,staff_signin;on_vm;feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+surgery,SYS-SURG,Surgical scheduling,Operating-room scheduling (EHR module),false,staff_signin;on_vm;feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+portal,SYS-PORTAL,Patient portal,Patient-facing web and app access to records and scheduling,true,staff_signin;on_vm;feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+pacs,SYS-PACS,Picture archiving and communication system (PACS),Medical image storage and viewing,false,staff_signin;on_vm;feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+pharmacy,SYS-PHARM,Pharmacy and automated dispensing,Dispensing cabinets and their server,false,staff_signin;on_vm;feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+meddev,SYS-MEDDEV,Medical-device network,Networked clinical devices such as infusion pumps,false,,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+phones,SYS-COMMS,Paging and VoIP phones,Phones and paging for care teams,false,staff_signin;on_vm,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+email,SYS-EMAIL,Email and collaboration,"Email, chat, file sharing",true,staff_signin,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+identity,SYS-AD,Sign-in / identity,"Sign-in for staff, servers and Microsoft 365",false,on_vm,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+remote_access,SYS-VPN,VPN / remote access,Remote access for staff and vendors,true,staff_signin,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+backups,SYS-BACKUP,Backups,Backup server and backup storage,false,staff_signin,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+servers,SYS-VIRT,Virtualization hosts,Hypervisor hosts that run most servers,false,staff_signin,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+clearinghouse,SYS-CLEARING,Claims clearinghouse connection (third party),"Claims, eligibility and e-prescribing exchange",true,feeds_from_ehr,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+firewall,SYS-FW,Firewalls and core network,Perimeter and internal firewalls; the hospital network,true,,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+workstations,SYS-WKS,Workstations,Clinical and office PCs,false,staff_signin,assumed,"data/hospital (Willowmere, hand-built): systems.csv"
+internet,SYS-INET,Internet connection,The line(s) to the internet provider; vendor-hosted and cloud systems are reached over it,false,,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (new system types)
+outside_access,SYS-OA-{PARTY},Outside access: {party_name} ({tool_name}),How an outside party connects in to support its systems,true,,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (new system types)

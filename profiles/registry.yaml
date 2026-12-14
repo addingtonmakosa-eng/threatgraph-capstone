@@ -1,0 +1,18 @@
+# Hospital databases the apps can show (docs/MULTI_HOSPITAL_PLAN.md 3.4). The sidebar switcher reads this file.
+# Willowmere is hand-built and never rebuilt; the builder adds or updates the other entries
+# (src/hospital/build_hospital.py --profile ...). Every hospital here is fictional.
+hospitals:
+- database: hospital
+  slug: willowmere
+  name: Willowmere Community Hospital
+  short: Willowmere
+  fictional_line: Willowmere is a fictional hospital modeled on a typical New Jersey community hospital.
+  data: data/hospital
+  built_by: hand (data/hospital CSVs; never rebuilt)
+- database: hospital-juniper
+  slug: juniper
+  name: Juniper Ridge Community Hospital
+  short: Juniper Ridge
+  fictional_line: Juniper Ridge is fictional, modeled on a typical rural critical access hospital.
+  data: profiles/juniper/compiled
+  built_by: compiled from profiles/juniper on 2026-12-13

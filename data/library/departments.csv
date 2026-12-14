@@ -1,0 +1,13 @@
+dept,service_id,name,criticality,criticality_source_type,evidence,source_type,source_ref,origin
+ED,SVC-ED,Emergency Department,5,assumed,Ascension: some hospitals diverted ambulances,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack,Willowmere
+INPT,SVC-INPT,Inpatient Care,5,assumed,Ascension: loss of electronic health records,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack,Willowmere
+SURG,SVC-SURG,Surgery,5,assumed,Ascension: surgical systems lost,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack,Willowmere
+PHARM,SVC-PHARM,Pharmacy and Medication Administration,5,assumed,Ascension: medication systems lost; Change Healthcare: prescriptions disrupted,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack; https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and,Willowmere
+LAB,SVC-LAB,Laboratory,4,assumed,Ascension: some lab systems lost,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack,Willowmere
+RAD,SVC-RAD,Radiology / Imaging,4,assumed,Assumed: imaging orders and results flow through the EHR and PACS,assumed,assumed,Willowmere
+COMMS,SVC-COMMS,Clinical Communications (paging and phones),4,assumed,Assumed: care-team paging and phones,assumed,assumed,Willowmere
+REG,SVC-REG,Registration and Scheduling,3,assumed,Assumed: patient registration runs in the EHR,assumed,assumed,Willowmere
+BILL,SVC-BILL,Billing and Claims,2,assumed,Change Healthcare: claims and payments disrupted nationwide,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and,Willowmere
+PORTAL,SVC-PORTAL,Patient Portal,1,assumed,"Assumed: patient messaging, results and scheduling online",assumed,assumed,Willowmere
+CLINIC,SVC-CLINIC,Outpatient Clinic,3,assumed,"Rural health clinic visits can be rescheduled for a few days, like registration and scheduling",assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions),rural addition
+SWING,SVC-SWING,Swing Beds / Long-term Care,4,assumed,"Patients in swing beds need medication and care records every shift, but are stable (below acute inpatient care)",assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions),rural addition

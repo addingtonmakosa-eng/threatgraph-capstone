@@ -1,0 +1,30 @@
+type,dept,evidence,evidence_type,source_type,source_ref
+ehr,ED,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,INPT,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,SURG,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,PHARM,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,LAB,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,RAD,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,REG,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+ehr,BILL,Ascension: hospitals lost access to electronic health records,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+lab,LAB,Ascension: some lab systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+surgery,SURG,Ascension: surgical systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+pharmacy,PHARM,Ascension: medication systems lost,case-study report,assumed,https://www.healthcareitnews.com/news/aha-h-isac-warn-hospitals-about-black-basta-following-ascension-cyberattack
+clearinghouse,BILL,Change Healthcare: claims and payments disrupted,case-study report,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+clearinghouse,PHARM,Change Healthcare: prescriptions disrupted,case-study report,assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+pacs,RAD,Assumed: images are stored and read in PACS,assumption,assumed,assumed
+phones,COMMS,Assumed: paging and phones run on the VoIP system,assumption,assumed,assumed
+phones,ED,Assumed: the ED relies on phones and paging to coordinate arrivals,assumption,assumed,assumed
+email,COMMS,Assumed: Teams chat and email used for non-urgent care-team messages,assumption,assumed,assumed
+portal,PORTAL,Assumed: the portal is the patient-facing service,assumption,assumed,assumed
+meddev,INPT,Assumed: infusion pumps on inpatient units,assumption,assumed,assumed
+meddev,SURG,Assumed: infusion pumps in the operating rooms,assumption,assumed,assumed
+workstations,ED,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+workstations,INPT,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+workstations,REG,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+workstations,BILL,Assumed: staff use workstations to deliver this service,assumption,assumed,assumed
+ehr,CLINIC,Clinic visits are documented and scheduled in the EHR,assumed,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions)
+workstations,CLINIC,Clinic staff use workstations for every visit,assumed,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions)
+ehr,SWING,"Swing-bed care is documented in the EHR (medication orders, care plans)",assumed,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions)
+workstations,SWING,Nurses chart on workstations every shift,assumed,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions)
+meddev,SWING,Infusion pumps and monitors are also used for swing-bed patients,assumed,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (rural additions)

@@ -41,9 +41,9 @@ def store_default_plan(database, data):
                            hq.service_reach(driver, database=database), database=database)
     plan_costs = pl.scenario_costs(costs.control_table(costs.components(data / "control_costs.csv")),
                                    DEFAULT_PLAN["case"])
-    plan = model.plan(plan_costs, DEFAULT_PLAN["cash_budget"], DEFAULT_PLAN["hours_limit"])
-    label = pl.save_plan(driver, plan, DEFAULT_PLAN["cash_budget"], DEFAULT_PLAN["hours_limit"], DEFAULT_PLAN["case"],
-                         database=database)
+    b = pl.hospital_budget(data)   # Willowmere: $250k / 1,000 h; compiled hospitals: their budget.json
+    plan = pl.budget_plan(model, plan_costs, b)
+    label = pl.save_plan(driver, plan, b["cash"], b["hours"], DEFAULT_PLAN["case"], database=database)
     driver.close()
     print(f"Stored snapshot 'planned': {label}")
     print(f"  funds {list(plan['funded']['control'])}; limit that bound: {plan['binding']}; after: {plan['after']}")

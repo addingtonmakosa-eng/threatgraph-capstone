@@ -339,3 +339,47 @@ ASCENSION = {
                 ("Healthcare Dive: Ascension cyberattack hurts 2024 earnings",
                  "https://www.healthcaredive.com/news/ascension-cyberattack-hurts-2024-earnings/727470/")],
 }
+
+
+# ---------------------------------------------------------------- each hospital's own budget (multi-hospital plan)
+WILLOWMERE_BUDGET = {"cash": 250_000.0, "own_hours": 1_000.0, "msp_hours": 0.0, "msp_rate": None,
+                     "verify_first": [], "verify_hours_each": 0}
+
+
+def hospital_budget(data_dir):
+    """The default budget for one hospital. Willowmere (hand-built, no budget.json): $250k cash and 1,000 staff
+    hours. A compiled hospital: its profile's cash, its own staff hours, the hours included in its outside IT
+    company's contract, that company's rate for extra hours, and its "verify first" defenses (unknown answers).
+    `hours` = own hours + the outside company's included hours (both are already paid for)."""
+    import json
+    from pathlib import Path
+    f = Path(data_dir) / "budget.json"
+    if not f.exists():
+        b = dict(WILLOWMERE_BUDGET)
+    else:
+        raw = json.loads(f.read_text())
+        b = {"cash": raw["cash_per_year"], "own_hours": raw["own_hours_per_year"], "msp_hours": raw["msp_hours_per_year"],
+             "msp_rate": raw["msp_rate"], "verify_first": raw["verify_first"], "verify_hours_each": raw["verify_hours_each"]}
+    b["hours"] = b["own_hours"] + b["msp_hours"]
+    b["verify_hours"] = len(b["verify_first"]) * b["verify_hours_each"]
+    return b
+
+
+def budget_plan(model, costs, budget, **kw):
+    """The planner's plan for one hospital's budget (plan D3 and section 4, chapter 7):
+    - defenses whose answer is "unknown" are not bought: each gets a "verify first" action (no cash, a few own
+      staff hours, taken off the top);
+    - extra hours beyond own + included outside-IT hours are bought from the outside IT company at its rate
+      (the planner's contractor option); for Willowmere there is no rate, so hours are a hard limit as before.
+    For Willowmere (no unknowns, no outside company) this is exactly model.plan(costs, 250_000, 1_000)."""
+    buyable = costs.drop(index=[c for c in budget["verify_first"] if c in costs.index])
+    plan = model.plan(buyable, budget["cash"], budget["hours"] - budget["verify_hours"],
+                      contractor_rate=budget["msp_rate"], **kw)
+    plan["verify_first"] = list(budget["verify_first"])
+    plan["verify_hours"] = budget["verify_hours"]
+    # hours split: own staff first, then the outside company's included hours, then bought hours
+    used = plan["hours_used"] + budget["verify_hours"]
+    plan["own_hours_used"] = min(used, budget["own_hours"])
+    plan["msp_included_hours_used"] = max(0.0, used - budget["own_hours"])
+    plan["msp_bought_hours"] = plan["contractor_hours"]
+    return plan

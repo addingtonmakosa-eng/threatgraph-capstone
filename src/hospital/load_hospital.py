@@ -103,7 +103,10 @@ def main():
                 for r in read("services.csv")]
     L.nodes("ClinicalService", services)
 
-    systems = [{**clean(r, drop=("system_id",)), "id": r["system_id"], "internet_facing": r["internet_facing"] == "true"}
+    # compiled hospitals add yes/no columns (vendor_runs, management_tool); store them as booleans too
+    flags = [k for k in ("vendor_runs", "management_tool") if k in read("systems.csv")[0]]
+    systems = [{**clean(r, drop=("system_id",)), "id": r["system_id"], "internet_facing": r["internet_facing"] == "true",
+                **{k: r[k] == "true" for k in flags if r.get(k)}}
                for r in read("systems.csv")]
     L.nodes("System", systems)
 
@@ -131,7 +134,9 @@ def main():
 
     # ---- Relationships ----
     print("Relationships:")
-    prov = lambda r: {"source_type": r["source_type"], "source_ref": r["source_ref"]}
+    # compiled hospitals carry derived_by (which rule, answer or override made the row, plan D5); copied when present
+    prov = lambda r: {"source_type": r["source_type"], "source_ref": r["source_ref"],
+                      **({"derived_by": r["derived_by"]} if r.get("derived_by") else {})}
     L.rels("(Hospital)-[:PROVIDES]->(ClinicalService)", "Hospital", "PROVIDES", "ClinicalService",
            [{"s": h["id"], "e": s["id"], "p": {"source_type": "assumed", "source_ref": "docs/PHASE2_PLAN.md"}}
             for h in hosp for s in services])
@@ -161,8 +166,15 @@ def main():
            + [{"s": r["control_id"], "e": s,
                "p": {**cref(r), "basis": "org-wide scope rule", "justification": r["scope_rule"]}}
               for r in controls for s in split(r.get("scope_added_system_ids"))])
+    # an "unknown" answer is stored as a gap (worst case) marked answer: 'unknown', so the best case can count it (D3)
     L.rels("(Control)-[:GAP_ON]->(System)", "Control", "GAP_ON", "System",
-           [{"s": r["control_id"], "e": s, "p": cref(r)} for r in controls for s in split(r["gap_system_ids"])])
+           [{"s": r["control_id"], "e": s,
+             "p": {**cref(r), **({"answer": "unknown"} if s in split(r.get("unknown_system_ids")) else {})}}
+            for r in controls for s in split(r["gap_system_ids"])])
+    if (DATA / "connects_to.csv").exists():   # compiled hospitals: which systems each outside party reaches
+        L.rels("(System)-[:CONNECTS_TO]->(System)", "System", "CONNECTS_TO", "System",
+               [{"s": r["system_id"], "e": r["target_system_id"], "p": {**prov(r), "justification": r["justification"]}}
+                for r in read("connects_to.csv")])
     L.rels("(Control)-[:ALIGNS_WITH]->(Mitigation)", "Control", "ALIGNS_WITH", "Mitigation",
            [{"s": r["control_id"], "e": m, "p": {"source_type": r["mitigation_link_source_type"],
                                                  "source_ref": "our mapping of control to ATT&CK mitigation"}}
@@ -195,7 +207,8 @@ def main():
         WITH c, COUNT { (c)-[:PROTECTS]->() } AS p, COUNT { (c)-[:GAP_ON]->() } AS g
         WHERE NOT ((c.status = 'implemented' AND p > 0 AND g = 0)
                 OR (c.status = 'partial' AND p > 0 AND g > 0)
-                OR (c.status = 'missing' AND p = 0 AND g > 0))
+                OR (c.status = 'missing' AND p = 0 AND g > 0)
+                OR (c.status = 'unknown' AND p = 0 AND g > 0))
         RETURN c.id AS id, c.status AS status, p AS protects, g AS gaps""")
     ok &= not rule_breaks
     print(f"  {'OK ' if not rule_breaks else 'BAD'} control status matches PROTECTS / GAP_ON rules"

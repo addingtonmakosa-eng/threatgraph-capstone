@@ -132,12 +132,43 @@ ORDER BY system
 """
 
 
-def technique_pairs(driver, techniques, orgwide=True, *, database):
+# Plan D4: on a system the vendor runs (vendor-hosted EHR, cloud email...), most attack steps are the vendor's job.
+# Only identity and access steps stay the hospital's: who can sign in, how, and from where. Base technique IDs;
+# their sub-techniques count too.
+IDENTITY_TECHNIQUES = {
+    "T1078",   # Valid Accounts
+    "T1133",   # External Remote Services
+    "T1199",   # Trusted Relationship
+    "T1110",   # Brute Force
+    "T1621",   # Multi-Factor Authentication Request Generation
+    "T1111",   # Multi-Factor Authentication Interception
+    "T1136",   # Create Account
+    "T1098",   # Account Manipulation
+    "T1556",   # Modify Authentication Process
+}
+VENDOR_RUNS_Q = "MATCH (s:System {vendor_runs: true}) RETURN collect(s.id) AS ids"
+
+
+def is_identity_step(technique_id):
+    return technique_id.split(".")[0] in IDENTITY_TECHNIQUES
+
+
+def technique_pairs(driver, techniques, orgwide=True, *, database, include_vendor=False):
     """One row per (system, technique) pair where the technique can run, with strict / lenient / ceiling flags.
 
     orgwide=False ignores the PROTECTS links added by the coverage audit: the "before the audit" numbers.
+    Pairs on vendor-run systems that are not identity/access steps are the vendor's (plan D4) and left out,
+    unless include_vendor=True (then a `responsibility` column says whose they are). Willowmere has no vendor-run
+    systems, so its pairs are unchanged.
     """
-    return run(driver, database, PAIRS_Q, techniques=sorted(techniques), orgwide=orgwide)
+    pairs = run(driver, database, PAIRS_Q, techniques=sorted(techniques), orgwide=orgwide)
+    vendor = set(run(driver, database, VENDOR_RUNS_Q)["ids"][0])
+    if not vendor:
+        return pairs
+    theirs = pairs["system"].isin(vendor) & ~pairs["technique"].map(is_identity_step)
+    if include_vendor:
+        return pairs.assign(responsibility=theirs.map({True: "vendor", False: "hospital"}))
+    return pairs[~theirs].reset_index(drop=True)
 
 
 def systems(driver, *, database):
@@ -363,3 +394,25 @@ def entry_doors(system_table, kev_rows, by_system, kev_paths, routes):
     num = [c for c in doors.columns if c != "name"]
     doors[num] = doors[num].fillna(0).astype(int)
     return doors.sort_values(["kev_internet", "likely_kev"], ascending=False)
+
+
+# ---------------------------------------------------------------- unknown answers: coverage as a range (plan D3)
+UNKNOWN_COVER_Q = """
+MATCH (c:Control)-[:GAP_ON {answer: 'unknown'}]->(s:System)
+MATCH (c)-[:ALIGNS_WITH]->(:Mitigation)-[:MITIGATES]->(t:Technique) WHERE t.id IN $techniques
+RETURN DISTINCT s.id AS system, t.id AS technique
+"""
+
+
+def best_case_flags(driver, pairs, *, database):
+    """For each pair: covered in the best case, i.e. if every "unknown" answer turned out to be "yes".
+    The worst case is the strict flag itself (unknown counts as missing)."""
+    extra = run(driver, database, UNKNOWN_COVER_Q, techniques=sorted(set(pairs["technique"])))
+    keys = set(zip(extra.get("system", []), extra.get("technique", [])))
+    return pairs["strict"] | pd.Series([k in keys for k in zip(pairs["system"], pairs["technique"])], index=pairs.index)
+
+
+def coverage_range(driver, pairs, *, database):
+    """(worst %, best %) on-the-system coverage. Equal when the hospital has no unknown answers (Willowmere)."""
+    best = best_case_flags(driver, pairs, database=database)
+    return round(float(100 * pairs["strict"].mean()), 1), round(float(100 * best.mean()), 1)

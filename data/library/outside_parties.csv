@@ -1,0 +1,6 @@
+party,party_name,reaches,justification,source_type,source_ref
+managed_it,Outside IT company,workstations;servers;identity;firewall;backups;email,"The outside IT company runs and supports the hospital's computers, servers and accounts",assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (outside remote-access parties)
+ehr_vendor,EHR vendor,ehr;lab,The EHR vendor supports the EHR and its modules,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (outside remote-access parties)
+imaging_vendor,Imaging vendor,pacs,The imaging vendor supports the image archive,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (outside remote-access parties)
+pharmacy_vendor,Pharmacy-cabinet vendor,pharmacy,The cabinet vendor supports the dispensing cabinets and their server,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (outside remote-access parties)
+biomed,Biomedical engineering contractor,meddev,The biomed contractor services the networked medical devices,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2 (outside remote-access parties)

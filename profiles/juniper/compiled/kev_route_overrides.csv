@@ -1,0 +1,2 @@
+cve,route,route_source,reason
+CVE-2024-53704,internet,KEV description,"CISA's KEV entry: SonicOS SSLVPN improper authentication lets a remote attacker bypass authentication (hijack an SSL VPN session). The SSL VPN is the internet-facing remote-access service, so it is usable from the internet. CTID maps its exploitation as Trusted Relationship / Exploitation for Credential Access."
