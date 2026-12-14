@@ -22,7 +22,7 @@ st.markdown("Some attack steps show up almost everywhere: many hacker groups and
             "the steps that disrupt patient care. The graph lets us measure importance from the hospital's point of view.")
 st.markdown("**How sure are we?** We re-ran the ranking 22 ways (different settings, and leaving out each attacker "
             "in turn). Encrypting files came first **every time**, and deleting backups third or fourth **every "
-            "time**. Stopping services **usually** stays near the top; it slips once, when one gang is left out.")
+            "time**. Stopping services **usually** stays near the top; it slips when one ransomware strain is left out.")
 c.simple_table(["Attack step", "Rank in general", "Rank for hospital ransomware"],
                [[scenes.STEPS[i], f"#{rank[i]['pagerank_rank']}", f"#{rank[i]['ppr_rank']}"] for i in scenes.WATCH])
 
@@ -35,8 +35,8 @@ c.how_the_graph_found_this(
     "numbers (`T1486`: #35 → #1; `T1490`: #58 → #3; `T1489`: #66 → #4). A table can count uses; only the graph can "
     "pass importance along chains of connections. **Robustness** (`notebooks/Validation.ipynb`, check 9): damping "
     "0.75 / 0.85 / 0.95 and leaving out each of the 19 seeds: `T1486` is #1 and `T1490` #3–4 in all 22 runs; "
-    "`T1489` drops to #11 when Akira is left out, because Akira is in the seeds three times (the group and two "
-    "of its tools), so removing it removes a large share of the starting weight.",
+    "`T1489` drops to #11 without the strain Akira _v2 (#7 without INC Ransomware). Akira is in the seeds three "
+    "times (the group `G1024` and its strains `S1129` and `S1194`), which gives its techniques extra weight.",
     """
 // general importance
 CALL gds.pageRank.stream('tg_pagerank', {dampingFactor: 0.85, maxIterations: 20, tolerance: 1e-7, concurrency: 1})

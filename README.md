@@ -13,6 +13,8 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 - `story/`: the presentation app, ThreatGraph as an 8-chapter visual story about Willowmere Community Hospital (`docs/STORY_APP_PLAN.md`)
 - `app/`: the full analyst tool (Security officer and Executive views; git tag `full-version-app`)
 - `docs/`: proposal, plans, findings (`FINDINGS_SUMMARY.md`), demo script
+- `profiles/`: one folder per compiled hospital (`profile.yaml` → `compiled/`), `registry.yaml` (the sidebar's list);
+  `profiles/private/` (wizard output, never committed). `data/library/`: the shared rules the compiler uses
 
 ## Run
 ```bash
@@ -20,8 +22,32 @@ DAV-6500 Capstone, Fall 2026. Team: Addington Makosa, Nicolette Mtisi.
 ~/capstone-venv/bin/python src/load_neo4j.py data/processed      # reads the Neo4j login from .env
 ~/capstone-venv/bin/streamlit run story/Home.py                  # the presentation app (after the setup below)
 ~/capstone-venv/bin/streamlit run app/Home.py                    # the full analyst tool
-~/capstone-venv/bin/python story/smoke_test.py                   # story app checks (no browser)
+~/capstone-venv/bin/python story/smoke_test.py                   # story app checks for Willowmere (no browser)
+~/capstone-venv/bin/python story/smoke_any.py                    # invariant checks for every other hospital
 ```
+
+## Set up a hospital
+Willowmere (database `hospital`) is hand-built and is never rebuilt. Every other hospital is **compiled** from one
+answer file and gets its own database `hospital-<slug>`; the story app's sidebar switches between them.
+All hospitals are fictional: check a new name against the CMS Hospital General Information list first.
+
+**In the app:** *More → Set up a hospital*. Pick a template, answer the questions ("don't know" is always allowed),
+tick the CMS name check, press **Build** (about 15 s). It writes `profiles/private/<slug>/profile.yaml` (sensitive,
+never committed), builds the database, registers it and shows the health check.
+
+**From the command line** (what the wizard runs):
+```bash
+~/capstone-venv/bin/python src/hospital/compile_profile.py profiles/juniper                     # profile → CSVs + compile_report.md
+~/capstone-venv/bin/python src/hospital/build_hospital.py --database hospital-juniper --profile profiles/juniper
+~/capstone-venv/bin/python src/hospital/check_isolation.py                                     # after every build
+~/capstone-venv/bin/python story/smoke_any.py --database hospital-juniper                       # invariant checks
+~/capstone-venv/bin/python src/queries/golden.py --database hospital-juniper                    # propose golden numbers
+~/capstone-venv/bin/python src/queries/board.py --database hospital-juniper                     # board summary PDF
+~/capstone-venv/bin/python src/hospital/build_hospital.py --database hospital-juniper --drop    # remove it again
+```
+Reports land in `outputs/builds/<database>/` (build log, `health.md`, board summary). A person reads the proposed
+`outputs/golden/<database>.json` once and fills in `approved_by`; from then on `smoke_any.py` fails if a number moves.
+The builder refuses `hospital` and `neo4j`; the apps refuse Neo4j's default password and only listen on localhost.
 
 ## Setup on a new laptop
 

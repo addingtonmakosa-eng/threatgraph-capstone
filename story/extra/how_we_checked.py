@@ -15,8 +15,8 @@ EXPLAIN = {
        "just its 5 nearest neighbours) Play's and Medusa's nearest groups fall outside the four, so chapter 5 shows "
        "the graded setting and says so.",
     9: "Encrypting files stays #1 and deleting backups #3–4 whatever we change; stopping services slips to #11 when "
-       "the Akira gang is left out, because Akira appears three times among the starting points, so chapter 4 says "
-       "'usually' for that one.",
+       "one Akira strain is left out, because Akira appears three times among the starting points, so chapter 4 "
+       "says 'usually' for that one.",
     11: "Picking defenses one at a time found 124 of the best possible 125 attack steps for a top three: 99% of the "
         "best, not the best itself, so we call it near-optimal.",
     14: "For Juniper Ridge, the most exposed *department* (Pharmacy) is in the top 3 under every weighting, but the "
@@ -55,8 +55,8 @@ for _, r in pend.iterrows():
 st.subheader("A result that is closer than it looks")
 st.markdown("Our healthcare ranking found 80% of the attack steps that government ransomware warnings list among "
             "its top 20. That beats the general ranking (60%), but a much simpler count, how many of the hospital "
-            "gangs use each step, scores **79%**. The graph method wins by a hair on this test. Its value is that "
-            "it also ranks the steps no gang uses directly, through their tools.")
+            "gangs use each step, scores **79%**. So the gain comes from looking at the attackers that hit hospitals, "
+            "not from the graph method itself; the graph's advantage is that one query does it on every hospital.")
 
 st.subheader("Every check")
 show = v[["check", "area", "what", "status"]].rename(columns=str.capitalize)

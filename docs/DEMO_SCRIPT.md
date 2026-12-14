@@ -27,6 +27,7 @@ The old click-path for the full analyst tool (`app/`) is in git history (tag `fu
 4. **Warm the app:** click through all 8 chapters once with **Next →**. First visits take under 0.3 s each
    (chapter 5 about 2.5 s while it arranges the families); after that every chapter opens instantly.
 5. In chapter 7, leave every switch **off** (if you played with them, reload the page).
+   In the sidebar, **Hospital** must say **Willowmere Community Hospital**.
 6. Go back to **chapter 1**. Close other tabs and notifications.
 7. **No internet needed.** Only chapter 8's "Check for new warnings" button tries to go online. It is safe
    to press: offline it says "No internet connection right now" and everything keeps working.
@@ -113,6 +114,16 @@ track progress on the fixes. The line here is a plan, not a measurement: only to
 
 **Close:** "So the graph turns separate public data into answers a hospital can act on: what matters, where it
 spreads, and what to fix first."
+
+## 6. Optional: a second hospital, about 40 s (only if time allows, or for questions)
+**Click:** sidebar → **Hospital** → *Juniper Ridge Community Hospital*, then chapter 6; then *More → Compare hospitals*.
+**Say:** "Same threats, same queries, a different hospital: 25 beds, a hosted EHR, an outside IT company. Its weak
+point isn't a login server: it's **one internet line**. Every hospital here is fictional." On the compare page:
+"three of its four outside companies connect in without confirmed multi-factor login, a way in that needs no flaw."
+**Number:** 16 systems, all 9 departments (internet line down).
+Switch back to Willowmere before the next question. Backups: `outputs/story_videos/juniper_*.mp4`.
+If asked how sure: Juniper's most exposed *system* holds under 70% of weightings, so we name its department
+(Pharmacy, every weighting) instead; its plan is 0.23 points short of the exact best (*More → How we checked our work*).
 
 ## Timing
 

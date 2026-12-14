@@ -14,11 +14,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from load_neo4j import load_env  # noqa: E402
 
 
+DEFAULT_PASSWORDS = ("neo4j", "password")   # Neo4j's factory login and the most common placeholder
+
+
 def connect():
     """Open a driver using NEO4J_URI / NEO4J_USER / NEO4J_PASSWORD from .env, and check it works."""
     load_env()
     if os.environ.get("NEO4J_PASSWORD", "") in ("", "PUT_YOUR_PASSWORD_HERE"):
         raise RuntimeError("Set NEO4J_PASSWORD in the project .env file first.")
+    # Lock-down (multi-hospital plan, Block D): refuse Neo4j's factory passwords. The message never shows the password.
+    if os.environ["NEO4J_PASSWORD"].strip().lower() in DEFAULT_PASSWORDS:
+        raise RuntimeError("NEO4J_PASSWORD is a Neo4j default password. Change it in Neo4j and in .env first.")
     driver = GraphDatabase.driver(
         os.environ.get("NEO4J_URI", "bolt://localhost:7687"),
         auth=(os.environ.get("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"]),

@@ -1,10 +1,10 @@
 # ThreatGraph: How we validated
 
-*Notebook: `notebooks/Validation.ipynb` (runs top to bottom in about 40 s). Table: `outputs/validation_summary.csv`. Run Dec 8, 2026 on ATT&CK v20.1, Neo4j / GDS 2026.10.2.*
+*Notebook: `notebooks/Validation.ipynb` (runs top to bottom in about 40 s). Table: `outputs/validation_summary.csv`. Run Dec 13, 2026 on ATT&CK v20.1, Neo4j / GDS 2026.10.2; section F added for the second hospital.*
 
-**Approach.** Each check states the claim, the method, and a threshold fixed *before* the result was seen. Nothing was tuned afterwards. The notebook uses the graded notebook's exact GDS settings. Our queries run in Neo4j **read transactions**, so the database would refuse a write. A before/after fingerprint (counts plus the stored PageRank, PPR and Louvain values) shows both databases unchanged.
+**Approach.** Each check states the claim, the method, and a threshold fixed *before* the result was seen (one exception, marked: check 14). Nothing was tuned afterwards. The notebook uses the graded notebook's exact GDS settings. Our queries run in Neo4j **read transactions**, so the database would refuse a write. A before/after fingerprint (counts plus the stored PageRank, PPR and Louvain values) shows the databases unchanged (`neo4j` and `hospital`; `hospital-juniper` in section F).
 
-**Result: 8 PASS · 3 FAIL · 1 PENDING (manual).**
+**Result: 9 PASS · 5 FAIL · 1 PENDING (manual).** Checks 1–12: 8 / 3 / 1. Section F (Juniper Ridge): 1 PASS, 2 FAIL.
 
 | # | What we tested | How | Threshold | Result | |
 |---|---|---|---|---|---|
@@ -19,12 +19,26 @@
 | 9 | PPR headline is robust | damping 0.75 / 0.85 / 0.95; leave each of the 19 seeds out | T1486, T1490, T1489 stay top 10 in all 22 runs; ≥ 7/10 overlap | T1486 always #1, T1490 #3–4; **T1489 falls to #11 without Akira _v2**; overlap ≥ 8 | **FAIL** |
 | 10 | PPR matches the real world | precision@20 vs the 111 techniques in 8 CISA #StopRansomware advisories | PPR above global PageRank and group count | PPR **0.80** vs 0.60 and 0.60 (random 0.16) | **PASS** |
 | 11 | Greedy top-3 defenses | brute force over all 13,244 sets of 3 of 44 mitigations | greedy = optimum | greedy 124 (42.5%), **optimum 125 (42.8%)** | **FAIL** |
-| 12 | Budget planner | all 2^14 subsets under $250k and 1,000 h (likely costs) | gap < 0.01 pp | greedy = optimum (C08, C17, C20, C22: 49.0% risk, 51.7% on system); also optimal at all 12 other budget/hour combinations tried | **PASS** |
+| 12 | Budget planner | all 2^14 subsets under $250k and 1,000 h (likely costs) | gap < 0.01 pp | greedy = optimum (C08, C17, C20, C22: 49.0% risk, 51.7% on system); also optimal at all 12 budget/hour combinations tried (the grid includes $250k / 1,000 h) | **PASS** |
+
+### F. A second hospital (multi-hospital gate G3; Juniper Ridge, `hospital-juniper`)
+Thresholds written in the notebook before the checks ran. Read-only; `hospital-juniper`'s fingerprint is equal before and after.
+
+| # | What we tested | How | Threshold | Result | |
+|---|---|---|---|---|---|
+| 13 | Juniper's headlines come from the data | five numbers recomputed a different way: departments needing the most-needed system (pandas), the weak-point ripple (networkx walk), the newest matching flaw (pandas sort), the route hop by hop (separate Cypher), verify-first list and plan cash | every number identical to the story app | **7 of 7 identical** (route CVE-2024-53704 → Emergency; ripple of the internet line 16 systems / 9 departments; newest flaw CVE-2026-19868; verify first C08, C10, C17) | **PASS** |
+| 14 | "Most exposed" is stable for Juniper | 1,000 random weightings of the five exposure factors (seed 0) | top system and top department each in the top 3 in ≥ 80% | Pharmacy (department) **100%**; virtual servers (system) **70%** | **FAIL** |
+| 15 | Juniper's budget plan | every subset of the candidate defenses ($60k, 150 own + 100 IT-company hours, extra hours at the GSA rate; unknowns verified, not bought) | gap < 0.01 pp | greedy C22, C20, C03 = 40.82% risk; **optimum C16, C20, C22 = 41.05%**; gap 0.23 pp | **FAIL** |
+
+Not recomputed independently: Juniper's coverage percentages (an independent version would rewrite the same platform and vendor rules). They rest on check 15 and on `src/hospital/g1b_check.py` (the compiler reproduces Willowmere's hand-built pairs, 358 of 358, by construction).
 
 ## What the failures mean (and what we change in how we say things)
 - **Check 4 (similarity cluster).** The cluster holds at the graded setting (topK 10) and at 20. At topK 5, Play's and Medusa's nearest neighbours lie outside the profile (Medusa's nearest is BlackByte, as 5.1 already says). The degreeCutoff changes nothing. *Say:* "near neighbours, and always in the same Louvain community" (check 5), not "each other's closest matches".
 - **Check 9 (PPR).** Encrypting files (#1) and deleting backups (#3–4) are robust to damping and to every seed. **Service Stop's #4 depends on one strain** (Akira _v2: #11 without it; #7 without INC Ransomware). Akira enters the seeds three times (S1129, S1194, G1024), which gives its techniques extra weight. *Say:* "#4 stop services" is sensitive to the seed list.
 - **Check 11 (greedy top 3).** Greedy is near-optimal, not optimal: 124 vs 125 techniques (99.2% of the best). The best trio is **Privileged Account Management + Network Intrusion Prevention + Audit**, which leaves out User Account Management, greedy's first pick. Greedy is also 2 short at k = 2, and optimal at k = 1, 4 and 5. *Say:* 42.5% is greedy's coverage; the true optimum is 42.8%. The recommendation (Privileged Account Management in every top 3) stands.
+
+- **Check 14 (Juniper exposure).** The most exposed *department* (Pharmacy) is robust; the most exposed *system* is not (virtual servers 70%; we have not established why). *Say:* the Juniper story names the department; the Compare page shows the system with its 70%. Not a blind threshold: the build's health check had shown 70% before it was written.
+- **Check 15 (Juniper planner).** With cash as the limit and extra hours bought from the IT company, one-at-a-time picking is 0.23 points short of the best set (it buys MFA, C03, where the optimum buys vulnerability remediation, C16). Willowmere's plan was exact (check 12), where staff hours, not cash, were the binding limit; whether that difference is the cause is not tested. *Say:* "a quick rule, close to the best"; Juniper's chapter 7 prints the gap.
 
 ## Caveats on the passes
 - **Check 10:** PPR beats the generic rankings, but a simple count of **how many of the 19 seeds use a technique** does as well (0.79 at @20; 0.67 vs 0.60 at @50). The gain comes from the healthcare focus, not from the random walk itself. Also, ATT&CK's strain entries cite some of the same advisories, so the benchmark is mostly, not fully, independent.
