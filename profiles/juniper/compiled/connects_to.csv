@@ -1,0 +1,11 @@
+system_id,target_system_id,justification,derived_by,source_type,source_ref
+SYS-OA-MANAGEDIT,SYS-WKS,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-MANAGEDIT,SYS-VIRT,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-MANAGEDIT,SYS-AD,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-MANAGEDIT,SYS-FW,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-MANAGEDIT,SYS-BACKUP,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-MANAGEDIT,SYS-EMAIL,"The outside IT company runs and supports the hospital's computers, servers and accounts",library,assumed,data/library/outside_parties.csv
+SYS-OA-EHRVENDOR,SYS-EHR,The EHR vendor supports the EHR and its modules,library,assumed,data/library/outside_parties.csv
+SYS-OA-EHRVENDOR,SYS-LIS,The EHR vendor supports the EHR and its modules,library,assumed,data/library/outside_parties.csv
+SYS-OA-IMAGINGVENDOR,SYS-PACS,The imaging vendor supports the image archive,library,assumed,data/library/outside_parties.csv
+SYS-OA-PHARMACYVENDOR,SYS-PHARM,The cabinet vendor supports the dispensing cabinets and their server,library,assumed,data/library/outside_parties.csv

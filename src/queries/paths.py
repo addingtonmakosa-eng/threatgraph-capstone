@@ -109,25 +109,25 @@ EXAMPLES = {
 }
 
 
-def kev_paths(driver, profile_ids):
+def kev_paths(driver, profile_ids, *, database):
     """Every (flaw, technique, hub) path the strict rule leaves uncovered that reaches a criticality-5 service."""
-    return run(driver, KEV_PATHS_Q, profile=sorted(profile_ids))
+    return run(driver, database, KEV_PATHS_Q, profile=sorted(profile_ids))
 
 
-def cve_mappings(driver, cve, entry, profile_ids):
+def cve_mappings(driver, cve, entry, profile_ids, *, database):
     """Every CTID mapping for a flaw, and how each technique fares on the entry system."""
-    return run(driver, CVE_MAPPINGS_Q, cve=cve, entry=entry, profile=sorted(profile_ids), seeds=profile.SEED_IDS)
+    return run(driver, database, CVE_MAPPINGS_Q, cve=cve, entry=entry, profile=sorted(profile_ids), seeds=profile.SEED_IDS)
 
 
-def example_detail(driver, ex):
+def example_detail(driver, ex, *, database):
     """Every hop of one example path, pulled from the graph (one row)."""
-    return run(driver, EXAMPLE_DETAIL_Q, seeds=profile.SEED_IDS,
+    return run(driver, database, EXAMPLE_DETAIL_Q, seeds=profile.SEED_IDS,
                **{k: ex[k] for k in ["cve", "technique", "entry", "hub", "system", "service"]})
 
 
-def hop_coverage(driver, ex):
+def hop_coverage(driver, ex, *, database):
     """The example technique on each hop: controls covering it, and uncovered profile techniques there."""
-    return run(driver, HOP_COVERAGE_Q, systems=[ex["entry"], ex["hub"], ex["system"]], technique=ex["technique"])
+    return run(driver, database, HOP_COVERAGE_Q, systems=[ex["entry"], ex["hub"], ex["system"]], technique=ex["technique"])
 
 
 RED, BLUE, GREEN, GREY = "#f4cccc", "#cfe2f3", "#d9ead3", "#eeeeee"

@@ -17,6 +17,7 @@ STORY = Path(__file__).resolve().parent
 PROJECT = STORY.parent
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from queries import registry  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import story as story_q  # noqa: E402
 
@@ -80,6 +81,8 @@ DEPARTMENTS = {
     "SVC-REG": ("Registration", "📋"), "SVC-BILL": ("Billing", "💳"), "SVC-COMMS": ("Phones and paging", "📞"),
     "SVC-PORTAL": ("Patient portal", "💻"),
 }
+# Names for other hospitals' departments and systems. Kept apart: Willowmere's pages count DEPARTMENTS and SYSTEMS.
+MORE_DEPARTMENTS = {"SVC-CLINIC": ("Clinic", "🩹"), "SVC-SWING": ("Swing beds", "🛌")}   # data/library/departments.csv
 SYSTEMS = {
     "SYS-AD": "Login system", "SYS-EHR": "Patient records", "SYS-VIRT": "Virtual servers",
     "SYS-FW": "Firewall and network", "SYS-VPN": "Remote access (VPN)", "SYS-WKS": "Staff computers",
@@ -88,10 +91,23 @@ SYSTEMS = {
     "SYS-EMAIL": "Email", "SYS-COMMS": "Phone system", "SYS-BACKUP": "Backups",
     "SYS-CLEARING": "Claims connection",
 }
+MORE_SYSTEMS = {   # system types added for other hospitals (data/library/system_types.csv)
+    "SYS-INET": "Internet line", "SYS-OA-MANAGEDIT": "IT company access", "SYS-OA-EHRVENDOR": "EHR vendor access",
+    "SYS-OA-IMAGINGVENDOR": "Imaging vendor access", "SYS-OA-PHARMACYVENDOR": "Pharmacy vendor access",
+    "SYS-OA-BIOMED": "Biomed access",
+}
 # Defenses (the hospital's controls) in everyday words.
 DEFENSES = {
     "C03": "Multi-factor login", "C04": "Security training", "C06": "Removing old accounts",
     "C08": "Offsite backups", "C09": "No shared passwords", "C10": "Separate admin accounts",
+}
+MORE_DEFENSES = {   # the other defenses, for hospitals whose routes and plans use them
+    "C01": "Patching", "C02": "Email filtering", "C05": "Encrypted connections", "C07": "Response plan",
+    "C11": "Vendor contracts", "C12": "Device inventory", "C13": "Vendor flaw reports",
+    "C14": "Vendor incident reports", "C15": "Break-in testing", "C16": "Fixing test findings",
+    "C17": "Protective software", "C18": "Intrusion blocking", "C19a": "Network zones",
+    "C19b": "Device access control", "C20": "Central logging", "C21": "Response drills",
+    "C22": "Locked-down settings",
 }
 CORE_SYSTEMS = ["SYS-FW", "SYS-AD", "SYS-VIRT"]     # the three single points of failure (Hospital_Layer.ipynb)
 
@@ -102,7 +118,7 @@ CODE_PATTERN = re.compile(
     r"|[MGSC]\d{4}"                    # ATT&CK mitigations, groups, software, campaigns
     r"|C\d{1,2}[ab]?"                  # our control IDs (C19a)
     r"|(SYS|SVC|REQ|HHS)-[A-Z0-9-]+"   # hospital-layer IDs
-    r"|NJ-CH-250)\b")
+    r"|NJ-CH-250|PA-CAH-25)\b")
 
 
 def find_codes(text):
@@ -164,9 +180,36 @@ def style():
     st.markdown(STYLE, unsafe_allow_html=True)
 
 
+def hospital_info(database):
+    """Name, short name and the fictional-hospital line of one registered hospital (profiles/registry.yaml)."""
+    return registry.entry(database)
+
+
+def is_hand_built(database):
+    """Willowmere (`hospital`) keeps its hand-drawn pictures; every other hospital gets the drawn-by-rule ones."""
+    return database == registry.DEFAULT_DATABASE
+
+
+def chapters(database):
+    """The 8 chapters with this hospital's name in the titles (Willowmere: exactly CHAPTERS)."""
+    if is_hand_built(database):
+        return CHAPTERS
+    short = hospital_info(database)["short"]
+    out = list(CHAPTERS)
+    out[0] = (CHAPTERS[0][0], f"Meet {short}", "What does a hospital run on?")
+    out[7] = (CHAPTERS[7][0], CHAPTERS[7][1], f"How does {short} use the graph every month?")
+    return out
+
+
+def fictional_line(database):
+    if is_hand_built(database):
+        return FICTIONAL_LINE
+    return hospital_info(database)["fictional_line"] + " All threat data is real (MITRE ATT&CK, CISA)."
+
+
 def chapter_header(n):
     """Kicker ('Chapter 3 of 8'), title and the chapter's question."""
-    _, title, question = CHAPTERS[n - 1]
+    _, title, question = chapters(database())[n - 1]
     st.markdown(f'<div class="tg-kicker">Chapter {n} of {len(CHAPTERS)}</div>', unsafe_allow_html=True)
     st.title(title)
     st.markdown(f'<div class="tg-question">{question}</div>', unsafe_allow_html=True)
@@ -243,6 +286,16 @@ def coming_in(step, what):
 
 
 # ---------------------------------------------------------------- data (read-only, hospital database)
+def database():
+    """The hospital database this session shows: st.session_state["database"], default 'hospital' (Willowmere).
+
+    Checked by db.hospital_db, so it can never be 'neo4j'. Every cached function below takes this name as its
+    first argument, so Streamlit's cache is keyed by hospital: switching hospitals can never reuse another
+    hospital's results (docs/MULTI_HOSPITAL_PLAN.md, section 4).
+    """
+    return db.hospital_db(st.session_state.get("database", registry.DEFAULT_DATABASE))
+
+
 @st.cache_resource(show_spinner="Connecting to the graph database…")
 def driver():
     """One Neo4j connection for the whole app (login from the project .env file)."""
@@ -250,87 +303,223 @@ def driver():
 
 
 @st.cache_data(show_spinner=False)
-def department_systems():
+def department_systems(database):
     """Chapter 1: (system, department) pairs, System -[:SUPPORTS]-> ClinicalService."""
-    return story_q.department_systems(driver()).to_dict("records")
+    return story_q.department_systems(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def source_totals():
+def source_totals(database):
     """Chapter 2: dots and connections per source and the joins between sources."""
-    t = story_q.source_totals(driver())
+    t = story_q.source_totals(driver(), database=database)
     return t | {"join_types": t["join_types"].to_dict("records")}
 
 
 @st.cache_data(show_spinner=False)
-def slice_graph():
+def slice_graph(database):
     """Chapter 2: the representative slice, every connection checked against the graph."""
-    return story_q.slice_graph(driver()).to_dict("records")
+    return story_q.slice_graph(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def attack_path(key):
+def attack_path(database, key):
     """Chapter 3: one worked example ('fortinet' or 'clfs'), every hop from the graph."""
-    return story_q.attack_path(driver(), key)
+    return story_q.attack_path(driver(), key, database=database)
 
 
 @st.cache_data(show_spinner="Working out what depends on what…")
-def weak_point():
+def weak_point(database):
     """Chapter 6: what stops if the login system goes down, the mutual dependency, and the department
     exposure ranking (same scoring as notebooks/Hospital_Layer.ipynb)."""
     d = driver()
-    systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
-    cycles = story_q.mutual_dependencies(d).to_dict("records")
-    _, services, top3 = story_q.exposure_ranking(d)
+    systems_hit, departments_hit = story_q.impact(d, "SYS-AD", database=database)
+    cycles = story_q.mutual_dependencies(d, database=database).to_dict("records")
+    _, services, top3 = story_q.exposure_ranking(d, database=database)
     return {"systems_hit": systems_hit, "departments_hit": departments_hit, "cycles": cycles,
             "services": services.reset_index()[["service", "name", "score", "rank"]].to_dict("records"),
             "top3_share": top3.to_dict()}
 
 
 @st.cache_data(show_spinner="Ranking attack steps with PageRank…")
-def technique_rankings():
+def technique_rankings(database):
     """Chapter 4: PageRank and Personalized PageRank for every attack step (graded notebook settings)."""
-    return story_q.technique_rankings(driver()).to_dict("index")
+    return story_q.technique_rankings(driver(), database=database).to_dict("index")
 
 
 @st.cache_data(show_spinner="Grouping hacker groups by playbook…")
-def group_families():
+def group_families(database):
     """Chapter 5: Louvain families on the Node Similarity graph (graded notebook settings)."""
-    members, links = story_q.group_families(driver())
+    members, links = story_q.group_families(driver(), database=database)
     return members.to_dict("records"), links.to_dict("records")
 
 
 @st.cache_data(show_spinner="Arranging the families…")
-def gangs_scene():
+def gangs_scene(database):
     """Chapter 5's picture (arranging the lines without crossings takes a moment, so it is kept)."""
     import scenes
-    return scenes.gangs_alike(*group_families())
+    return scenes.gangs_alike(*group_families(database))
 
 
 @st.cache_resource(show_spinner="Working out what each defense covers…")
-def defense_model():
+def defense_model(database):
     """Chapter 7: the planner's coverage model (cache_resource: it holds arrays), levels, plan and ceiling."""
-    return story_q.defense_model(driver())
+    return story_q.defense_model(driver(), database=database)
 
 
 @st.cache_data(show_spinner=False)
-def new_warning():
+def new_warning(database):
     """Chapter 8: the VMware login flaw, its product and system, and what it reaches."""
-    return story_q.new_warning(driver())
+    return story_q.new_warning(driver(), database=database)
 
 
 @st.cache_data(show_spinner=False)
-def snapshots():
+def snapshots(database):
     """Chapter 8: the stored coverage snapshots (baseline measured; plan simulated)."""
     from queries import scorecard
-    return scorecard.snapshots(driver()).to_dict("records")
+    return scorecard.snapshots(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def hospital_map():
+def hospital_map(database):
     """Departments, systems and the connections between them, from the hospital database.
     Returns plain lists, so they cache cleanly and feed the graph-animation component."""
     d = driver()
-    supports = hq.run(d, "MATCH (s:System)-[:SUPPORTS]->(c:ClinicalService) RETURN s.id AS system, c.id AS service")
-    depends = hq.run(d, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
+    supports = hq.run(d, database, "MATCH (s:System)-[:SUPPORTS]->(c:ClinicalService) RETURN s.id AS system, c.id AS service")
+    depends = hq.run(d, database, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
     return supports.to_dict("records"), depends.to_dict("records")
+
+
+# ---------------------------------------------------------------- any hospital (drawn by rule; plan section 4)
+@st.cache_data(show_spinner="Finding the most likely attack route…")
+def best_route(database):
+    """Chapter 3: the route the rules pick (src/queries/story.py best_route), with every hop; None if none."""
+    r = story_q.best_route(driver(), database=database)
+    return None if r is None else story_q.route_path(driver(), r, database=database)
+
+
+@st.cache_data(show_spinner=False)
+def door_routes(database):
+    """Chapter 3: outside parties that connect in without (known) MFA, and where each door leads."""
+    return story_q.door_routes(driver(), database=database).to_dict("records")
+
+
+@st.cache_data(show_spinner="Working out what depends on what…")
+def weak_point_any(database):
+    """Chapter 6 for any hospital: the centre by rule, what stops, loops, the exposure ranking."""
+    d = driver()
+    centre, network = story_q.weak_point_centre(d, database=database)
+    systems_hit, departments_hit = story_q.impact(d, centre, database=database)
+    cycles = story_q.mutual_dependencies(d, database=database).to_dict("records")
+    _, services, top3 = story_q.exposure_ranking(d, database=database)
+    return {"centre": centre, "network": network, "systems_hit": systems_hit, "departments_hit": departments_hit,
+            "cycles": cycles, "services": services.reset_index()[["service", "name", "score", "rank"]].to_dict("records"),
+            "top3_share": top3.to_dict(), "ranking": story_q.failure_ranking(d, database=database).to_dict("records")}
+
+
+@st.cache_data(show_spinner=False)
+def newest_flaw(database):
+    """Chapter 8 for any hospital: the newest matching flaw, picked by query; None if none."""
+    return story_q.newest_flaw(driver(), database=database)
+
+
+@st.cache_resource(show_spinner="Working out what each defense covers…")
+def defense_model_any(database):
+    """Chapter 7 for any hospital: this hospital's own budget, unknown answers as a range and verify-first."""
+    return story_q.defense_model_any(driver(), database=database)
+
+
+@st.cache_data(show_spinner=False)
+def system_names(database):
+    """{system id: name in the database} (for systems without a short everyday name)."""
+    return hq.run(driver(), database, "MATCH (s:System) RETURN s.id AS id, s.name AS name").set_index("id")["name"].to_dict()
+
+
+def system_label(database, sid):
+    return SYSTEMS.get(sid) or MORE_SYSTEMS.get(sid) or system_names(database).get(sid, sid)
+
+
+def dept_label(sid):
+    return DEPARTMENTS.get(sid) or MORE_DEPARTMENTS.get(sid, (sid, "🏥"))
+
+
+def defense_label(cid, fallback=None):
+    return DEFENSES.get(cid) or MORE_DEFENSES.get(cid) or fallback or cid
+
+
+@st.cache_data(show_spinner=False)
+def slice_any(database):
+    """Chapter 2 for any hospital: the slice with this hospital's route in the flaw, product, entry and hub slots;
+    each connection marked whether it exists (missing ones are hidden, not an error)."""
+    import scenes_any
+    route = story_q.best_route(driver(), database=database)
+    links, sub = scenes_any.slice_links(route)
+    rows = hq.run(driver(), database, story_q.SLICE_CHECK_Q, links=[list(l) for l in links])
+    rows["a_source"], rows["b_source"] = rows["a_label"].map(story_q.SOURCE_OF), rows["b_label"].map(story_q.SOURCE_OF)
+    rows["join"] = rows["a_source"] != rows["b_source"]
+    return rows.to_dict("records"), sub
+
+
+@st.cache_data(show_spinner=False)
+def why_depends(database, centre):
+    return story_q.why_depends(driver(), centre, database=database).to_dict("records")
+
+
+@st.cache_data(show_spinner="Trying every combination of defenses…")
+def planner_vs_exact(database):
+    from queries import checks
+    return checks.planner_vs_exact(driver(), database=database)
+
+
+def hospital_switcher():
+    """Sidebar choice of hospital, from profiles/registry.yaml. Sets st.session_state["database"], which every
+    cached query takes as its first argument, so switching never shows another hospital's cached results."""
+    rows = registry.entries()
+    names = {r["database"]: r["name"] for r in rows}
+    # a link may name the hospital to start with (?hospital=hospital-juniper); only registered names are accepted
+    asked = st.query_params.get("hospital")
+    if asked in names and "database" not in st.session_state:
+        st.session_state["database"] = asked
+    current = st.session_state.get("database", registry.DEFAULT_DATABASE)
+    if current not in names:          # e.g. a hospital removed from the registry since this session started
+        current = registry.DEFAULT_DATABASE
+    choice = st.selectbox("Hospital", list(names), index=list(names).index(current), format_func=names.get,
+                          key="hospital_pick", help="Every hospital here is fictional.")
+    st.session_state["database"] = db.hospital_db(choice)
+    return choice
+
+
+@st.cache_data(show_spinner=False)
+def system_exposure(database):
+    """Systems ranked by the exposure score (chapter 6's five factors), most exposed first."""
+    systems, _, _ = story_q.exposure_ranking(driver(), database=database)
+    return list(systems.sort_values("rank").index)
+
+
+@st.cache_data(show_spinner=False)
+def structure_facts(database):
+    """Plain sentences on what makes this hospital's structure differ (Compare hospitals, board summary)."""
+    d = driver()
+    q = lambda cypher: hq.run(d, database, cypher)
+    out = []
+    vendor = q("MATCH (s:System {vendor_runs: true}) RETURN s.id AS id")
+    if len(vendor):
+        pairs = q("MATCH (s:System {vendor_runs: true})<-[:APPLIES_TO]-(t:Technique) RETURN count(*) AS n")["n"][0]
+        out.append(f"{len(vendor)} systems are run by vendors (hosted records, cloud email and sign-in...), so most "
+                   "attack steps on them are the vendor's job; only sign-in and access steps count for the hospital.")
+    ident = q("MATCH (s:System {id: 'SYS-AD'}) RETURN s.hosting AS h")
+    if len(ident) and ident["h"][0] == "SaaS":
+        out.append("Sign-in is cloud only: there is no on-site login server for attackers to take over, and no "
+                   "login-server / virtual-server recovery trap.")
+    doors = q("MATCH (s:System {system_type: 'outside_access'}) WHERE s.mfa <> 'yes' RETURN count(s) AS n")["n"][0]
+    if doors:
+        out.append(f"{doors} outside parties connect in without confirmed multi-factor login: a way in that needs no flaw.")
+    if len(q("MATCH (s:System {id: 'SYS-INET'}) RETURN s.id AS id")):
+        out.append("One internet line: hosted systems stop when it goes down.")
+    return out
+
+
+@st.cache_data(show_spinner="Re-ranking under 1,000 weightings…")
+def system_top3_share(database):
+    """For each system: % of 1,000 random weightings of the five factors that keep it in the top 3 (fixed seed)."""
+    from queries import checks
+    return checks.ranking_stability(driver(), database=database)["systems_top3_share"].to_dict()

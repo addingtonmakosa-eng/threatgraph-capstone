@@ -11,11 +11,12 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 
 st.title("Scorecard")
 st.caption("How protected are we, in one page? Numbers for the fictional hospital NJ-CH-250.")
 
-k = c.scorecard()
+k = c.scorecard(DB)
 lv, gc = k["levels"], k["goal_counts"]
 
 # ------------------------------------------------------------------ coverage three ways

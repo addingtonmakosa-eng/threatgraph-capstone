@@ -1,0 +1,24 @@
+system_id,service_id,evidence,evidence_type,derived_by,source_type,source_ref
+SYS-EHR,SVC-ED,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-INPT,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-PHARM,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-LAB,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-RAD,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-REG,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-BILL,Ascension: hospitals lost access to electronic health records,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-LIS,SVC-LAB,Ascension: some lab systems lost,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-PHARM,SVC-PHARM,Ascension: medication systems lost,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-CLEARING,SVC-BILL,Change Healthcare: claims and payments disrupted,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-CLEARING,SVC-PHARM,Change Healthcare: prescriptions disrupted,case-study report,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-PACS,SVC-RAD,Assumed: images are stored and read in PACS,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-COMMS,SVC-ED,Assumed: the ED relies on phones and paging to coordinate arrivals,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-MEDDEV,SVC-INPT,Assumed: infusion pumps on inpatient units,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-ED,Assumed: staff use workstations to deliver this service,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-INPT,Assumed: staff use workstations to deliver this service,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-REG,Assumed: staff use workstations to deliver this service,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-BILL,Assumed: staff use workstations to deliver this service,assumption,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-CLINIC,Clinic visits are documented and scheduled in the EHR,assumed,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-CLINIC,Clinic staff use workstations for every visit,assumed,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-EHR,SVC-SWING,"Swing-bed care is documented in the EHR (medication orders, care plans)",assumed,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-WKS,SVC-SWING,Nurses chart on workstations every shift,assumed,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml
+SYS-MEDDEV,SVC-SWING,Infusion pumps and monitors are also used for swing-bed patients,assumed,library,assumed,data/library/system_departments.csv; profiles/juniper/profile.yaml

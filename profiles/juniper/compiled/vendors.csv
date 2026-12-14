@@ -1,0 +1,11 @@
+vendor_id,name,source_type,source_ref
+V-BD,"BD (Becton, Dickinson and Company)",real,vendor name
+V-MSFT,Microsoft,real,vendor name
+V-GENERIC,Generic (assumed),assumed,placeholder vendor (no product named)
+V-MEDITECH,"Medical Information Technology, Inc. (MEDITECH)",real,vendor name
+V-PACSVENDOR,Cloud PACS vendor (generic),assumed,placeholder vendor (no product named)
+V-VOIPVENDOR,Hosted VoIP provider (generic),assumed,placeholder vendor (no product named)
+V-SONICWALL,SonicWall,real,vendor name
+V-DATTO,Datto (Kaseya),real,vendor name
+V-CONNECTWISE,ConnectWise,real,vendor name
+V-TEAMVIEWER,TeamViewer,real,vendor name

@@ -28,9 +28,10 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from hospital import cli  # noqa: E402
 from hospital.attack_remap import build_remap  # noqa: E402
 
-DATABASE = "hospital"
+# Folders default to Willowmere's; main() points them at --data / --reports (src/hospital/cli.py).
 H = PROJECT / "data" / "hospital"
 CTID = PROJECT / "data" / "external" / "ctid"
 CTID_FILE = CTID / "nist_800_53-rev5_attack-16.1-enterprise.json"
@@ -48,8 +49,12 @@ def norm_nist(c):
 
 
 def main():
+    global H, REPORT
+    args = cli.parse("Load the compliance layer (HHS goals, HICP, NIST, CTID) into one hospital database.")
+    H, REPORT = args.data, args.reports / "step2_3_join_report.csv"
+    print(f"Database: {args.database}  data: {H}")
     driver = db.connect()
-    run = lambda q, **p: driver.execute_query(q, p, database_=DATABASE).records
+    run = lambda q, **p: driver.execute_query(q, p, database_=args.database).records
     report = []   # (kind, id, detail)
 
     goals, practices = read("hhs_cpg_goals.csv"), read("hicp_practices.csv")
@@ -149,7 +154,7 @@ def main():
     counts = {r["kind"]: r["n"] for r in run("MATCH (r:Requirement) RETURN r.kind AS kind, count(*) AS n")}
     rels = {r["t"]: r["n"] for r in run("""MATCH (a)-[x]->(b) WHERE type(x) IN ['MAPS_TO','SUPPORTED_BY','PROTECTS_AGAINST','IMPLEMENTS']
                                            RETURN type(x) AS t, count(*) AS n""")}
-    REPORT.parent.mkdir(exist_ok=True)
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     with open(REPORT, "w", newline="") as f:
         w = csv.writer(f); w.writerow(["kind", "id", "detail"]); w.writerows(report)
 
@@ -163,7 +168,7 @@ def main():
     kinds = defaultdict(int)
     for k, *_ in report:
         kinds[k] += 1
-    print(f"Join report ({REPORT.relative_to(PROJECT)}): {dict(kinds)}")
+    print(f"Join report ({REPORT}): {dict(kinds)}")
     driver.close()
     print("\nCompliance layer loaded." if ok else "\nPROBLEMS FOUND - see above.")
     sys.exit(0 if ok else 1)

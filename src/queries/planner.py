@@ -30,8 +30,9 @@ Greedy is a heuristic, not a proven optimum; for 14 controls it is easy to expla
 import numpy as np
 import pandas as pd
 
-from .gds import drop_graph
-from .hospital import DATABASE, run
+from .db import hospital_db
+from .gds import drop_graph, session_name
+from .hospital import run
 
 RANK_RULES = ["dollar", "hour"]
 RANK_NAMES = {"dollar": "risk per dollar", "hour": "risk per staff hour"}
@@ -46,7 +47,7 @@ CONTRACTOR_CONFIDENCE = "medium"
 CONTRACTOR_SOURCE = ("GSA CALC+ ceiling rates, information security analyst labor categories (646 records, "
                      "downloaded 2026-12-05)", "https://buy.gsa.gov/pricing/")
 
-PPR_GRAPH = "hospital_planner_ppr"
+PPR_GRAPH = "planner_ppr"   # base name; each run projects tg_planner_ppr_<session> (gds.session_name)
 PPR_PROJECTION = """
 MATCH (a)-[:USES]->(b)
 WHERE (a:Group OR a:Software) AND (b:Technique OR b:Software)
@@ -78,14 +79,14 @@ RETURN g.id AS goal, collect(DISTINCT t.id) AS techniques
 """
 
 
-def ppr_scores(driver, seeds):
+def ppr_scores(driver, seeds, *, database):
     """Personalized PageRank on the healthcare profile (Phase 1 settings), streamed; the projection is dropped."""
-    drop_graph(driver, PPR_GRAPH, database_name=DATABASE)
+    name = session_name(PPR_GRAPH)
     try:
-        run(driver, PPR_PROJECTION, name=PPR_GRAPH)
-        return run(driver, PPR_STREAM, name=PPR_GRAPH, seeds=seeds).set_index("technique")["score"]
+        run(driver, database, PPR_PROJECTION, name=name)
+        return run(driver, database, PPR_STREAM, name=name, seeds=seeds).set_index("technique")["score"]
     finally:
-        drop_graph(driver, PPR_GRAPH, database_name=DATABASE)
+        drop_graph(driver, name, database_name=hospital_db(database))
 
 
 def system_criticality(reach):
@@ -273,10 +274,10 @@ class Model:
         return pd.DataFrame(rows)
 
 
-def build_model(driver, profile_ids, seeds, pairs, reach):
-    controls = run(driver, CONTROLS_Q)
-    gt = run(driver, GOAL_TECHNIQUES_Q, techniques=sorted(profile_ids)).set_index("goal")["techniques"].to_dict()
-    return Model(pairs, ppr_scores(driver, seeds), system_criticality(reach), controls, gt, profile_ids)
+def build_model(driver, profile_ids, seeds, pairs, reach, *, database):
+    controls = run(driver, database, CONTROLS_Q)
+    gt = run(driver, database, GOAL_TECHNIQUES_Q, techniques=sorted(profile_ids)).set_index("goal")["techniques"].to_dict()
+    return Model(pairs, ppr_scores(driver, seeds, database=database), system_criticality(reach), controls, gt, profile_ids)
 
 
 def scenario_costs(table, case, edits=None):
@@ -296,7 +297,7 @@ def scenario_costs(table, case, edits=None):
 
 
 # ---------------------------------------------------------------- the planned state for the scorecard
-def save_plan(driver, plan, cash_budget, hours_limit, case, edited=False, taken_on=None):
+def save_plan(driver, plan, cash_budget, hours_limit, case, edited=False, taken_on=None, *, database):
     """Store the plan as (:Snapshot {id: 'planned'}) for the scorecard's "after the planned budget" bar.
     Hospital-layer write only (MERGE, so saving again replaces the previous plan)."""
     import json
@@ -305,8 +306,8 @@ def save_plan(driver, plan, cash_budget, hours_limit, case, edited=False, taken_
     funded = list(plan["funded"]["control"])
     label = (f"After the planned budget: ${cash_budget / 1000:,.0f}k cash and {hours_limit:,.0f} staff hours, "
              f"{case} costs{' (edited)' if edited else ''}")
-    run(driver, "CREATE CONSTRAINT snapshot_id IF NOT EXISTS FOR (s:Snapshot) REQUIRE s.id IS UNIQUE")
-    run(driver, """
+    run(driver, database, "CREATE CONSTRAINT snapshot_id IF NOT EXISTS FOR (s:Snapshot) REQUIRE s.id IS UNIQUE")
+    run(driver, database, """
         MERGE (s:Snapshot {id: 'planned'})
         SET s.kind = 'plan', s.label = $label, s.date = date($date), s.taken_at = $taken_at,
             s.coverage_compliance = $a.coverage_compliance, s.coverage_mitigation = $a.coverage_mitigation,
@@ -338,3 +339,47 @@ ASCENSION = {
                 ("Healthcare Dive: Ascension cyberattack hurts 2024 earnings",
                  "https://www.healthcaredive.com/news/ascension-cyberattack-hurts-2024-earnings/727470/")],
 }
+
+
+# ---------------------------------------------------------------- each hospital's own budget (multi-hospital plan)
+WILLOWMERE_BUDGET = {"cash": 250_000.0, "own_hours": 1_000.0, "msp_hours": 0.0, "msp_rate": None,
+                     "verify_first": [], "verify_hours_each": 0}
+
+
+def hospital_budget(data_dir):
+    """The default budget for one hospital. Willowmere (hand-built, no budget.json): $250k cash and 1,000 staff
+    hours. A compiled hospital: its profile's cash, its own staff hours, the hours included in its outside IT
+    company's contract, that company's rate for extra hours, and its "verify first" defenses (unknown answers).
+    `hours` = own hours + the outside company's included hours (both are already paid for)."""
+    import json
+    from pathlib import Path
+    f = Path(data_dir) / "budget.json"
+    if not f.exists():
+        b = dict(WILLOWMERE_BUDGET)
+    else:
+        raw = json.loads(f.read_text())
+        b = {"cash": raw["cash_per_year"], "own_hours": raw["own_hours_per_year"], "msp_hours": raw["msp_hours_per_year"],
+             "msp_rate": raw["msp_rate"], "verify_first": raw["verify_first"], "verify_hours_each": raw["verify_hours_each"]}
+    b["hours"] = b["own_hours"] + b["msp_hours"]
+    b["verify_hours"] = len(b["verify_first"]) * b["verify_hours_each"]
+    return b
+
+
+def budget_plan(model, costs, budget, **kw):
+    """The planner's plan for one hospital's budget (plan D3 and section 4, chapter 7):
+    - defenses whose answer is "unknown" are not bought: each gets a "verify first" action (no cash, a few own
+      staff hours, taken off the top);
+    - extra hours beyond own + included outside-IT hours are bought from the outside IT company at its rate
+      (the planner's contractor option); for Willowmere there is no rate, so hours are a hard limit as before.
+    For Willowmere (no unknowns, no outside company) this is exactly model.plan(costs, 250_000, 1_000)."""
+    buyable = costs.drop(index=[c for c in budget["verify_first"] if c in costs.index])
+    plan = model.plan(buyable, budget["cash"], budget["hours"] - budget["verify_hours"],
+                      contractor_rate=budget["msp_rate"], **kw)
+    plan["verify_first"] = list(budget["verify_first"])
+    plan["verify_hours"] = budget["verify_hours"]
+    # hours split: own staff first, then the outside company's included hours, then bought hours
+    used = plan["hours_used"] + budget["verify_hours"]
+    plan["own_hours_used"] = min(used, budget["own_hours"])
+    plan["msp_included_hours_used"] = max(0.0, used - budget["own_hours"])
+    plan["msp_bought_hours"] = plan["contractor_hours"]
+    return plan

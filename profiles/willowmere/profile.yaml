@@ -1,0 +1,175 @@
+hospital:
+  name: Willowmere Community Hospital
+  short: Willowmere
+  slug: willowmere
+  codename: NJ-CH-250
+  state: NJ
+  type: acute_care
+  ownership: Voluntary non-profit - Private
+  emergency_services: 'Yes'
+  beds: 250
+  it_staff: 12
+  security_staff: 1
+  servers: 60
+  fictional: true
+  fictional_line: Willowmere is a fictional hospital modeled on a typical New Jersey community hospital.
+note: 'Willowmere''s real data is the hand-built folder data/hospital/ (database `hospital`, never rebuilt). This
+  profile only re-describes it in profile form, for gate G1b: compile it with rules only and compare the result
+  with the hand-built CSVs. Answers come from data/hospital/controls.csv.'
+departments:
+- ED
+- INPT
+- SURG
+- PHARM
+- LAB
+- RAD
+- COMMS
+- REG
+- BILL
+- PORTAL
+systems:
+  ehr:
+    product: epic
+    name: Electronic health record (EHR)
+  lab:
+    product: epic_beaker
+    part_of: ehr
+  surgery:
+    product: epic_optime
+    part_of: ehr
+  portal:
+    product: epic_mychart
+  pacs:
+    product: sectra_pacs
+    name: Picture archiving and communication system (PACS)
+  pharmacy:
+    product: pyxis
+  meddev:
+    product: alaris
+  phones:
+    product: cisco_cucm
+  email:
+    product: m365
+    hosting: saas
+    name: Email and collaboration (Microsoft 365)
+  identity:
+    product:
+    - active_directory
+    - entra_id
+    mode: hybrid
+    name: Active Directory / identity
+  firewall:
+    product: fortigate
+    also_vpn: true
+  servers:
+    product: vsphere
+  backups:
+    product: veeam
+  workstations:
+    product: windows_11
+  clearinghouse:
+    product: clearinghouse
+    hosting: third_party_saas
+internet:
+  lines: 2
+  note: assumed; the hand-built layer has no internet-line system
+outside_access: []
+defenses:
+  C01:
+    answer: partly
+    gaps:
+    - firewall
+    - pharmacy
+    - phones
+    - remote_access
+    - servers
+    why: Windows servers and workstations patched monthly; firewall/VPN, ESXi, phone system and vendor-managed dispensing
+      cabinets patched irregularly
+  C02:
+    answer: 'yes'
+    why: Standard Microsoft 365 protections enabled
+  C03:
+    answer: partly
+    in_place:
+    - email
+    - portal
+    - remote_access
+    why: MFA on Microsoft 365, VPN and the patient portal; not on internal privileged logins or admin consoles (vCenter,
+      backup server, firewall)
+  C04:
+    answer: 'yes'
+    why: Annual training with periodic phishing tests
+  C05:
+    answer: 'yes'
+    why: TLS on external and interface traffic
+  C06:
+    answer: 'yes'
+    why: HR-driven account removal
+  C07:
+    answer: 'yes'
+    why: Written plan exists; response is not an ATT&CK mitigation, so no mitigation link
+  C08:
+    answer: partly
+    gaps:
+    - backups
+    why: Nightly backups with an offsite copy protect the clinical servers, but the backups themselves are not immutable
+      and the backup server is domain-joined
+  C09:
+    answer: 'yes'
+    why: Shared accounts removed; local admin passwords rotated
+  C10:
+    answer: 'yes'
+    why: Admins use separate privileged accounts (no privileged-access management tool)
+  C11:
+    answer: 'yes'
+    why: Contract requirements; not an ATT&CK mitigation
+  C12:
+    answer: 'no'
+    why: Spreadsheet only, medical devices not tracked (Ascension lesson)
+  C13:
+    answer: 'no'
+    why: Not in place
+  C14:
+    answer: 'no'
+    why: Not in place (Change Healthcare lesson)
+  C15:
+    answer: 'no'
+    why: No regular testing
+  C16:
+    answer: 'no'
+    why: No testing, so no remediation process
+  C17:
+    answer: partly
+    in_place:
+    - workstations
+    why: EDR on workstations only; servers have antivirus only
+  C18:
+    answer: 'yes'
+    why: IPS enabled on the perimeter firewall
+  C19a:
+    answer: 'no'
+    why: 'Largely flat network (Ascension lesson). Split from C19 on Dec 5: the zone and firewall-rule part, which
+      carries the ATT&CK mitigations'
+  C19b:
+    answer: 'no'
+    why: 'Medical devices are not identified or held to their zone. Split from C19 on Dec 5. No ATT&CK mitigation
+      link: ATT&CK Enterprise does not model medical devices, so it adds nothing to the coverage figures'
+  C20:
+    answer: 'no'
+    why: Logs stay on each system (Ascension lesson)
+  C21:
+    answer: partly
+    in_place:
+    - ehr
+    why: Only EHR downtime procedures are drilled; no ransomware tabletop across other systems
+  C22:
+    answer: 'no'
+    why: No documented baselines
+budget:
+  cash_per_year: 250000
+  own_hours_per_year: 1000
+  msp_hours_per_year: 0
+  msp_rate: null
+overrides:
+  dependencies_add: []
+  dependencies_remove: []

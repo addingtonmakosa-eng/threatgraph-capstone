@@ -5,9 +5,21 @@ until dropped, and creating one with a name that already exists fails, so every 
 drops its projections when it finishes, and again before it starts in case an earlier run
 stopped halfway.
 """
+import os
+import uuid
+
 from . import db
 
 PREFIX = "tg_"  # every ThreatGraph projection name starts with this, so cleanup never touches anything else
+
+
+def session_name(base):
+    """A projection name for one run: 'tg_<base>_<process>_<random>' (plan D6).
+
+    The suffix keeps two app sessions (or the app and a notebook) from ever colliding on, or dropping,
+    each other's projection; the tg_ prefix lets drop_all() find leftovers after a crash.
+    """
+    return f"{PREFIX}{base}_{os.getpid()}_{uuid.uuid4().hex[:6]}"
 
 
 def drop_graph(driver, name, database_name=None):

@@ -1,0 +1,43 @@
+{
+  "database": "hospital-juniper",
+  "proposed_on": "2026-12-14",
+  "approved_by": null,
+  "numbers": {
+    "departments": 9,
+    "systems": 19,
+    "nodes": 2327,
+    "relationships": 29302,
+    "route": "CVE-2024-53704/T1078/SYS-VPN/SYS-AD/SYS-EHR/SVC-ED",
+    "doors": [
+      "SYS-OA-EHRVENDOR",
+      "SYS-OA-IMAGINGVENDOR",
+      "SYS-OA-PHARMACYVENDOR"
+    ],
+    "weak_point": "SYS-INET: 16 systems, 9 departments",
+    "newest_flaw": "CVE-2026-19868 on SYS-FW: 17 systems, 9 departments",
+    "recovery_traps": 0,
+    "compliance_pct": 69.2,
+    "mitigation_pct": 50.0,
+    "coverage_now": [
+      38.1,
+      43.3
+    ],
+    "coverage_after_plan": [
+      50.2,
+      52.7
+    ],
+    "ceiling_pct": 55.3,
+    "plan": [
+      "C22",
+      "C20",
+      "C03",
+      "C15"
+    ],
+    "plan_cash": 59940,
+    "verify_first": [
+      "C08",
+      "C10",
+      "C17"
+    ]
+  }
+}

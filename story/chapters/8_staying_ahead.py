@@ -8,13 +8,19 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter8(DB)
+    st.stop()
+import any_hospital
 import scenes
 from alerts import kev_feed
 from graph_anim import graph_animation
 from queries import story as story_q
 
-w = c.new_warning()
-supports, depends = c.hospital_map()
+w = c.new_warning(DB)
+supports, depends = c.hospital_map(DB)
 added = date.fromisoformat(w["date_added"])
 
 c.chapter_header(8)
@@ -23,6 +29,12 @@ c.headline(f"When a new warning arrives, the graph shows in seconds that it reac
 
 # ------------------------------------------------------------------ (a) something new arrives
 st.subheader("Something new arrives")
+any_hospital.why(["The warning is the newest flaw on the government's list that matches a product Willowmere runs "
+                  "(the same query picks it for any hospital), on the virtual servers.",
+                  f"Its reach: every system that needs the virtual servers, directly or not ({len(w['systems_hit'])}), "
+                  f"and every department those systems support ({len(w['departments_hit'])}).",
+                  "The flaw is **real** (CISA); the product match uses a reviewed rule; the systems and links are "
+                  "**assumed**."])
 graph_animation(**scenes.new_warning(w, supports, depends))
 st.markdown(f'<p class="tg-note">The picture shows one route to each department; the counter counts all '
             f'{len(w["systems_hit"])} systems reached.</p>', unsafe_allow_html=True)
@@ -64,13 +76,13 @@ st.markdown('<p class="tg-note">The same refresh works for every source: the dat
 
 # ------------------------------------------------------------------ (c) progress over time
 st.subheader("Progress over time")
-dm = c.defense_model()
+dm = c.defense_model(DB)
 model, funded, xs, ys = dm["model"], [], ["Today"], [dm["levels"]["on_system"]]
 for cid in dm["plan"]["funded"]:
     funded.append(cid)
     xs.append("+ " + scenes.FIX_DEFENSES.get(cid, cid))
     ys.append(model.views(funded)["coverage_on_system"])
-base = next(s for s in c.snapshots() if s["id"] == "baseline")
+base = next(s for s in c.snapshots(DB) if s["id"] == "baseline")
 fig = go.Figure()
 fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=[f"{v:.1f}%" for v in ys],
                          textposition=["top center"] * (len(ys) - 1) + ["bottom center"], textfont={"size": 17},

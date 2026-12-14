@@ -2,6 +2,9 @@
 [client]
 toolbarMode = "minimal"      # hide the "Deploy" button and developer menu during the demo
 
+[server]
+address = "localhost"        # only this computer can open the app (lock-down: hospital answers stay local)
+
 [browser]
 gatherUsageStats = false     # no usage data sent to Streamlit (the app must also work offline)
 

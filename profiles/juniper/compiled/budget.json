@@ -1,0 +1,14 @@
+{
+  "cash_per_year": 60000.0,
+  "own_hours_per_year": 150.0,
+  "msp_hours_per_year": 100.0,
+  "msp_rate": 131.23,
+  "verify_first": [
+    "C08",
+    "C10",
+    "C17"
+  ],
+  "verify_hours_each": 4,
+  "source_type": "assumed",
+  "source_ref": "profiles/juniper/profile.yaml (budget)"
+}

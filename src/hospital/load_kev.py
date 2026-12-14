@@ -32,9 +32,10 @@ import pandas as pd
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db, profile  # noqa: E402
+from hospital import cli  # noqa: E402
 from hospital.attack_remap import build_remap  # noqa: E402
 
-DATABASE = "hospital"
+# Folders default to Willowmere's; main() points them at --data / --reports (src/hospital/cli.py).
 H = PROJECT / "data" / "hospital"
 EXT = PROJECT / "data" / "external"
 REPORTS = H / "reports"
@@ -81,6 +82,10 @@ def match_kev(kev, rules, scenario):
 
 
 def main():
+    global H, REPORTS
+    args = cli.parse("Load CISA KEV flaws, CTID KEV mappings and APPLIES_TO into one hospital database.")
+    H, REPORTS = args.data, args.reports
+    print(f"Database: {args.database}  data: {H}")
     kev_doc = json.loads((EXT / "kev" / "known_exploited_vulnerabilities.json").read_text())
     kev = kev_doc["vulnerabilities"]
     kev_version = f"KEV catalog {kev_doc['catalogVersion']} (released {kev_doc['dateReleased'][:10]}, downloaded "
@@ -94,7 +99,7 @@ def main():
         route_overrides = list(csv.DictReader(f))
 
     driver = db.connect()
-    run = lambda q, **p: driver.execute_query(q, p, database_=DATABASE).records
+    run = lambda q, **p: driver.execute_query(q, p, database_=args.database).records
     known_tech = {r["id"] for r in run("MATCH (t:Technique) RETURN t.id AS id")}
     products = {r["id"]: r["name"] for r in run("MATCH (p:Product) RETURN p.id AS id, p.name AS name")}
     remap = build_remap()
@@ -136,6 +141,14 @@ def main():
     run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve})
            SET v.route_override = r.route, v.route_source = r.route_source, v.route_override_reason = r.reason,
                v.route_override_ref = 'data/hospital/kev_route_overrides.csv'""", rows=route_overrides)
+    # Optional route technique (column route_technique): the step the route uses for this flaw, read from the KEV
+    # description by a person. Stored on the flaw; if CTID has no link to that technique, one is added and marked
+    # assumed, with the override file and its reason as the source.
+    tech_overrides = [o for o in route_overrides if (o.get("route_technique") or "").strip()]
+    bad = {o["route_technique"] for o in tech_overrides} - known_tech
+    assert not bad, f"route overrides name unknown techniques: {bad}"
+    run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve}) SET v.route_technique = r.route_technique""",
+        rows=tech_overrides)
 
     # ---- ENABLES (CTID), with revoked-by remap; failures reported ----
     enables, tech_report = {}, []
@@ -154,6 +167,12 @@ def main():
            MERGE (v)-[x:ENABLES {mapping_type: r.type}]->(t)
            SET x.ctid_technique_ids = r.orig, x.source_type = 'real', x.source_ref = $ref""",
         rows=[{**e, "orig": sorted(e["orig"])} for e in enables.values()], ref=ctid_ref)
+    run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve}), (t:Technique {id: r.route_technique})
+           WHERE NOT EXISTS { (v)-[:ENABLES]->(t) }
+           MERGE (v)-[x:ENABLES {mapping_type: 'kev_description'}]->(t)
+           SET x.source_type = 'assumed', x.reason = r.reason,
+               x.source_ref = 'kev_route_overrides.csv (route_technique, from the CISA KEV description)'""",
+        rows=tech_overrides)
 
     # ---- APPLIES_TO: profile techniques only, by platform overlap ----
     prof = run("""CALL () {
@@ -172,7 +191,7 @@ def main():
         prof=prof)
 
     # ---- Reports ----
-    REPORTS.mkdir(exist_ok=True)
+    REPORTS.mkdir(parents=True, exist_ok=True)
     per_system = pd.DataFrame([dict(r) for r in run("""
         MATCH (s:System)
         OPTIONAL MATCH (s)-[:RUNS]->(:Product)<-[a:AFFECTS]-(v:Vulnerability)

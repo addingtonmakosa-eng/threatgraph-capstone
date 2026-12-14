@@ -20,8 +20,9 @@ import pandas as pd
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db, profile  # noqa: E402
+from hospital import cli  # noqa: E402
 
-DATABASE = "hospital"
+# Folders default to Willowmere's; main() points them at --data / --reports (src/hospital/cli.py).
 OUT = PROJECT / "data" / "hospital" / "reports"
 
 GOALS = """
@@ -58,8 +59,11 @@ ANY_MITIGATION = "MATCH (:Mitigation)-[:MITIGATES]->(t:Technique) RETURN collect
 
 
 def main():
+    global OUT
+    args = cli.parse("Per-goal and NIST-breadth compliance tables for one hospital database.")
+    OUT = args.reports
     driver = db.connect()
-    q = lambda c, **p: driver.execute_query(c, p, database_=DATABASE, result_transformer_=lambda r: r.to_df())
+    q = lambda c, **p: driver.execute_query(c, p, database_=args.database, result_transformer_=lambda r: r.to_df())
     goals = q(GOALS)
     via_nist = {r.goal_id: set(r.techniques) for r in q(VIA_NIST).itertuples()}
     via_mit = q(VIA_MITIGATIONS)
@@ -101,7 +105,7 @@ def main():
          "mitigation_view": pct(any_mit & prof)},
     ])
 
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     goals.to_csv(OUT / "step2_3_goals.csv", index=False)
     breadth.to_csv(OUT / "step2_3_breadth.csv", index=False)
     pd.set_option("display.width", 220); pd.set_option("display.max_colwidth", 42)

@@ -1,0 +1,35 @@
+{
+  "database": "hospital",
+  "proposed_on": "2026-12-13",
+  "approved_by": null,
+  "numbers": {
+    "departments": 10,
+    "systems": 16,
+    "nodes": 2370,
+    "relationships": 30349,
+    "route": "CVE-2024-55591/T1078/SYS-VPN/SYS-AD/SYS-EHR/SVC-ED",
+    "doors": [],
+    "weak_point": "SYS-AD: 13 systems, 10 departments",
+    "newest_flaw": "CVE-2026-123890 on SYS-VIRT: 13 systems, 10 departments",
+    "recovery_traps": 1,
+    "compliance_pct": 69.5,
+    "mitigation_pct": 55.8,
+    "coverage_now": [
+      38.5,
+      38.5
+    ],
+    "coverage_after_plan": [
+      51.7,
+      51.7
+    ],
+    "ceiling_pct": 54.7,
+    "plan": [
+      "C08",
+      "C22",
+      "C17",
+      "C20"
+    ],
+    "plan_cash": 25969,
+    "verify_first": []
+  }
+}

@@ -1,0 +1,21 @@
+system_id,product_id,derived_by,source_type,source_ref
+SYS-EHR,P-MTEXP,answer,assumed,profiles/juniper/profile.yaml
+SYS-LIS,P-MTEXP,answer,assumed,profiles/juniper/profile.yaml
+SYS-PHARM,P-PYXIS,answer,assumed,profiles/juniper/profile.yaml
+SYS-PHARM,P-WINSRV,library (needs_os),assumed,profiles/juniper/profile.yaml
+SYS-PACS,P-HPACS,answer,assumed,profiles/juniper/profile.yaml
+SYS-AD,P-ENTRA,answer,assumed,profiles/juniper/profile.yaml
+SYS-EMAIL,P-M365,answer,assumed,profiles/juniper/profile.yaml
+SYS-FW,P-SONICWALL,answer,assumed,profiles/juniper/profile.yaml
+SYS-VIRT,P-HYPERV,answer,assumed,profiles/juniper/profile.yaml
+SYS-VIRT,P-WINSRV,library (needs_os),assumed,profiles/juniper/profile.yaml
+SYS-BACKUP,P-DATTO,answer,assumed,profiles/juniper/profile.yaml
+SYS-COMMS,P-HVOIP,answer,assumed,profiles/juniper/profile.yaml
+SYS-WKS,P-WIN11,answer,assumed,profiles/juniper/profile.yaml
+SYS-MEDDEV,P-ALARIS,answer,assumed,profiles/juniper/profile.yaml
+SYS-CLEARING,P-CLEAR,answer,assumed,profiles/juniper/profile.yaml
+SYS-VPN,P-SONICWALL,answer,assumed,profiles/juniper/profile.yaml
+SYS-OA-MANAGEDIT,P-SCREENCONNECT,answer,assumed,profiles/juniper/profile.yaml
+SYS-OA-EHRVENDOR,P-VENDORVPN,answer,assumed,profiles/juniper/profile.yaml
+SYS-OA-IMAGINGVENDOR,P-TEAMVIEWER,answer,assumed,profiles/juniper/profile.yaml
+SYS-OA-PHARMACYVENDOR,P-VENDORVPN,answer,assumed,profiles/juniper/profile.yaml

@@ -30,9 +30,10 @@ import pandas as pd
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from hospital import cli  # noqa: E402
 from hospital.attack_remap import build_remap  # noqa: E402
 
-DATABASE = "hospital"
+# Folders default to Willowmere's; main() points them at --data / --reports (src/hospital/cli.py).
 SRC = PROJECT / "data" / "external" / "cisa_advisories"
 REPORTS = PROJECT / "data" / "hospital" / "reports"
 URL = "https://www.cisa.gov/news-events/cybersecurity-advisories/{}"
@@ -77,9 +78,13 @@ def stix_ids(code):
 
 
 def main():
+    global REPORTS
+    args = cli.parse("Load the CISA #StopRansomware advisories into one hospital database.")
+    REPORTS = args.reports
+    print(f"Database: {args.database}")
     downloaded = (SRC / "DOWNLOADED_AT.txt").read_text().strip()
     driver = db.connect()
-    run = lambda q, **p: driver.execute_query(q, p, database_=DATABASE).records
+    run = lambda q, **p: driver.execute_query(q, p, database_=args.database).records
     known = {r["id"]: r["name"] for r in run("MATCH (t:Technique) RETURN t.id AS id, t.name AS name")}
     remap = build_remap()
 
@@ -155,7 +160,7 @@ def main():
             "groups_known_to_deploy_it": ", ".join(grp["names"]) or "(none in ATT&CK)",
         })
 
-    REPORTS.mkdir(exist_ok=True)
+    REPORTS.mkdir(parents=True, exist_ok=True)
     s = pd.DataFrame(summary)
     s.to_csv(REPORTS / "step2_5_advisories.csv", index=False)
     pd.DataFrame(per_tech).to_csv(REPORTS / "step2_5_advisory_techniques.csv", index=False)

@@ -1,11 +1,12 @@
-"""Load the anonymized hospital layer (data/hospital/*.csv) into the Neo4j database `hospital`.
+"""Load a hospital layer (a folder of CSVs, by default data/hospital/ = Willowmere) into one hospital database.
 
 Usage:
-    ~/capstone-venv/bin/python src/hospital/load_hospital.py            # idempotent (MERGE)
-    ~/capstone-venv/bin/python src/hospital/load_hospital.py --reset    # delete the hospital layer first
+    ~/capstone-venv/bin/python src/hospital/load_hospital.py --database hospital            # idempotent (MERGE)
+    ~/capstone-venv/bin/python src/hospital/load_hospital.py --database hospital --reset    # delete the layer first
+    ... --data DIR --reports DIR   to load another hospital's CSVs (src/hospital/cli.py)
 
-Safety: the target database is fixed to `hospital` (never the default `neo4j`, which holds the graded
-Phase 1 graph). ATT&CK nodes are only ever MATCHed, never created, changed or deleted here.
+Safety: the database must be named explicitly and must be 'hospital' or 'hospital-<slug>' (db.hospital_db);
+the default `neo4j` database, which holds the graded Phase 1 graph, is refused. ATT&CK nodes are only ever MATCHed, never created, changed or deleted here.
 Every relationship whose endpoint is missing is reported, never silently dropped.
 """
 import csv
@@ -15,8 +16,9 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from hospital import cli  # noqa: E402
 
-DATABASE = "hospital"
+# Default folder (Willowmere); main() points it at --data.
 DATA = PROJECT / "data" / "hospital"
 LAYER_LABELS = ["Hospital", "ClinicalService", "System", "Product", "Vendor", "Control"]
 SOURCE_TYPES = {"real", "assumed", "simulated"}
@@ -39,12 +41,13 @@ def clean(row, drop=()):
 
 
 class Loader:
-    def __init__(self, driver):
+    def __init__(self, driver, database):
         self.driver = driver
+        self.database = db.hospital_db(database)
         self.failed_joins = []   # (relationship, from_id, to_id, reason)
 
     def run(self, query, **params):
-        return self.driver.execute_query(query, params, database_=DATABASE).records
+        return self.driver.execute_query(query, params, database_=self.database).records
 
     def nodes(self, label, rows):
         self.run(f"UNWIND $rows AS r MERGE (n:{label} {{id: r.id}}) SET n += r", rows=rows)
@@ -68,10 +71,13 @@ class Loader:
         print(f"  {name:38} {len(pairs) - len(bad):3} loaded" + (f", {len(bad)} FAILED" if bad else ""))
 
 
-def main(reset=False):
+def main():
+    global DATA
+    args = cli.parse("Load a hospital layer (CSVs) into one hospital database.", flags=["--reset"])
+    DATA, reset = args.data, args.reset
+    print(f"Database: {args.database}  data: {DATA}")
     driver = db.connect()
-    assert DATABASE != "neo4j", "the hospital layer must never be loaded into the default database"
-    L = Loader(driver)
+    L = Loader(driver, args.database)
 
     if reset:
         for label in LAYER_LABELS:
@@ -97,7 +103,10 @@ def main(reset=False):
                 for r in read("services.csv")]
     L.nodes("ClinicalService", services)
 
-    systems = [{**clean(r, drop=("system_id",)), "id": r["system_id"], "internet_facing": r["internet_facing"] == "true"}
+    # compiled hospitals add yes/no columns (vendor_runs, management_tool); store them as booleans too
+    flags = [k for k in ("vendor_runs", "management_tool") if k in read("systems.csv")[0]]
+    systems = [{**clean(r, drop=("system_id",)), "id": r["system_id"], "internet_facing": r["internet_facing"] == "true",
+                **{k: r[k] == "true" for k in flags if r.get(k)}}
                for r in read("systems.csv")]
     L.nodes("System", systems)
 
@@ -125,7 +134,9 @@ def main(reset=False):
 
     # ---- Relationships ----
     print("Relationships:")
-    prov = lambda r: {"source_type": r["source_type"], "source_ref": r["source_ref"]}
+    # compiled hospitals carry derived_by (which rule, answer or override made the row, plan D5); copied when present
+    prov = lambda r: {"source_type": r["source_type"], "source_ref": r["source_ref"],
+                      **({"derived_by": r["derived_by"]} if r.get("derived_by") else {})}
     L.rels("(Hospital)-[:PROVIDES]->(ClinicalService)", "Hospital", "PROVIDES", "ClinicalService",
            [{"s": h["id"], "e": s["id"], "p": {"source_type": "assumed", "source_ref": "docs/PHASE2_PLAN.md"}}
             for h in hosp for s in services])
@@ -155,8 +166,15 @@ def main(reset=False):
            + [{"s": r["control_id"], "e": s,
                "p": {**cref(r), "basis": "org-wide scope rule", "justification": r["scope_rule"]}}
               for r in controls for s in split(r.get("scope_added_system_ids"))])
+    # an "unknown" answer is stored as a gap (worst case) marked answer: 'unknown', so the best case can count it (D3)
     L.rels("(Control)-[:GAP_ON]->(System)", "Control", "GAP_ON", "System",
-           [{"s": r["control_id"], "e": s, "p": cref(r)} for r in controls for s in split(r["gap_system_ids"])])
+           [{"s": r["control_id"], "e": s,
+             "p": {**cref(r), **({"answer": "unknown"} if s in split(r.get("unknown_system_ids")) else {})}}
+            for r in controls for s in split(r["gap_system_ids"])])
+    if (DATA / "connects_to.csv").exists():   # compiled hospitals: which systems each outside party reaches
+        L.rels("(System)-[:CONNECTS_TO]->(System)", "System", "CONNECTS_TO", "System",
+               [{"s": r["system_id"], "e": r["target_system_id"], "p": {**prov(r), "justification": r["justification"]}}
+                for r in read("connects_to.csv")])
     L.rels("(Control)-[:ALIGNS_WITH]->(Mitigation)", "Control", "ALIGNS_WITH", "Mitigation",
            [{"s": r["control_id"], "e": m, "p": {"source_type": r["mitigation_link_source_type"],
                                                  "source_ref": "our mapping of control to ATT&CK mitigation"}}
@@ -189,7 +207,8 @@ def main(reset=False):
         WITH c, COUNT { (c)-[:PROTECTS]->() } AS p, COUNT { (c)-[:GAP_ON]->() } AS g
         WHERE NOT ((c.status = 'implemented' AND p > 0 AND g = 0)
                 OR (c.status = 'partial' AND p > 0 AND g > 0)
-                OR (c.status = 'missing' AND p = 0 AND g > 0))
+                OR (c.status = 'missing' AND p = 0 AND g > 0)
+                OR (c.status = 'unknown' AND p = 0 AND g > 0))
         RETURN c.id AS id, c.status AS status, p AS protects, g AS gaps""")
     ok &= not rule_breaks
     print(f"  {'OK ' if not rule_breaks else 'BAD'} control status matches PROTECTS / GAP_ON rules"
@@ -209,4 +228,4 @@ def main(reset=False):
 
 
 if __name__ == "__main__":
-    main(reset="--reset" in sys.argv)
+    main()

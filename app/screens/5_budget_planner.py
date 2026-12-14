@@ -13,13 +13,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 
 st.title("Budget planner")
 st.caption("What does a given budget buy? Costs are researched ranges for the fictional hospital NJ-CH-250, "
            "never quotes.")
 
-model = c.planner_model()
-table = c.cost_table()
+model = c.planner_model(DB)
+table = c.cost_table(DB)
 names = table.set_index("control_id")["name"].to_dict()
 conf = table.set_index("control_id")["confidence"].to_dict()
 CONF_ICON = {"high": "🟢 high", "medium": "🟡 medium", "low": "🔴 low"}
@@ -173,7 +174,7 @@ st.dataframe(pd.DataFrame(rows), width="stretch", column_config={"_index": st.co
 st.caption(f"Today: {before['coverage_on_system']}% on the system, {before['risk_covered']}% of the weighted risk. "
            f"Even fully funded, on-the-system coverage stops at {compare[list(compare)[-1]]['after']['coverage_on_system']}%: "
            f"the rest needs defenses none of our planned controls provide (the ATT&CK ceiling is "
-           f"{c.scorecard()['levels']['on_system_ceiling']}%).")
+           f"{c.scorecard(DB)['levels']['on_system_ceiling']}%).")
 
 # ------------------------------------------------------------------ staff-hours sensitivity
 st.subheader("Does the answer depend on the staff-hours guess?")
@@ -290,13 +291,13 @@ with st.expander("Change the costs (e.g. type in a quote you received)"):
 
 # ------------------------------------------------------------------ save for the scorecard
 st.divider()
-saved = c.scorecard()["snapshots"]
+saved = c.scorecard(DB)["snapshots"]
 saved = saved[saved["id"] == "planned"]
 if not saved.empty:
     st.caption(f"On the Scorecard now: {saved.iloc[0]['label']} (saved {saved.iloc[0]['date']}).")
 if st.button("Show this plan on the Scorecard", type="primary",
              help="Stores this plan as the 'after the planned budget' bar (one (:Snapshot) node; saving again "
                   "replaces it)."):
-    label = c.pl.save_plan(c.driver(), plan, budget, hours, case, edited)
+    label = c.pl.save_plan(c.driver(), plan, budget, hours, case, edited, database=DB)
     c.scorecard.clear()
     st.success(f"Saved: {label}. Open the Scorecard to see it.")

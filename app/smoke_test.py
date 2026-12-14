@@ -40,6 +40,7 @@ says the planner is a greedy heuristic, not a guaranteed optimum.
 Threat watch: 181 likely KEV flaws and 8 advisories; the update check classifies a synthetic newer
 catalog correctly (no network); and the page falls back to the loaded data when CISA is unreachable.
 """
+import argparse
 import json
 import re
 import sys
@@ -51,6 +52,21 @@ from streamlit.testing.v1 import AppTest
 APP = Path(__file__).resolve().parent
 NOTEBOOK = APP.parent / "notebooks" / "Hospital_Layer.ipynb"
 MAX_SECONDS = 2.0   # every page, after its first load (step 4.4)
+
+# Which hospital database to test (plan D2: always named explicitly). Default: Willowmere's `hospital`.
+# --reports: the folder with that build's join reports (default data/hospital/reports).
+_ap = argparse.ArgumentParser(description="Smoke test for the full app (app/) against one hospital database.")
+_ap.add_argument("--database", default="hospital")
+_ap.add_argument("--reports", type=Path, default=APP.parent / "data" / "hospital" / "reports")
+_args = _ap.parse_args()
+DB, REPORTS = _args.database, _args.reports
+
+
+def new_app(timeout=60):
+    """A fresh AppTest of the router, showing the database under test (set before the first run)."""
+    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=timeout)
+    at.session_state["database"] = DB
+    return at
 PAGES = {
     "Security officer": ["screens/overview.py", "screens/1_exposure_map.py", "screens/2_threat_watch.py",
                          "screens/3_incident_triage.py"],
@@ -61,7 +77,7 @@ PAGES = {
 def main():
     ok = True
     for role, pages in PAGES.items():
-        at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+        at = new_app()
         at.session_state["role"] = role
         at.run()
         router_ok = (not at.exception and len(at.warning) == 1 and "Fictional hospital" in at.warning[0].value
@@ -107,7 +123,7 @@ def numbers_match_notebook():
     import common as c   # outside a running app st.cache_data just runs the function (with a warning)
 
     text = notebook_text()
-    ex = c.exposure_tables()
+    ex = c.exposure_tables(DB)
     ok = True
     for kind, scored, prefix in [("systems", ex["sys_scored"], "SYS"), ("services", ex["svc_scored"], "SVC")]:
         # score table rows look like: "SYS-AD   Active Directory / identity   161  132  0  13  5  0.797  1"
@@ -135,7 +151,7 @@ def numbers_match_notebook():
     ok &= triage_akira_ok(c)
     ok &= scorecard_ok(c)
     ok &= planner_ok(c)
-    paths = c.kev_paths()
+    paths = c.kev_paths(DB)
     by_entry = paths.groupby("entry").size().to_dict()
     nb_line = re.search(r"^by entry system: (.*)$", text, re.M).group(1)
     good = f"{len(paths)} (flaw, technique, hub) combinations" in text and str(by_entry) == nb_line
@@ -149,7 +165,7 @@ def threat_watch_ok(c):
     import copy
     from alerts import kev_feed
 
-    items, adv = c.kev_items(), c.advisories_with_actions()
+    items, adv = c.kev_items(DB), c.advisories_with_actions(DB)
     good = len(items) == 181 and len(adv) == 8 and items["date_added"].is_monotonic_decreasing
     print(f"{'OK ' if good else 'BAD'} threat watch: {len(items)} likely KEV flaws (newest first), {len(adv)} advisories")
     ok = good
@@ -171,7 +187,7 @@ def threat_watch_ok(c):
     print(f"{'OK ' if good else 'BAD'} update check (offline test): 3 new entries -> 1 matches our products, "
           "1 needs review, 1 other vendor ignored")
 
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at = new_app()
     at.run()
     at.session_state["kev_update"] = OSError("network unreachable")   # what a failed download leaves behind
     at.switch_page("screens/2_threat_watch.py").run()
@@ -186,7 +202,7 @@ def coverage_cards_match(text):
     # per-system coverage rows: "SYS-PHARM  Pharmacy ...  False  73  73  192  253  28.9  28.9  75.9  180"
     nb = {m[0]: m[1] for m in re.findall(
         r"^(SYS-\S+)\s.*?(?:True|False)\s+\d+\s+\d+\s+\d+\s+\d+\s+(\S+)\s+\S+\s+\S+\s+\d+$", text, re.M)}
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at = new_app()
     at.run()
     at.switch_page("screens/1_exposure_map.py").run()
     bad = {}
@@ -203,7 +219,7 @@ def coverage_cards_match(text):
 
 def entry_doors_add_up(c):
     """KEV flaws and paths split by route must add up to the unsplit totals."""
-    doors, paths = c.entry_doors(), c.kev_paths()
+    doors, paths = c.entry_doors(DB), c.kev_paths(DB)
     kev_ok = (doors[["kev_internet", "kev_inside", "kev_unclassified"]].sum(axis=1) == doors["likely_kev"]).all()
     by_entry = paths.groupby("entry_id").size().reindex(doors.index).fillna(0).astype(int)
     paths_ok = (doors["paths_internet"] + doors["paths_inside"] == by_entry).all()
@@ -218,7 +234,7 @@ def entry_doors_add_up(c):
 def triage_demo_ok(c):
     """The demo scenario, run through the real page: press the button, read what the page shows."""
     from queries import triage as tr
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at = new_app()
     at.run()
     at.switch_page("screens/3_incident_triage.py").run()
     empty_ok = not at.exception and any("Load demo scenario" in i.value for i in at.info)
@@ -226,7 +242,7 @@ def triage_demo_ok(c):
     next(b for b in at.button if b.label == "Load demo scenario").click().run()
     took = time.perf_counter() - t0
     metrics = {m.label: m.value for m in at.metric}
-    r = c.triage(tuple(sorted(tr.DEMO_SCENARIO)))
+    r = c.triage(DB, tuple(sorted(tr.DEMO_SCENARIO)))
     step_ids = set(r["steps"]["technique"])
     good = bool(empty_ok and not at.exception
                 and at.multiselect[0].value == list(tr.DEMO_SCENARIO)
@@ -246,13 +262,13 @@ def triage_demo_ok(c):
 def triage_akira_ok(c):
     """The Akira scenario through the page; the numbers its on-page note quotes must still hold."""
     from queries import triage as tr
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at = new_app()
     at.run()
     at.switch_page("screens/3_incident_triage.py").run()
     next(b for b in at.button if b.label == "Load Akira scenario").click().run()
     akira = tr.DEMO_SCENARIOS["akira"]["techniques"]
-    m = c.triage(tuple(sorted(akira)))["matches"]
-    jac = c.triage(tuple(sorted(akira)), "jaccard")["matches"]
+    m = c.triage(DB, tuple(sorted(akira)))["matches"]
+    jac = c.triage(DB, tuple(sorted(akira)), "jaccard")["matches"]
     first_two = m.head(2).set_index("name")["group_techniques"].to_dict()
     rank = lambda df: int(df.index[df["name"] == "Akira"][0]) + 1
     good = bool(not at.exception and at.multiselect[0].value == list(akira)
@@ -268,7 +284,7 @@ def scorecard_ok(c):
     """Scorecard KPIs (as drawn on the page) vs FINDINGS_SUMMARY, and the baseline snapshot vs the graph."""
     from queries import hospital as hq
     from queries import scorecard as sc
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=60)
+    at = new_app()
     at.session_state["role"] = "Executive"
     at.run()
     at.switch_page("screens/4_scorecard.py").run()
@@ -276,17 +292,17 @@ def scorecard_ok(c):
     expect = {"On paper: compliance": "69.5%", "Defenses we have": "55.8%", "Where it counts: on the system": "38.5%",
               "HHS essential goals met": "7 of 10", "Most exposed clinical service": "Pharmacy",
               "Single points of failure": "3"}
-    k = c.scorecard()
+    k = c.scorecard(DB)
     spof = set(k["spof"]["id"]) == {"SYS-FW", "SYS-AD", "SYS-VIRT"}
     findings = (APP.parent / "docs" / "FINDINGS_SUMMARY.md").read_text()
     in_findings = all(x in findings for x in ["**69.5%**", "**55.8%**", "**38.5%**", "firewall, Active Directory and "
                                               "the virtualization hosts", "Pharmacy and Medication Administration"])
     d = c.driver()
-    now = sc.snapshot_values(d, c.profile_techniques(), c.technique_pairs())
+    now = sc.snapshot_values(d, c.profile_techniques(DB), c.technique_pairs(DB), database=DB)
     base = k["snapshots"].set_index("id").loc["baseline"]
     snap_ok = all(base[f] == now[f] for f in sc.SNAPSHOT_FIELDS)
     good = bool(not at.exception and all(shown.get(l) == v for l, v in expect.items()) and spof and in_findings
-                and snap_ok and k["goal_counts"]["enhanced"]["met"] == 0 and hq.DATABASE == "hospital")
+                and snap_ok and k["goal_counts"]["enhanced"]["met"] == 0)
     print(f"{'OK ' if good else 'BAD'} scorecard: " + ", ".join(f"{l} = {shown.get(l)}" for l in expect)
           + f"; single points of failure {sorted(k['spof']['id'])}; baseline snapshot {base['date']} "
           f"{'matches' if snap_ok else 'DIFFERS FROM'} the graph" + "".join(f"\n      {e.value}" for e in at.exception))
@@ -300,7 +316,7 @@ def k_(v):
 def planner_ok(c):
     """Budget planner: sensible tight vs full plans, a flattening curve, the binding limit, page edits."""
     import numpy as np
-    model, table = c.planner_model(), c.cost_table()
+    model, table = c.planner_model(DB), c.cost_table(DB)
     costs = c.pl.scenario_costs(table, "likely")
     tight = model.plan(costs, 25_000, 1_000)
     full = model.plan(costs, costs["cash"].sum(), costs["hours"].sum())
@@ -313,7 +329,7 @@ def planner_ok(c):
     nac_zero = model.gain("C19b", model.baseline) == 0 and model.gain("C19a", model.baseline) > 0
     sums_ok = bool(table.set_index("control_id").loc["C20", ["cash_first_year_low", "cash_first_year_likely",
                                                               "cash_first_year_high"]].tolist() == [0, 7200, 172800])
-    at = AppTest.from_file(str(APP / "Home.py"), default_timeout=120)
+    at = new_app(120)
     at.session_state["role"] = "Executive"
     at.run()
     at.switch_page("screens/5_budget_planner.py").run()
@@ -325,12 +341,12 @@ def planner_ok(c):
     at.run()
     edit_ok = not at.exception and any("C19a" in m.value for m in at.markdown if m.value.startswith("1."))
     at.session_state["planner_edits"] = {}
-    at_planner = AppTest.from_file(str(APP / "Home.py"), default_timeout=120)
+    at_planner = new_app(120)
     at_planner.session_state["role"] = "Executive"
     at_planner.run()
     at_planner.switch_page("screens/5_budget_planner.py").run()
     at.switch_page("screens/4_scorecard.py").run()
-    snaps = c.scorecard()["snapshots"]
+    snaps = c.scorecard(DB)["snapshots"]
     plan_bar = (not at.exception and "planned" in set(snaps["id"])
                 and any("plan, not a measurement" in x.value for x in at.caption))
     # refinements: staff-hours sensitivity, contractor hours, ranking rule
@@ -380,19 +396,19 @@ OVERRIDES = {"CVE-2024-55591", "CVE-2020-12812"}
 def route_overrides_ok(c):
     """The documented exceptions are applied, labelled and reported; nothing else departs from CTID."""
     import csv
-    routes = c.kev_routes()
+    routes = c.kev_routes(DB)
     o = routes.loc[sorted(OVERRIDES)]
     applied = bool((o["route"] == "internet").all() and (o["route_source"] == "KEV description").all())
     others = routes.drop(index=sorted(OVERRIDES))
     ctid_only = bool((others["route"] == others["ctid_route"]).all()
                      and others["route_source"].isin(["CTID"]).eq(others["route"] != "not classified").all())
-    with open(APP.parent / "data" / "hospital" / "reports" / "step2_4_join_report.csv", newline="") as f:
+    with open(REPORTS / "step2_4_join_report.csv", newline="") as f:
         report = {r["id"]: r["detail"] for r in csv.DictReader(f) if r["kind"] == "kev_route_override"}
     reported = set(report) == OVERRIDES and all("KEV description: \"" in d for d in report.values())
-    labelled = bool(c.kev_items().set_index("cve").loc[sorted(OVERRIDES), "route_detail"]
+    labelled = bool(c.kev_items(DB).set_index("cve").loc[sorted(OVERRIDES), "route_detail"]
                     .eq("usable from the internet (KEV description)").all())
-    vpn = c.entry_doors().loc["SYS-VPN"]
-    no_nan = not c.kev_items()["route_detail"].str.contains("nan").any()   # "not classified (nan)" bug, Dec 5
+    vpn = c.entry_doors(DB).loc["SYS-VPN"]
+    no_nan = not c.kev_items(DB)["route_detail"].str.contains("nan").any()   # "not classified (nan)" bug, Dec 5
     good = applied and ctid_only and reported and labelled and no_nan
     print(f"{'OK ' if good else 'BAD'} route overrides: {sorted(OVERRIDES)} -> internet (KEV description), "
           f"in join report; all other {len(others)} routes from CTID alone (VPN now {vpn['kev_internet']} from "

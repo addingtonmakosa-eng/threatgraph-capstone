@@ -3,7 +3,8 @@
 Start the app first:
     ~/capstone-venv/bin/streamlit run story/Home.py --server.headless true --server.port 8598
 then:
-    ~/capstone-venv/bin/python story/capture.py [port] [out folder] [chapter numbers, e.g. 3,6]
+    ~/capstone-venv/bin/python story/capture.py [port] [out folder] [chapter numbers, e.g. 3,6] [hospital database]
+(chapter numbers "all" = every chapter; hospital default: Willowmere's `hospital`)
 
 For each animated chapter:
 - plays the animation to the end and checks, in the real browser, that no two labels overlap, no label
@@ -27,14 +28,19 @@ BASE = f"http://localhost:{PORT}"
 # to click first)
 CHAPTERS = {1: ("", "meet_willowmere", [2.0, 4.5], [None]),          # chapter 1 is the start page
             2: ("building-the-graph", "building_the_graph", [2.5, 7.0], [None]),
-            3: ("how-an-attack-travels", "how_an_attack_travels", [2.5, 5.6], [None, "Already inside"]),
+            3: ("how-an-attack-travels", "how_an_attack_travels", [2.5, 5.6], [None, "Already inside"]),   # per hospital below
             4: ("what-matters-most", "what_matters_most", [2.8, 5.0], [None]),
             5: ("gangs-that-behave-alike", "gangs_that_behave_alike", [1.6, 3.6], [None]),
             6: ("one-weak-point", "one_weak_point", [1.5, 4.6], [None]),
-            7: ("what-to-fix-first", "what_to_fix_first", [3.4, 7.8], [None, "Switch on all four, one by one"]),
+            7: ("what-to-fix-first", "what_to_fix_first", [3.4, 7.8], [None, "Switch on all"]),
             8: ("staying-ahead", "staying_ahead", [2.6, 5.6], [None])}
 SIZES = [(1440, 900), (1280, 800)]
-ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 else set(CHAPTERS)
+ONLY = {int(x) for x in sys.argv[3].split(",")} if len(sys.argv) > 3 and sys.argv[3] != "all" else set(CHAPTERS)
+HOSPITAL = sys.argv[4] if len(sys.argv) > 4 else "hospital"
+if HOSPITAL != "hospital":   # other hospitals: chapter 3's second route is an outside party's access
+    CHAPTERS[3] = (CHAPTERS[3][0], CHAPTERS[3][1], CHAPTERS[3][2], [None, "Through an outside party's access"])
+    CHAPTERS[1] = (CHAPTERS[1][0], "meet_the_hospital", CHAPTERS[1][2], CHAPTERS[1][3])
+TAG = "" if HOSPITAL == "hospital" else HOSPITAL.removeprefix("hospital-") + "_"
 OUT.mkdir(parents=True, exist_ok=True)
 VIDEOS.mkdir(parents=True, exist_ok=True)
 blocked = []
@@ -142,10 +148,10 @@ def frames(page):
 
 
 def open_chapter(page, slug, variant):
-    page.goto(f"{BASE}/{slug}")
+    page.goto(f"{BASE}/{slug}?hospital={HOSPITAL}")
     settle(page)
     if variant:
-        page.get_by_text(variant, exact=True).click()
+        page.get_by_text(variant, exact=False).first.click()
         time.sleep(0.5)
         settle(page)
     return frames(page)
@@ -166,8 +172,8 @@ with sync_playwright() as p:
     for n in sorted(ONLY):
         slug, name, moments, variants = CHAPTERS[n]
         for variant in variants:
-            short = {"Switch on all four, one by one": "all_on"}.get(variant, variant)
-            tag = f"ch{n}" + (f"_{short.lower().replace(' ', '_')}" if variant else "")
+            short = {"Switch on all": "all_on", "Through an outside party's access": "outside_access"}.get(variant, variant)
+            tag = f"{TAG}ch{n}" + (f"_{short.lower().replace(' ', '_')}" if variant else "")
             # 1. readability at two screen sizes, plus screenshots at the larger one
             for w, h in SIZES:
                 page = browser.new_page(viewport={"width": w, "height": h})
@@ -219,7 +225,7 @@ with sync_playwright() as p:
                 time.sleep(1.0)
                 video = page.video
                 ctx.close()
-                target = VIDEOS / f"{tag.replace('ch', 'ch', 1)}_{name}{'' if k == 0 else f'_part{k + 1}'}.webm"
+                target = VIDEOS / f"{tag}_{name}{'' if k == 0 else f'_part{k + 1}'}.webm"
                 shutil.move(video.path(), target)
                 shutil.rmtree(rec_dir, ignore_errors=True)
                 print(f"    recorded {target}")

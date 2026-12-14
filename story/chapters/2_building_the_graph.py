@@ -3,11 +3,16 @@ import pandas as pd
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter2(DB)
+    st.stop()
 import scenes
 from graph_anim import graph_animation
 
-totals = c.source_totals()
-scene = scenes.building_the_graph(c.slice_graph(), totals)
+totals = c.source_totals(DB)
+scene = scenes.building_the_graph(c.slice_graph(DB), totals)
 
 c.chapter_header(2)
 c.headline(f"The graph adds <b>{totals['joins']:,}</b> connections that link three separate sources together.")

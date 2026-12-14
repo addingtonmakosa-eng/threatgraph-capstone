@@ -1,0 +1,17 @@
+product_id,name,vendor_id,platforms,rationale,source_type,source_ref
+P-PYXIS,BD Pyxis MedStation ES (automated dispensing cabinets),V-BD,Windows,assumed typical choice (no public market-share source found). Public share figures conflict (BD Pyxis and Omnicell are the two main US platforms).,assumed,assumed
+P-ALARIS,BD Alaris infusion system,V-BD,,"assumed typical choice (no public market-share source found). No ATT&CK Enterprise platform applies (medical devices would need ATT&CK for ICS), so no APPLIES_TO links are expected.",assumed,assumed
+P-M365,"Microsoft 365 (Exchange Online, Teams)",V-MSFT,Office Suite;SaaS,Named in the Phase 2 plan; assumed typical choice for hospital email and collaboration.,assumed,docs/PHASE2_PLAN.md
+P-ENTRA,Microsoft Entra ID (cloud identity; synced from AD when there is one),V-MSFT,Identity Provider;SaaS,Assumed: needed for Microsoft 365 sign-in in a hybrid setup.,assumed,assumed
+P-WINSRV,Microsoft Windows Server 2022,V-MSFT,Windows,assumed typical choice (no public market-share source found): server OS for AD and application servers.,assumed,assumed
+P-WIN11,Microsoft Windows 11 Enterprise,V-MSFT,Windows,assumed typical choice (no public market-share source found): standard clinical and office workstation OS.,assumed,assumed
+P-CLEAR,Third-party claims clearinghouse (SaaS),V-GENERIC,SaaS,"Generic, assumed: hospitals send claims, eligibility checks and e-prescriptions through an outside clearinghouse. Evidence for the dependency: the AHA describes how the Feb 2024 attack on one such provider (Change Healthcare) disrupted hospitals, pharmacies and practices nationwide.",assumed,https://www.aha.org/change-healthcare-cyberattack-underscores-urgent-need-strengthen-cyber-preparedness-individual-health-care-organizations-and
+P-MTEXP,"MEDITECH Expanse (EHR, vendor-hosted cloud)",V-MEDITECH,SaaS,Common EHR in small and rural hospitals; hosted by the vendor (MEDITECH as a Service).,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-HPACS,"Cloud PACS (imaging archive, vendor-hosted)",V-PACSVENDOR,SaaS,Small hospitals often rent a hosted image archive instead of running one; vendor left generic on purpose.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-HVOIP,Hosted VoIP phone service,V-VOIPVENDOR,SaaS,Cloud phone service instead of an on-site phone server; provider left generic on purpose.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-SONICWALL,"SonicWall firewall (SonicOS, with SSL VPN)",V-SONICWALL,Network Devices,Common firewall brand in small organizations; SonicOS includes the SSL VPN.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-HYPERV,Microsoft Hyper-V (virtual server hosts),V-MSFT,Windows,Small server rooms often run Hyper-V on Windows Server instead of VMware.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-DATTO,Datto SIRIS backup appliance with cloud copy,V-DATTO,Linux,Backup appliance commonly sold by outside IT companies; copies to the vendor's cloud.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-SCREENCONNECT,ConnectWise ScreenConnect (remote support tool),V-CONNECTWISE,Windows,Remote support tool widely used by outside IT companies; its agent runs on the hospital's Windows machines.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-TEAMVIEWER,TeamViewer (remote support tool),V-TEAMVIEWER,Windows,Remote support tool vendors often use to reach a single system.,assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2
+P-VENDORVPN,Vendor site-to-site VPN tunnel,V-GENERIC,Network Devices,"A vendor's own VPN into the hospital; no product named, so no known-exploited flaws can be matched.",assumed,docs/MULTI_HOSPITAL_PLAN.md 3.2

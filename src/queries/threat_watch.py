@@ -61,37 +61,37 @@ ORDER BY control
 """
 
 
-def kev_items(driver, profile_ids, include_unlikely=False):
+def kev_items(driver, profile_ids, include_unlikely=False, *, database):
     """KEV flaws in our products, newest first, with why they matter and our patching state.
 
     Adds `route` (usable from the internet / once inside / not classified), `route_source` (CTID or, for the
     documented overrides, KEV description) and `route_detail` (route with its source when not CTID).
     """
-    items = run(driver, KEV_ITEMS_Q, include_unlikely=include_unlikely, patching=PATCHING_CONTROL,
+    items = run(driver, database, KEV_ITEMS_Q, include_unlikely=include_unlikely, patching=PATCHING_CONTROL,
                 profile=sorted(profile_ids))
     items["date_added"] = pd.to_datetime(items["date_added"].astype(str))
     items["due_date"] = items["due_date"].astype(str)
-    routes = kev_routes(driver)
+    routes = kev_routes(driver, database=database)
     items["route"] = items["cve"].map(routes["route"].map(ROUTE_LABELS)).fillna("not classified")
     items["route_source"] = items["cve"].map(routes["route_source"])
     items["route_detail"] = items["cve"].map(routes.apply(route_label, axis=1)).fillna("not classified")
     return items
 
 
-def advisories(driver):
+def advisories(driver, *, database):
     """The CISA #StopRansomware advisories for profile strains, newest revision first.
 
     `groups` = ATT&CK groups that use a strain the advisory describes ("groups known to deploy" it).
     """
-    adv = run(driver, ADVISORIES_Q)
+    adv = run(driver, database, ADVISORIES_Q)
     adv["groups"] = adv["groups"].map(lambda g: sorted(set(g)))   # one group can reach a strain twice
     adv["last_revised"] = adv["last_revised"].map(lambda d: str(d) if d is not None and d == d else "not recorded")
     return adv
 
 
-def fixable_controls(driver):
+def fixable_controls(driver, *, database):
     """Missing or partial controls: where they are not in place (GAP_ON) and which techniques they mitigate."""
-    df = run(driver, FIXABLE_CONTROLS_Q)
+    df = run(driver, database, FIXABLE_CONTROLS_Q)
     df["techniques"] = df["techniques"].map(lambda t: sorted(set(t)))   # several mitigations can share a technique
     return df
 

@@ -1,0 +1,6 @@
+{
+  "beds": 250,
+  "servers": 60,
+  "_note": "Willowmere's sizes the cost quantities were written for: beds from hospital.csv; 60 servers from control_costs.csv (C17). Other hospitals' quantities scale by their own size / these, never below min_scale.",
+  "source_type": "assumed"
+}

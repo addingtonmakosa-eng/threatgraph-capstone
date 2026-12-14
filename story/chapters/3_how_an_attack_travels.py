@@ -3,6 +3,12 @@ Emergency Department (the worked examples of notebooks/Hospital_Layer.ipynb), wi
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
+if not c.is_hand_built(DB):   # any other hospital: the same chapter, drawn by rule (story/any_hospital.py)
+    import any_hospital
+    any_hospital.chapter3(DB)
+    st.stop()
+import any_hospital
 import scenes
 from graph_anim import graph_animation
 
@@ -12,7 +18,7 @@ c.chapter_header(3)
 choice = st.radio("Which route?", list(ROUTES), horizontal=True, key="route",
                   help="The second route starts after an attacker already has a foothold inside.")
 key = ROUTES[choice]
-path = c.attack_path(key)
+path = c.attack_path(DB, key)
 d = path["detail"]
 implemented = [x for x in path["defenses"] if x["status"] == "implemented"]
 partial = [x for x in path["defenses"] if x["status"] != "implemented"]
@@ -23,6 +29,16 @@ if key == "fortinet":
 else:
     c.headline(f"Once an attacker is inside, <b>{'no' if not implemented else len(implemented)}</b> "
                "defense that is fully in place covers this route.")
+any_hospital.why(["Route: the flaw affects the product the remote-access system runs; that system needs the login "
+                  "system, which the patient records system also needs, and that supports the Emergency Department."
+                  if key == "fortinet" else
+                  "Route: the flaw is on the Windows server software the patient portal runs; the portal's server "
+                  "signs in through the login system, which patient records also need, and that supports the ED.",
+                  "The same fixed rules that pick a route for any hospital pick this one at Willowmere (usable from "
+                  "the internet, ransomware use, not covered, most critical department, newest flaw)."
+                  if key == "fortinet" else "This second route starts inside, so the internet rule doesn't apply.",
+                  "The flaw and its ransomware use are **real** (CISA); the systems and links are Willowmere's "
+                  "hand-built, **assumed** data; the product match uses a **reviewed** rule."])
 graph_animation(**scenes.attack_travels(path, key))
 
 used = ", and ransomware gangs have used it" if d["ransomware_use"] == "Known" else ""

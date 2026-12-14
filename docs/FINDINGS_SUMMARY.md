@@ -212,3 +212,44 @@ At **$250k cash and 1,000 staff hours** (likely costs), the best plan funds offs
 - **The planner is a greedy heuristic with two limits** (cash and staff hours), not a guaranteed optimum. It tries two ranking rules and keeps the better plan.
 - **The two planner percentages differ:** *coverage on the system* is the headline; *weighted risk covered* (technique importance × service criticality) is what the planner ranks by.
 
+# Portability findings: a second hospital (multi-hospital, Dec 13)
+
+Juniper Ridge Community Hospital is **fictional**: a 25-bed rural critical access hospital with a vendor-hosted EHR,
+cloud-only sign-in, one internet line and an outside IT company, compiled from one answer file
+(`profiles/juniper/profile.yaml`) by the same rules for every hospital. Same threats, same queries, same algorithms.
+
+## 22. The weak point moves with the setup
+Willowmere's single point of failure is the **login system** (13 systems, all 10 departments). Juniper has no on-site
+login server; its weak point is the **single internet line**: 16 systems and all 9 departments lose something if it
+goes down. No recovery trap: with cloud-only sign-in, no two systems need each other.
+
+## 23. Outside access is a way in that needs no flaw
+3 of Juniper's 4 outside parties connect without confirmed multi-factor login (the imaging vendor's TeamViewer: no;
+the EHR and pharmacy vendors: don't know). Each is a route to a department (EHR vendor → patient records → Emergency;
+imaging vendor → image archive → Radiology) with no vulnerability needed. Willowmere's hand-built data has none.
+
+## 24. Hosting moves the work, not the risk
+7 of Juniper's systems are run by vendors, so 173 of its 1,881 (system, attack step) pairs are the vendor's job and
+are left out of its coverage. What remains is covered about as poorly as Willowmere's: **38–43%** where it counts
+(Willowmere 38.5%), 69% on paper (Willowmere 69.5%). A flaw hackers use (SonicWall SSL VPN) still reaches the
+Emergency Department in four steps. Its step is acting as a valid account (T1078, read from CISA's description,
+as for Willowmere's Fortinet route); three account defenses are fully in place against it on paper, but the flaw
+bypasses the login they guard.
+
+## 25. "Don't know" is a range, never a guess
+Three Juniper answers are "don't know" (locked offsite backups, separate admin accounts, EDR). The story shows
+coverage as 38–43% instead of one number, and the plan's first step is to **find out** (about 12 staff hours), not to buy.
+
+## 26. For a small hospital, money buys time
+$60k a year with 150 own hours: the plan (locked-down settings, central logging, MFA, penetration testing) spends
+about $47k of it on 358 extra hours from the IT company, and takes coverage where it counts to 50–53%. Unlike
+Willowmere's, this plan is **not** the exact best: trying every combination finds one 0.23 points better
+(Validation check 15).
+
+## Portability caveats to say out loud
+- **G1b is not a test: rules were written from Willowmere's data.** Compiling Willowmere's answers with the rules gives back its hand-built layer, which only shows the rules encode those choices. There is no evidence yet that the rules are right for other hospitals.
+- **Juniper is fictional and every answer is assumed.** Its name was checked against CMS Hospital General Information (Dec 13): no real hospital has it.
+- **Nine new products and four new flaw-matching rules are unreviewed** (rules for SonicWall, ScreenConnect, TeamViewer and Hyper-V; `data/library/`, `review_status`), and one flaw (CVE-2024-53704) is counted as usable from the internet, with Valid Accounts (T1078) as its step, on the strength of CISA's description (`kev_route_overrides.csv`). CTID's own rows for it are T1199 / T1212 (the way in) and T1078.004 / T1083 (after-effects); the route used to take T1083 only because of an alphabetical tie-break.
+- **Juniper's "most exposed system" is weaker:** the virtual servers stay in the top 3 under 70% of random weightings (check 14). Its most exposed department, Pharmacy, stays under all of them.
+- **Costs are Willowmere's researched ranges, scaled** by beds or servers (minimum 10–30%), not quotes for a small hospital.
+
