@@ -8,13 +8,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from alerts import kev_feed
 from graph_anim import graph_animation
 from queries import story as story_q
 
-w = c.new_warning()
-supports, depends = c.hospital_map()
+w = c.new_warning(DB)
+supports, depends = c.hospital_map(DB)
 added = date.fromisoformat(w["date_added"])
 
 c.chapter_header(8)
@@ -64,13 +65,13 @@ st.markdown('<p class="tg-note">The same refresh works for every source: the dat
 
 # ------------------------------------------------------------------ (c) progress over time
 st.subheader("Progress over time")
-dm = c.defense_model()
+dm = c.defense_model(DB)
 model, funded, xs, ys = dm["model"], [], ["Today"], [dm["levels"]["on_system"]]
 for cid in dm["plan"]["funded"]:
     funded.append(cid)
     xs.append("+ " + scenes.FIX_DEFENSES.get(cid, cid))
     ys.append(model.views(funded)["coverage_on_system"])
-base = next(s for s in c.snapshots() if s["id"] == "baseline")
+base = next(s for s in c.snapshots(DB) if s["id"] == "baseline")
 fig = go.Figure()
 fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=[f"{v:.1f}%" for v in ys],
                          textposition=["top center"] * (len(ys) - 1) + ["bottom center"], textfont={"size": 17},

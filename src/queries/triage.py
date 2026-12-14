@@ -131,18 +131,18 @@ def parent(technique_id):
     return technique_id.split(".")[0]
 
 
-def techniques(driver):
+def techniques(driver, *, database):
     """Every ATT&CK technique for the picker: id, name (with parent for sub-techniques), tactics (matrix order)."""
-    t = run(driver, TECHNIQUES_Q)
+    t = run(driver, database, TECHNIQUES_Q)
     t["label"] = t.apply(lambda r: f"{r['technique']}  {r['parent_name']}: {r['name']}" if r["is_sub"]
                          else f"{r['technique']}  {r['name']}", axis=1)
     t["tactics"] = t["tactics"].map(lambda ts: sorted(ts or [], key=TACTIC_ORDER.index))
     return t.set_index("technique")
 
 
-def group_techniques(driver):
+def group_techniques(driver, *, database):
     """Per ATT&CK group: the techniques it uses, directly or through its software."""
-    g = run(driver, GROUP_TECHNIQUES_Q)
+    g = run(driver, database, GROUP_TECHNIQUES_Q)
     g["techniques"] = g.apply(lambda r: sorted(set(r["direct"]) | set(r["via_software"])), axis=1)
     return g.set_index("group")
 
@@ -221,8 +221,8 @@ def at_risk(steps, pairs, system_table, reach):
     """Per system: next steps that can run there, those with no implemented control, and the services behind it.
 
     steps   next_steps(...) (only the rows to consider)
-    pairs   hospital.technique_pairs(driver, steps techniques)
-    reach   hospital.service_reach(driver): services and the systems they need directly or via dependencies
+    pairs   hospital.technique_pairs(driver, steps techniques, database=database)
+    reach   hospital.service_reach(driver, database=database): services and the systems they need directly or via dependencies
     """
     cols = ["name", "can_run", "uncovered", "uncovered_steps", "services", "max_criticality"]
     if steps.empty or pairs.empty:
@@ -255,8 +255,8 @@ RETURN c.id AS control, c.name AS name, c.status AS status,
 """
 
 
-def control_status(driver):
-    return run(driver, CONTROL_STATUS_Q).set_index("control")
+def control_status(driver, *, database):
+    return run(driver, database, CONTROL_STATUS_Q).set_index("control")
 
 
 # Each rule: when it applies (observed technique IDs or parents, observed or next-step tactics), the action,

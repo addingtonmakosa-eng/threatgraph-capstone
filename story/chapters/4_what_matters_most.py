@@ -3,10 +3,11 @@
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 
-rank = c.technique_rankings()
+rank = c.technique_rankings(DB)
 enc = rank["T1486"]
 
 c.chapter_header(4)

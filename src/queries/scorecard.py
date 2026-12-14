@@ -26,9 +26,9 @@ ORDER BY id
 CONTROLS_Q = "MATCH (c:Control) RETURN c.id AS id, c.name AS name, c.status AS status ORDER BY id"
 
 
-def goals(driver):
+def goals(driver, *, database):
     """The 20 HHS goals with status: met (every control implementing it is implemented), partial, missing."""
-    return run(driver, GOALS_Q)
+    return run(driver, database, GOALS_Q)
 
 
 def goal_counts(goal_table):
@@ -40,16 +40,16 @@ def goal_counts(goal_table):
     return out
 
 
-def single_points_of_failure(driver):
+def single_points_of_failure(driver, *, database):
     """Systems that every clinical service needs, directly or through dependencies."""
-    deps = dependencies(driver)
-    total = int(run(driver, "MATCH (c:ClinicalService) RETURN count(c) AS n")["n"][0])
+    deps = dependencies(driver, database=database)
+    total = int(run(driver, database, "MATCH (c:ClinicalService) RETURN count(c) AS n")["n"][0])
     return deps[deps["services_affected"] == total][["id", "system", "systems_depending"]], total
 
 
-def coverage_levels(driver, profile_ids, pairs):
+def coverage_levels(driver, profile_ids, pairs, *, database):
     """The three coverage levels (strict) plus lenient variants and ceilings, as % of the profile."""
-    views = coverage_views(driver, profile_ids).set_index("view")["pct"]
+    views = coverage_views(driver, profile_ids, database=database).set_index("view")["pct"]
     pct = lambda col: round(100 * pairs[col].mean(), 1)
     return {
         "compliance": float(views["Compliance view: met goals"]),
@@ -75,11 +75,11 @@ ORDER BY date, id
 """
 
 
-def snapshot_values(driver, profile_ids, pairs):
+def snapshot_values(driver, profile_ids, pairs, *, database):
     """The figures a snapshot stores, from the current state of the graph."""
-    cov = coverage_levels(driver, profile_ids, pairs)
-    gc = goal_counts(goals(driver))
-    ctl = run(driver, CONTROLS_Q)
+    cov = coverage_levels(driver, profile_ids, pairs, database=database)
+    gc = goal_counts(goals(driver, database=database))
+    ctl = run(driver, database, CONTROLS_Q)
     n = ctl["status"].value_counts()
     return {
         "coverage_compliance": cov["compliance"], "coverage_mitigation": cov["mitigation"],
@@ -94,9 +94,9 @@ def snapshot_values(driver, profile_ids, pairs):
     }
 
 
-def snapshots(driver):
+def snapshots(driver, *, database):
     """Every stored snapshot, oldest first (an empty table if none has been taken)."""
-    df = run(driver, SNAPSHOTS_Q)
+    df = run(driver, database, SNAPSHOTS_Q)
     if not df.empty:
         df["date"] = df["date"].astype(str)
     return df

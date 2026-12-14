@@ -6,6 +6,7 @@ and every kind of step the component offers, so one look shows it all works, off
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 from graph_anim import graph_animation
 
 P = c.PALETTE
@@ -13,7 +14,7 @@ st.title("Component check")
 st.markdown("Every animation step on real Willowmere data: dots appear, connections draw, a counter ticks up, "
             "a pulse travels a path, a ripple spreads, dots resize and glide. Press **Replay** to run it again.")
 
-supports, depends = c.hospital_map()
+supports, depends = c.hospital_map(DB)
 deps = list(c.DEPARTMENTS)
 others = [s for s in c.SYSTEMS if s not in c.CORE_SYSTEMS]
 

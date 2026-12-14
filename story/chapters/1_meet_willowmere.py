@@ -2,10 +2,11 @@
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 
-rows = c.department_systems()
+rows = c.department_systems(DB)
 needs_records = sorted({r["service"] for r in rows if r["system"] == scenes.CENTER})
 
 c.chapter_header(1)

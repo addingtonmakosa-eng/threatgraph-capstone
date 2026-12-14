@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 from alerts import kev_feed
 
 PERIODS = {"Last 90 days": 90, "Last 12 months": 365, "Everything loaded": None}
@@ -18,8 +19,8 @@ CARDS = 10   # flaws shown as cards; the rest in a table
 st.title("Threat watch")
 st.caption("What is new that touches our products or our threat profile, why it matters to us, and what to do.")
 
-ov = c.overview()
-items = c.kev_items()
+ov = c.overview(DB)
+items = c.kev_items(DB)
 today = pd.Timestamp(date.today())
 recent = lambda days: items[items["date_added"] >= today - timedelta(days=days)]
 
@@ -65,7 +66,7 @@ with st.container(border=True):
                        f"entries** since {summary['loaded_version']}. **{summary['new_matching_us']} match our "
                        f"products**; {summary['new_needing_review']} are from our vendors but need a matching rule.",
                        icon="🆕")
-            names = c.product_names()
+            names = c.product_names(DB)
             st.dataframe(table.assign(product_id=table["product_id"].map(names).fillna("")), hide_index=True,
                          column_config={"cve": "CVE", "status": "Status", "product_id": "Our product",
                                         "likely_applies": "Likely applies", "vendor": "Vendor", "product": "KEV product",
@@ -80,7 +81,7 @@ with tab1:
     period = f[0].selectbox("Added to KEV", list(PERIODS), index=1)
     only_rw = f[1].toggle("Only used by ransomware")
     unlikely = f[2].toggle("Include older Windows flaws (flagged unlikely)")
-    shown = c.kev_items(include_unlikely=True) if unlikely else items
+    shown = c.kev_items(DB, include_unlikely=True) if unlikely else items
     if PERIODS[period]:
         shown = shown[shown["date_added"] >= today - timedelta(days=PERIODS[period])]
     if only_rw:
@@ -136,7 +137,7 @@ with tab1:
 with tab2:
     st.markdown("CISA #StopRansomware advisories for the ransomware strains in our threat profile, newest revision "
                 "first. CISA builds their technique lists from incident response.")
-    for a in c.advisories_with_actions():
+    for a in c.advisories_with_actions(DB):
         with st.container(border=True):
             st.markdown(f"**[{a['id']}]({a['url']})** · {a['title']}  \nLast revised: {a['last_revised']} · "
                         f"Ransomware: {', '.join(a['strains'])} · "

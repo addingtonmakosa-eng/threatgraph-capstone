@@ -17,6 +17,7 @@ STORY = Path(__file__).resolve().parent
 PROJECT = STORY.parent
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from queries import registry  # noqa: E402
 from queries import hospital as hq  # noqa: E402
 from queries import story as story_q  # noqa: E402
 
@@ -243,6 +244,16 @@ def coming_in(step, what):
 
 
 # ---------------------------------------------------------------- data (read-only, hospital database)
+def database():
+    """The hospital database this session shows: st.session_state["database"], default 'hospital' (Willowmere).
+
+    Checked by db.hospital_db, so it can never be 'neo4j'. Every cached function below takes this name as its
+    first argument, so Streamlit's cache is keyed by hospital: switching hospitals can never reuse another
+    hospital's results (docs/MULTI_HOSPITAL_PLAN.md, section 4).
+    """
+    return db.hospital_db(st.session_state.get("database", registry.DEFAULT_DATABASE))
+
+
 @st.cache_resource(show_spinner="Connecting to the graph database…")
 def driver():
     """One Neo4j connection for the whole app (login from the project .env file)."""
@@ -250,87 +261,87 @@ def driver():
 
 
 @st.cache_data(show_spinner=False)
-def department_systems():
+def department_systems(database):
     """Chapter 1: (system, department) pairs, System -[:SUPPORTS]-> ClinicalService."""
-    return story_q.department_systems(driver()).to_dict("records")
+    return story_q.department_systems(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def source_totals():
+def source_totals(database):
     """Chapter 2: dots and connections per source and the joins between sources."""
-    t = story_q.source_totals(driver())
+    t = story_q.source_totals(driver(), database=database)
     return t | {"join_types": t["join_types"].to_dict("records")}
 
 
 @st.cache_data(show_spinner=False)
-def slice_graph():
+def slice_graph(database):
     """Chapter 2: the representative slice, every connection checked against the graph."""
-    return story_q.slice_graph(driver()).to_dict("records")
+    return story_q.slice_graph(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def attack_path(key):
+def attack_path(database, key):
     """Chapter 3: one worked example ('fortinet' or 'clfs'), every hop from the graph."""
-    return story_q.attack_path(driver(), key)
+    return story_q.attack_path(driver(), key, database=database)
 
 
 @st.cache_data(show_spinner="Working out what depends on what…")
-def weak_point():
+def weak_point(database):
     """Chapter 6: what stops if the login system goes down, the mutual dependency, and the department
     exposure ranking (same scoring as notebooks/Hospital_Layer.ipynb)."""
     d = driver()
-    systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
-    cycles = story_q.mutual_dependencies(d).to_dict("records")
-    _, services, top3 = story_q.exposure_ranking(d)
+    systems_hit, departments_hit = story_q.impact(d, "SYS-AD", database=database)
+    cycles = story_q.mutual_dependencies(d, database=database).to_dict("records")
+    _, services, top3 = story_q.exposure_ranking(d, database=database)
     return {"systems_hit": systems_hit, "departments_hit": departments_hit, "cycles": cycles,
             "services": services.reset_index()[["service", "name", "score", "rank"]].to_dict("records"),
             "top3_share": top3.to_dict()}
 
 
 @st.cache_data(show_spinner="Ranking attack steps with PageRank…")
-def technique_rankings():
+def technique_rankings(database):
     """Chapter 4: PageRank and Personalized PageRank for every attack step (graded notebook settings)."""
-    return story_q.technique_rankings(driver()).to_dict("index")
+    return story_q.technique_rankings(driver(), database=database).to_dict("index")
 
 
 @st.cache_data(show_spinner="Grouping hacker groups by playbook…")
-def group_families():
+def group_families(database):
     """Chapter 5: Louvain families on the Node Similarity graph (graded notebook settings)."""
-    members, links = story_q.group_families(driver())
+    members, links = story_q.group_families(driver(), database=database)
     return members.to_dict("records"), links.to_dict("records")
 
 
 @st.cache_data(show_spinner="Arranging the families…")
-def gangs_scene():
+def gangs_scene(database):
     """Chapter 5's picture (arranging the lines without crossings takes a moment, so it is kept)."""
     import scenes
-    return scenes.gangs_alike(*group_families())
+    return scenes.gangs_alike(*group_families(database))
 
 
 @st.cache_resource(show_spinner="Working out what each defense covers…")
-def defense_model():
+def defense_model(database):
     """Chapter 7: the planner's coverage model (cache_resource: it holds arrays), levels, plan and ceiling."""
-    return story_q.defense_model(driver())
+    return story_q.defense_model(driver(), database=database)
 
 
 @st.cache_data(show_spinner=False)
-def new_warning():
+def new_warning(database):
     """Chapter 8: the VMware login flaw, its product and system, and what it reaches."""
-    return story_q.new_warning(driver())
+    return story_q.new_warning(driver(), database=database)
 
 
 @st.cache_data(show_spinner=False)
-def snapshots():
+def snapshots(database):
     """Chapter 8: the stored coverage snapshots (baseline measured; plan simulated)."""
     from queries import scorecard
-    return scorecard.snapshots(driver()).to_dict("records")
+    return scorecard.snapshots(driver(), database=database).to_dict("records")
 
 
 @st.cache_data(show_spinner=False)
-def hospital_map():
+def hospital_map(database):
     """Departments, systems and the connections between them, from the hospital database.
     Returns plain lists, so they cache cleanly and feed the graph-animation component."""
     d = driver()
-    supports = hq.run(d, "MATCH (s:System)-[:SUPPORTS]->(c:ClinicalService) RETURN s.id AS system, c.id AS service")
-    depends = hq.run(d, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
+    supports = hq.run(d, database, "MATCH (s:System)-[:SUPPORTS]->(c:ClinicalService) RETURN s.id AS system, c.id AS service")
+    depends = hq.run(d, database, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
     return supports.to_dict("records"), depends.to_dict("records")

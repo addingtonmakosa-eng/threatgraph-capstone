@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 
 FACTOR_LABELS = {
     "uncovered_techniques": "Uncovered techniques",
@@ -27,10 +28,10 @@ FACTOR_COLORS = dict(zip(FACTOR_LABELS, ["#1f4e79", "#cc0000", "#e69138", "#6aa8
 st.title("Exposure map")
 st.caption("Where are we most exposed, and how could an attack get in?")
 
-ex = c.exposure_tables()
+ex = c.exposure_tables(DB)
 sys_scored, svc_scored = ex["sys_scored"], ex["svc_scored"]
-doors = c.entry_doors()
-kev_paths = c.kev_paths()
+doors = c.entry_doors(DB)
+kev_paths = c.kev_paths(DB)
 
 # ------------------------------------------------------------------ the two lists, side by side
 short = lambda name: name.split(" (")[0]   # "Claims clearinghouse connection (third party)" -> without brackets
@@ -127,8 +128,8 @@ names = sys_scored["name"]
 sid = st.selectbox("System", list(names.index), format_func=lambda i: f"#{sys_scored.loc[i, 'rank']}  {names[i]}",
                    key="exposure_system")
 row, cov = sys_scored.loc[sid], ex["coverage"].loc[sid]
-det = c.system_detail(sid)
-src = c.systems().set_index("system").loc[sid, "source_type"]
+det = c.system_detail(DB, sid)
+src = c.systems(DB).set_index("system").loc[sid, "source_type"]
 
 m = st.columns(5)
 m[0].metric("Exposure score", f"{row['score']:.2f}", help=f"Rank #{row['rank']} of {len(sys_scored)}")
@@ -142,7 +143,7 @@ else:
 m[2].metric("Uncovered techniques", int(row["uncovered_techniques"]))
 m[3].metric("Likely KEV flaws", int(row["likely_kev"]), help="Potential exposure if unpatched")
 m[4].metric("Internet-facing", "yes" if row["internet_facing"] else "no")
-hospital_wide = c.headline_coverage()["strict"]
+hospital_wide = c.headline_coverage(DB)["strict"]
 st.caption((f"Coverage on this system: **{cov['strict']} of {cov['applicable']}** applicable techniques covered "
             f"(hospital-wide: {hospital_wide}% of all technique-system pairs). " if cov["applicable"] else "")
            + c.source_badge(src) + ". Threat data (ATT&CK, KEV) is real.")
@@ -194,7 +195,7 @@ tab1, tab2 = st.tabs(["Example 1: Fortinet VPN flaw (covered on paper, not in re
                       "Example 2: Windows CLFS flaw (after an attacker is already on the portal server)"])
 
 with tab1:
-    w = c.worked_example("fortinet")
+    w = c.worked_example(DB, "fortinet")
     hops = w["hops"].set_index("id")
     vpn_controls = int(hops.loc["SYS-VPN", "implemented_controls_covering_it"])
     st.image(w["png"], width="stretch")
@@ -217,7 +218,7 @@ firewall and VPN. CISA lists it as known-exploited and used by ransomware.
         st.dataframe(w["mappings"], hide_index=True)
 
 with tab2:
-    w = c.worked_example("clfs")
+    w = c.worked_example(DB, "clfs")
     st.image(w["png"], width="stretch")
     st.markdown("""
 **CVE-2023-28252** is a Windows CLFS **privilege escalation**, not a way in. An attacker who **already has a

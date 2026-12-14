@@ -8,12 +8,13 @@ All logic is in src/queries/triage.py; this file only draws the page.
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 from queries import triage as tr
 
 st.title("Incident triage")
 st.caption("We see these attacker steps: who does this resemble, what usually comes next, and what is at risk here?")
 
-ref = c.triage_reference()
+ref = c.triage_reference(DB)
 info = ref["info"]
 
 
@@ -70,7 +71,7 @@ stage = s2.selectbox(
          "for the whole intrusion) and Impact (the end goal). Change it if you know better.")
 min_groups = s3.slider(f"Next steps used by at least … of the top {tr.TOP_GROUPS} groups", 1, tr.TOP_GROUPS, 3)
 
-r = c.triage(tuple(sorted(observed)), rank_by, stage, min_groups)
+r = c.triage(DB, tuple(sorted(observed)), rank_by, stage, min_groups)
 top, steps, risk = r["top"], r["steps"], r["risk"]
 if top.empty:
     st.warning("No ATT&CK group is known to use these techniques.")

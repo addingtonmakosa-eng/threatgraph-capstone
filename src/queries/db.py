@@ -27,16 +27,35 @@ def connect():
     return driver
 
 
+ATTACK_DATABASE = "neo4j"   # the graded Phase 1 database (ATT&CK only). Never read from .env (plan D2).
+FORBIDDEN = ("neo4j", "system")
+
+
 def database():
-    """Database name (Neo4j's default is 'neo4j'); NEO4J_DATABASE in .env overrides it."""
-    return os.environ.get("NEO4J_DATABASE", "neo4j")
+    """The ATT&CK-only database used by the graded notebook: always 'neo4j'.
+
+    NEO4J_DATABASE in .env is deliberately ignored (plan D2): a stray environment variable must never
+    redirect a query to another database. Hospital databases are always named explicitly instead.
+    """
+    return ATTACK_DATABASE
+
+
+def hospital_db(name):
+    """Guard for every hospital-layer query, loader and cache (plan D2). Returns the name if it is allowed.
+
+    Allowed: 'hospital' (Willowmere) and 'hospital-<slug>'. Refused, loudly: a missing name, 'neo4j', 'system'
+    or anything else, so a hospital function can never quietly read or write the graded database.
+    """
+    if not isinstance(name, str) or not name.startswith("hospital") or name in FORBIDDEN:
+        raise ValueError(f"Not a hospital database: {name!r}. Pass database='hospital' or 'hospital-<slug>'.")
+    return name
 
 
 def run(driver, cypher, database_name=None, **params):
     """Run a Cypher query and return the result as a pandas DataFrame.
 
-    database_name names the database explicitly (the hospital layer always passes 'hospital');
-    when omitted, database() decides, as in Phase 1.
+    For the ATT&CK-only helpers of the graded notebook: when database_name is omitted, the query runs on
+    'neo4j'. Hospital-layer code uses queries.hospital.run, which requires and checks the database name.
     """
     return driver.execute_query(cypher, params, database_=database_name or database(),
                                 result_transformer_=lambda r: r.to_df())

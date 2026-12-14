@@ -1,11 +1,12 @@
-"""Load the anonymized hospital layer (data/hospital/*.csv) into the Neo4j database `hospital`.
+"""Load a hospital layer (a folder of CSVs, by default data/hospital/ = Willowmere) into one hospital database.
 
 Usage:
-    ~/capstone-venv/bin/python src/hospital/load_hospital.py            # idempotent (MERGE)
-    ~/capstone-venv/bin/python src/hospital/load_hospital.py --reset    # delete the hospital layer first
+    ~/capstone-venv/bin/python src/hospital/load_hospital.py --database hospital            # idempotent (MERGE)
+    ~/capstone-venv/bin/python src/hospital/load_hospital.py --database hospital --reset    # delete the layer first
+    ... --data DIR --reports DIR   to load another hospital's CSVs (src/hospital/cli.py)
 
-Safety: the target database is fixed to `hospital` (never the default `neo4j`, which holds the graded
-Phase 1 graph). ATT&CK nodes are only ever MATCHed, never created, changed or deleted here.
+Safety: the database must be named explicitly and must be 'hospital' or 'hospital-<slug>' (db.hospital_db);
+the default `neo4j` database, which holds the graded Phase 1 graph, is refused. ATT&CK nodes are only ever MATCHed, never created, changed or deleted here.
 Every relationship whose endpoint is missing is reported, never silently dropped.
 """
 import csv
@@ -15,8 +16,9 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "src"))
 from queries import db  # noqa: E402
+from hospital import cli  # noqa: E402
 
-DATABASE = "hospital"
+# Default folder (Willowmere); main() points it at --data.
 DATA = PROJECT / "data" / "hospital"
 LAYER_LABELS = ["Hospital", "ClinicalService", "System", "Product", "Vendor", "Control"]
 SOURCE_TYPES = {"real", "assumed", "simulated"}
@@ -39,12 +41,13 @@ def clean(row, drop=()):
 
 
 class Loader:
-    def __init__(self, driver):
+    def __init__(self, driver, database):
         self.driver = driver
+        self.database = db.hospital_db(database)
         self.failed_joins = []   # (relationship, from_id, to_id, reason)
 
     def run(self, query, **params):
-        return self.driver.execute_query(query, params, database_=DATABASE).records
+        return self.driver.execute_query(query, params, database_=self.database).records
 
     def nodes(self, label, rows):
         self.run(f"UNWIND $rows AS r MERGE (n:{label} {{id: r.id}}) SET n += r", rows=rows)
@@ -68,10 +71,13 @@ class Loader:
         print(f"  {name:38} {len(pairs) - len(bad):3} loaded" + (f", {len(bad)} FAILED" if bad else ""))
 
 
-def main(reset=False):
+def main():
+    global DATA
+    args = cli.parse("Load a hospital layer (CSVs) into one hospital database.", flags=["--reset"])
+    DATA, reset = args.data, args.reset
+    print(f"Database: {args.database}  data: {DATA}")
     driver = db.connect()
-    assert DATABASE != "neo4j", "the hospital layer must never be loaded into the default database"
-    L = Loader(driver)
+    L = Loader(driver, args.database)
 
     if reset:
         for label in LAYER_LABELS:
@@ -209,4 +215,4 @@ def main(reset=False):
 
 
 if __name__ == "__main__":
-    main(reset="--reset" in sys.argv)
+    main()

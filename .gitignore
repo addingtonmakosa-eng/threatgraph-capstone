@@ -2,3 +2,6 @@
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
+
+# hospital builder output (build logs and join reports of scratch / compiled builds)
+outputs/builds/

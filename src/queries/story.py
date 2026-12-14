@@ -16,9 +16,9 @@ ORDER BY service, system
 """
 
 
-def department_systems(driver):
+def department_systems(driver, *, database):
     """One row per (system, department it directly supports)."""
-    return hq.run(driver, SUPPORTS_Q)
+    return hq.run(driver, database, SUPPORTS_Q)
 
 
 # ---------------------------------------------------------------- chapter 2: totals per source
@@ -38,13 +38,13 @@ RETURN labels(a)[0] AS a, type(r) AS type, labels(b)[0] AS b, count(*) AS n
 """
 
 
-def source_totals(driver):
+def source_totals(driver, *, database):
     """Dots and connections per source, plus the connections that join two different sources.
 
     Returns {"nodes": {source: n}, "rels": {source: n within it}, "joins": n, "join_types": DataFrame,
     "total_nodes": n, "total_rels": n}. Every label must belong to a source (no silent leftovers)."""
-    nodes = hq.run(driver, NODE_COUNTS_Q)
-    rels = hq.run(driver, REL_COUNTS_Q)
+    nodes = hq.run(driver, database, NODE_COUNTS_Q)
+    rels = hq.run(driver, database, REL_COUNTS_Q)
     unknown = (set(nodes["label"]) | set(rels["a"]) | set(rels["b"])) - set(SOURCE_OF)
     assert not unknown, f"labels without a source: {unknown}"
     nodes["source"] = nodes["label"].map(SOURCE_OF)
@@ -89,9 +89,9 @@ RETURN l[0] AS a, l[1] AS type, l[2] AS b, count(r) > 0 AS exists, head(labels(a
 """
 
 
-def slice_graph(driver, links=SLICE_LINKS):
+def slice_graph(driver, links=SLICE_LINKS, *, database):
     """The slice's connections with their dots' labels and names; fails if any connection is missing."""
-    rows = hq.run(driver, SLICE_CHECK_Q, links=[list(l) for l in links])
+    rows = hq.run(driver, database, SLICE_CHECK_Q, links=[list(l) for l in links])
     missing = rows.loc[~rows["exists"], ["a", "type", "b"]].values.tolist()
     assert not missing, f"slice connections not in the graph: {missing}"
     rows["a_source"], rows["b_source"] = rows["a_label"].map(SOURCE_OF), rows["b_label"].map(SOURCE_OF)
@@ -100,14 +100,14 @@ def slice_graph(driver, links=SLICE_LINKS):
 
 
 # ---------------------------------------------------------------- chapter 6: exposure ranking
-def exposure_ranking(driver):
+def exposure_ranking(driver, *, database):
     """Systems and clinical services scored and ranked exactly as in notebooks/Hospital_Layer.ipynb
     (same functions as the full app's Exposure map). Returns (systems, services, services_top3_share)."""
     from queries import exposure
-    profile_ids = hq.profile_techniques(driver)
-    pairs, table = hq.technique_pairs(driver, profile_ids), hq.systems(driver)
-    deps, reach = hq.dependencies(driver), hq.service_reach(driver)
-    sys_f, svc_f = hq.build_factors(pairs, hq.kev_sets(hq.likely_kev(driver)), table, deps, reach)
+    profile_ids = hq.profile_techniques(driver, database=database)
+    pairs, table = hq.technique_pairs(driver, profile_ids, database=database), hq.systems(driver, database=database)
+    deps, reach = hq.dependencies(driver, database=database), hq.service_reach(driver, database=database)
+    sys_f, svc_f = hq.build_factors(pairs, hq.kev_sets(hq.likely_kev(driver, database=database)), table, deps, reach)
     sys_scored = exposure.score(sys_f)
     svc_scored = exposure.score(svc_f[exposure.FACTORS])
     svc_scored.insert(0, "name", reach["service"])
@@ -132,15 +132,15 @@ RETURN a.id AS a, a.name AS a_name, b.id AS b, b.name AS b_name
 """
 
 
-def impact(driver, system_id):
+def impact(driver, system_id, *, database):
     """Systems and departments that lose something if this system goes down."""
-    r = hq.run(driver, IMPACT_Q, system=system_id).iloc[0]
+    r = hq.run(driver, database, IMPACT_Q, system=system_id).iloc[0]
     return sorted(r["systems_hit"]), sorted(r["departments_hit"])
 
 
-def mutual_dependencies(driver):
+def mutual_dependencies(driver, *, database):
     """Pairs of systems that depend on each other (the recovery trap)."""
-    return hq.run(driver, CYCLES_Q)
+    return hq.run(driver, database, CYCLES_Q)
 
 
 # ---------------------------------------------------------------- chapter 3: the two attack paths
@@ -157,15 +157,15 @@ RETURN p.id AS id, p.name AS name
 """
 
 
-def attack_path(driver, key):
+def attack_path(driver, key, *, database):
     """One worked example: its hops (from paths.example_detail), the product the flaw affects on the entry
     system, and the defenses that count against the enabled attack step on the entry system."""
     from queries import paths
     ex = paths.EXAMPLES[key]
-    detail = paths.example_detail(driver, ex)
+    detail = paths.example_detail(driver, ex, database=database)
     assert len(detail) == 1, f"example {key} not found in the graph"
-    product = hq.run(driver, PATH_PRODUCT_Q, cve=ex["cve"], entry=ex["entry"])
-    defenses = hq.run(driver, PATH_DEFENSES_Q, entry=ex["entry"], technique=ex["technique"])
+    product = hq.run(driver, database, PATH_PRODUCT_Q, cve=ex["cve"], entry=ex["entry"])
+    defenses = hq.run(driver, database, PATH_DEFENSES_Q, entry=ex["entry"], technique=ex["technique"])
     return {"ids": {k: ex[k] for k in ["cve", "technique", "entry", "hub", "system", "service"]},
             "detail": detail.iloc[0].to_dict(), "product": product.iloc[0].to_dict(),
             "defenses": defenses.to_dict("records")}
@@ -175,7 +175,7 @@ def attack_path(driver, key):
 # The same projections and settings as notebooks/ThreatGraph_Analysis.ipynb sections 5.2 and 5.3, streamed on the
 # `hospital` database (whose ATT&CK part is identical to the graded database: 1,842 / 21,838). Stream mode only:
 # nothing is written; every projection is dropped afterwards.
-RANK_GRAPH = "tg_story_pagerank"
+RANK_GRAPH = "story_pagerank"   # base names; each run gets tg_<base>_<session> (gds.session_name)
 RANK_PROJECTION = """
 MATCH (a)-[:USES]->(b)
 WHERE (a:Group OR a:Software) AND (b:Technique OR b:Software)
@@ -199,24 +199,25 @@ RETURN t.id AS id, score ORDER BY score DESC
 """
 
 
-def technique_rankings(driver):
+def technique_rankings(driver, *, database):
     """Every technique's global PageRank and healthcare Personalized PageRank (score and rank)."""
     from queries import profile
-    from queries.gds import drop_graph
-    drop_graph(driver, RANK_GRAPH, database_name=hq.DATABASE)
+    from queries.db import hospital_db
+    from queries.gds import drop_graph, session_name
+    name = session_name(RANK_GRAPH)
     try:
-        hq.run(driver, RANK_PROJECTION, name=RANK_GRAPH)
-        pr = hq.run(driver, PAGERANK_Q, name=RANK_GRAPH)
-        ppr = hq.run(driver, PPR_Q, name=RANK_GRAPH, seeds=profile.SEED_IDS)
+        hq.run(driver, database, RANK_PROJECTION, name=name)
+        pr = hq.run(driver, database, PAGERANK_Q, name=name)
+        ppr = hq.run(driver, database, PPR_Q, name=name, seeds=profile.SEED_IDS)
     finally:
-        drop_graph(driver, RANK_GRAPH, database_name=hq.DATABASE)
+        drop_graph(driver, name, database_name=hospital_db(database))
     pr["pagerank_rank"] = range(1, len(pr) + 1)
     ppr["ppr_rank"] = range(1, len(ppr) + 1)
     out = pr.rename(columns={"score": "pagerank"}).merge(ppr.rename(columns={"score": "ppr"}), on="id")
     return out.set_index("id")
 
 
-SIM_GRAPH, COMM_GRAPH = "tg_story_similarity", "tg_story_communities"
+SIM_GRAPH, COMM_GRAPH = "story_similarity", "story_communities"   # base names, see RANK_GRAPH
 SIMILARITY_CONFIG = {"topK": 10, "degreeCutoff": 10, "concurrency": 1}
 SIM_STEPS = [
     """MATCH (g:Group)-[:USES]->(x) WHERE x:Technique OR x:Software
@@ -248,20 +249,20 @@ RETURN a.id AS a, b.id AS b, propertyValue AS jaccard
 """
 
 
-def group_families(driver):
+def group_families(driver, *, database):
     """Louvain communities of groups on the Node Similarity graph (notebook 5.1-5.2), lettered A, B, ... by size
     as in the notebook. Returns (members: id, name, community, links: within-graph similarity degree)."""
-    from queries.gds import drop_graph
-    for g in (COMM_GRAPH, SIM_GRAPH):
-        drop_graph(driver, g, database_name=hq.DATABASE)
+    from queries.db import hospital_db
+    from queries.gds import drop_graph, session_name
+    sim, comm = session_name(SIM_GRAPH), session_name(COMM_GRAPH)
     try:
         for q in SIM_STEPS:
-            hq.run(driver, q, sim=SIM_GRAPH, comm=COMM_GRAPH)
-        members = hq.run(driver, LOUVAIN_Q, comm=COMM_GRAPH)
-        links = hq.run(driver, LINKS_Q, comm=COMM_GRAPH)
+            hq.run(driver, database, q, sim=sim, comm=comm)
+        members = hq.run(driver, database, LOUVAIN_Q, comm=comm)
+        links = hq.run(driver, database, LINKS_Q, comm=comm)
     finally:
-        for g in (COMM_GRAPH, SIM_GRAPH):
-            drop_graph(driver, g, database_name=hq.DATABASE)
+        for g in (comm, sim):
+            drop_graph(driver, g, database_name=hospital_db(database))
     sizes = members["communityId"].value_counts()
     letters = {cid: chr(65 + i) for i, cid in enumerate(sizes.index)}
     members["community"] = members["communityId"].map(letters)
@@ -277,25 +278,26 @@ def group_families(driver):
 PLAN_CASE, PLAN_CASH, PLAN_HOURS = "likely", 250_000, 1_000    # the planner's default plan (PROJECT_CONTEXT)
 
 
-def defense_model(driver):
+def defense_model(driver, *, database):
     """Everything chapter 7 needs: the planner model, the three coverage levels, the default plan,
     the ceiling with every planned defense, and each defense's cost range (low / high case)."""
     from queries import costs as cost_data
     from queries import planner as pl
     from queries import profile
     from queries import scorecard as sc
-    prof = sorted(hq.profile_techniques(driver))
-    pairs = hq.technique_pairs(driver, prof)
-    model = pl.build_model(driver, prof, profile.SEED_IDS, pairs, hq.service_reach(driver))
-    controls = hq.run(driver, "MATCH (c:Control) RETURN c.id AS control_id, c.name AS name, c.status AS status")
-    table = cost_data.control_table(cost_data.components(), controls)
+    prof = sorted(hq.profile_techniques(driver, database=database))
+    pairs = hq.technique_pairs(driver, prof, database=database)
+    model = pl.build_model(driver, prof, profile.SEED_IDS, pairs, hq.service_reach(driver, database=database), database=database)
+    controls = hq.run(driver, database, "MATCH (c:Control) RETURN c.id AS control_id, c.name AS name, c.status AS status")
+    from queries import registry
+    table = cost_data.control_table(cost_data.components(registry.data_dir(database) / "control_costs.csv"), controls)
     plan = model.plan(pl.scenario_costs(table, PLAN_CASE), PLAN_CASH, PLAN_HOURS)
     # cost range per defense: smallest and largest cash and staff hours across the low / likely / high cases
     # (not simply the low and high case: a cheaper option can take more staff hours, e.g. self-run logging)
     cases = [pl.scenario_costs(table, case)[["cash", "hours"]] for case in ("low", "likely", "high")]
     ranges = {cid: {f"{k}_{f.__name__}": float(f(cs.at[cid, k] for cs in cases)) for k in ("cash", "hours")
                     for f in (min, max)} for cid in cases[0].index}
-    return {"model": model, "levels": sc.coverage_levels(driver, prof, pairs),
+    return {"model": model, "levels": sc.coverage_levels(driver, prof, pairs, database=database),
             "plan": {"funded": list(plan["funded"]["control"]), "cash_used": plan["cash_used"],
                      "hours_used": plan["hours_used"], "binding": plan["binding"],
                      "after": plan["after"]},
@@ -325,9 +327,9 @@ RETURN v.id AS cve, v.name AS name, toString(v.date_added) AS date_added, p.id A
 """
 
 
-def new_warning(driver):
+def new_warning(driver, *, database):
     """The chapter 8 warning, the product and system it reaches, whether that system lacks patching,
     whether it is the newest flaw affecting our products, and what stops if that system is taken over."""
-    row = hq.run(driver, WARNING_Q, cve=NEW_WARNING).iloc[0].to_dict()
-    systems_hit, departments_hit = impact(driver, row["system"])
+    row = hq.run(driver, database, WARNING_Q, cve=NEW_WARNING).iloc[0].to_dict()
+    systems_hit, departments_hit = impact(driver, row["system"], database=database)
     return row | {"systems_hit": systems_hit, "departments_hit": departments_hit}

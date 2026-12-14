@@ -3,13 +3,14 @@ graph, as in the graded notebook (sections 5.1 and 5.2)."""
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 
-members, links = c.group_families()
+members, links = c.group_families(DB)
 n_links = len(links)
 families = {f: [m for m in members if m["community"] == f] for f in scenes.FAMILIES}
-scene = c.gangs_scene()
+scene = c.gangs_scene(DB)
 lines = scenes.strongest_links(members, links)
 family_of = {m["id"]: m["community"] for m in members}
 inside = sum(family_of[a] == family_of[b] for a, b in lines)

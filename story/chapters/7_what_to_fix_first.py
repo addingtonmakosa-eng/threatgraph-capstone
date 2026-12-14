@@ -5,11 +5,12 @@ switching a defense on changes nothing in the database."""
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 from queries import story as story_q
 
-dm = c.defense_model()
+dm = c.defense_model(DB)
 model, lv, plan = dm["model"], dm["levels"], dm["plan"]
 ceiling = dm["ceiling"]
 WHAT = {

@@ -1,7 +1,8 @@
 """Hospital-layer queries shared by notebooks/Hospital_Layer.ipynb and the Streamlit app (Phase 3).
 
-Every function here reads the `hospital` database, named explicitly (never the default `neo4j`
-database, and never NEO4J_DATABASE from .env). The Cypher text is kept in module-level constants
+Every function here takes a required keyword argument `database` ('hospital' for Willowmere, or
+'hospital-<slug>'), checked by db.hospital_db: calling one without it fails loudly, and it can never reach
+the default `neo4j` database (plan D2). NEO4J_DATABASE from .env is never read. The Cypher text is kept in module-level constants
 so the notebook can print it next to its output (the rubric asks for visible Cypher).
 
 Coverage rule (data/hospital/README.md): a technique is covered on a system when a control that
@@ -13,14 +14,12 @@ PROTECTS the system ALIGNS_WITH a mitigation that MITIGATES the technique.
 import numpy as np
 import pandas as pd
 
-from . import profile
-
-DATABASE = "hospital"
+from . import db, profile
 
 
-def run(driver, cypher, **params):
-    """Run a read query against the hospital database and return a pandas DataFrame."""
-    return driver.execute_query(cypher, params, database_=DATABASE,
+def run(driver, database, cypher, **params):
+    """Run a query against one hospital database (name required and checked) and return a pandas DataFrame."""
+    return driver.execute_query(cypher, params, database_=db.hospital_db(database),
                                 result_transformer_=lambda r: r.to_df())
 
 
@@ -38,14 +37,14 @@ RETURN collect(DISTINCT t.id) AS ids
 ADVISORY_Q = "MATCH (:Advisory)-[:REPORTS]->(t:Technique) RETURN collect(DISTINCT t.id) AS ids"
 
 
-def profile_techniques(driver):
+def profile_techniques(driver, *, database):
     """The 292-technique healthcare threat profile (Phase 1), rebuilt from the graph."""
-    return set(run(driver, PROFILE_Q, software=profile.SOFTWARE_IDS, groups=profile.GROUP_IDS)["ids"][0])
+    return set(run(driver, database, PROFILE_Q, software=profile.SOFTWARE_IDS, groups=profile.GROUP_IDS)["ids"][0])
 
 
-def advisory_techniques(driver):
+def advisory_techniques(driver, *, database):
     """Techniques reported in the CISA #StopRansomware advisories for profile strains."""
-    return set(run(driver, ADVISORY_Q)["ids"][0])
+    return set(run(driver, database, ADVISORY_Q)["ids"][0])
 
 
 # ---------------------------------------------------------------- whole-profile coverage views
@@ -72,36 +71,36 @@ RETURN count(DISTINCT t) AS n
 """
 
 
-def compliance_view(driver, goal_statuses, techniques):
+def compliance_view(driver, goal_statuses, techniques, *, database):
     """Techniques named (via CTID NIST mappings) under HHS goals with the given statuses."""
-    return int(run(driver, COMPLIANCE_Q, statuses=goal_statuses, techniques=sorted(techniques))["n"][0])
+    return int(run(driver, database, COMPLIANCE_Q, statuses=goal_statuses, techniques=sorted(techniques))["n"][0])
 
 
-def mitigation_view(driver, control_statuses, techniques):
+def mitigation_view(driver, control_statuses, techniques, *, database):
     """Techniques mitigated by a control with the given statuses, on any system."""
-    return int(run(driver, MITIGATION_Q, statuses=control_statuses, techniques=sorted(techniques))["n"][0])
+    return int(run(driver, database, MITIGATION_Q, statuses=control_statuses, techniques=sorted(techniques))["n"][0])
 
 
-def ceiling(driver, techniques):
+def ceiling(driver, techniques, *, database):
     """Techniques that any ATT&CK mitigation covers (the Phase 1 ceiling)."""
-    return int(run(driver, CEILING_Q, techniques=sorted(techniques))["n"][0])
+    return int(run(driver, database, CEILING_Q, techniques=sorted(techniques))["n"][0])
 
 
-def n_controls(driver):
-    return int(run(driver, "MATCH (c:Control) RETURN count(c) AS n")["n"][0])
+def n_controls(driver, *, database):
+    return int(run(driver, database, "MATCH (c:Control) RETURN count(c) AS n")["n"][0])
 
 
-def coverage_views(driver, techniques):
+def coverage_views(driver, techniques, *, database):
     """The compliance view, the mitigation view and the ceiling, as % of `techniques`."""
     rows = [
-        ("Compliance view: met goals", compliance_view(driver, ["met"], techniques)),
-        ("Compliance view: met + partial goals", compliance_view(driver, ["met", "partial"], techniques)),
-        ("Compliance view: all 20 goals met", compliance_view(driver, ["met", "partial", "missing"], techniques)),
-        ("Mitigation view: strict (implemented)", mitigation_view(driver, ["implemented"], techniques)),
-        ("Mitigation view: lenient (+ partial)", mitigation_view(driver, ["implemented", "partial"], techniques)),
-        (f"Mitigation view: all {n_controls(driver)} controls in place",
-         mitigation_view(driver, ["implemented", "partial", "missing"], techniques)),
-        ("Phase 1 ceiling: every ATT&CK mitigation", ceiling(driver, techniques)),
+        ("Compliance view: met goals", compliance_view(driver, ["met"], techniques, database=database)),
+        ("Compliance view: met + partial goals", compliance_view(driver, ["met", "partial"], techniques, database=database)),
+        ("Compliance view: all 20 goals met", compliance_view(driver, ["met", "partial", "missing"], techniques, database=database)),
+        ("Mitigation view: strict (implemented)", mitigation_view(driver, ["implemented"], techniques, database=database)),
+        ("Mitigation view: lenient (+ partial)", mitigation_view(driver, ["implemented", "partial"], techniques, database=database)),
+        (f"Mitigation view: all {n_controls(driver, database=database)} controls in place",
+         mitigation_view(driver, ["implemented", "partial", "missing"], techniques, database=database)),
+        ("Phase 1 ceiling: every ATT&CK mitigation", ceiling(driver, techniques, database=database)),
     ]
     out = pd.DataFrame(rows, columns=["view", "techniques_covered"])
     out["pct"] = (100 * out["techniques_covered"] / len(techniques)).round(1)
@@ -133,17 +132,17 @@ ORDER BY system
 """
 
 
-def technique_pairs(driver, techniques, orgwide=True):
+def technique_pairs(driver, techniques, orgwide=True, *, database):
     """One row per (system, technique) pair where the technique can run, with strict / lenient / ceiling flags.
 
     orgwide=False ignores the PROTECTS links added by the coverage audit: the "before the audit" numbers.
     """
-    return run(driver, PAIRS_Q, techniques=sorted(techniques), orgwide=orgwide)
+    return run(driver, database, PAIRS_Q, techniques=sorted(techniques), orgwide=orgwide)
 
 
-def systems(driver):
+def systems(driver, *, database):
     """Every system with its name, internet exposure, hosting and provenance."""
-    return run(driver, SYSTEMS_Q)
+    return run(driver, database, SYSTEMS_Q)
 
 
 def coverage_by_system(pairs, system_table):
@@ -182,14 +181,14 @@ ORDER BY criticality DESC, service
 """
 
 
-def dependencies(driver):
+def dependencies(driver, *, database):
     """Per system: how many systems depend on it (directly or not) and which services would lose something."""
-    return run(driver, DEPENDENCY_Q)
+    return run(driver, database, DEPENDENCY_Q)
 
 
-def likely_kev(driver):
+def likely_kev(driver, *, database):
     """One row per (system, KEV flaw) where the flaw affects a product the system runs and likely applies."""
-    return run(driver, LIKELY_KEV_Q)
+    return run(driver, database, LIKELY_KEV_Q)
 
 
 def kev_sets(kev_rows):
@@ -197,9 +196,9 @@ def kev_sets(kev_rows):
     return kev_rows.groupby("system")["cve"].apply(set).to_dict()
 
 
-def service_reach(driver):
+def service_reach(driver, *, database):
     """Per clinical service: the systems supporting it directly, and the further systems those depend on."""
-    return run(driver, SERVICE_REACH_Q).set_index("id")
+    return run(driver, database, SERVICE_REACH_Q).set_index("id")
 
 
 # ---------------------------------------------------------------- exposure factors
@@ -283,24 +282,24 @@ ORDER BY indirect, criticality DESC, service
 """
 
 
-def technique_info(driver, techniques):
+def technique_info(driver, techniques, *, database):
     """Name, tactics, number of profile strains/groups using it directly, and whether any mitigation exists."""
-    return run(driver, TECHNIQUE_INFO_Q, techniques=sorted(techniques), seeds=profile.SEED_IDS).set_index("technique")
+    return run(driver, database, TECHNIQUE_INFO_Q, techniques=sorted(techniques), seeds=profile.SEED_IDS).set_index("technique")
 
 
-def system_kev(driver, system_id):
+def system_kev(driver, system_id, *, database):
     """Likely-applicable KEV flaws on one system ('potential exposure if unpatched')."""
-    return run(driver, SYSTEM_KEV_Q, system=system_id)
+    return run(driver, database, SYSTEM_KEV_Q, system=system_id)
 
 
-def system_controls(driver, system_id):
+def system_controls(driver, system_id, *, database):
     """Controls in place on one system (PROTECTS) and the gaps (GAP_ON)."""
-    return run(driver, SYSTEM_CONTROLS_Q, system=system_id)
+    return run(driver, database, SYSTEM_CONTROLS_Q, system=system_id)
 
 
-def system_services(driver, system_id):
+def system_services(driver, system_id, *, database):
     """Clinical services that need one system, directly or through systems that depend on it."""
-    return run(driver, SYSTEM_SERVICES_Q, system=system_id)
+    return run(driver, database, SYSTEM_SERVICES_Q, system=system_id)
 
 
 # Where a KEV flaw can be used from, judged from CTID's `exploitation_technique` mapping:
@@ -328,12 +327,12 @@ RETURN v.id AS cve, exploited_via, ctid_route,
 ROUTE_LABELS = {"internet": "usable from the internet", "inside": "once inside", "not classified": "not classified"}
 
 
-def kev_routes(driver):
+def kev_routes(driver, *, database):
     """Per KEV flaw: route ('internet', 'inside' or 'not classified') and where it comes from (route_source).
 
     ctid_route is what CTID's mapping alone says; route differs from it only for documented overrides.
     """
-    return run(driver, KEV_ROUTE_Q, internet=INTERNET_TECHNIQUES).set_index("cve")
+    return run(driver, database, KEV_ROUTE_Q, internet=INTERNET_TECHNIQUES).set_index("cve")
 
 
 def route_label(row):

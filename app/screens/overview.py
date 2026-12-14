@@ -4,6 +4,7 @@ import time
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 
 st.title("ThreatGraph: ransomware exposure for a community hospital")
 st.markdown(
@@ -28,9 +29,9 @@ st.caption("Use **View as** in the sidebar to switch between the two views.")
 st.divider()
 st.subheader("Data loaded")
 t0 = time.perf_counter()
-ov = c.overview()
-cov = c.headline_coverage()
-n_profile = len(c.profile_techniques())
+ov = c.overview(DB)
+cov = c.headline_coverage(DB)
+n_profile = len(c.profile_techniques(DB))
 elapsed = time.perf_counter() - t0
 
 n = ov["counts"]
@@ -55,7 +56,7 @@ cols[2].metric("…with partial controls", f"{cov['lenient']}%")
 
 with st.expander("Sources and versions"):
     st.markdown(
-        f"- **Database:** `{c.hq.DATABASE}` (the hospital layer on top of ATT&CK; the Phase 1 database is never used)\n"
+        f"- **Database:** `{DB}` (the hospital layer on top of ATT&CK; the Phase 1 database is never used)\n"
         f"- **MITRE ATT&CK:** Enterprise v{ov['attack_version']}\n"
         f"- **CISA KEV:** {ov['kev_ref']}. Latest entry matched to our products: {ov['kev_latest']}\n"
         f"- **Loaded in:** {elapsed:.2f} s (cached after the first load)")

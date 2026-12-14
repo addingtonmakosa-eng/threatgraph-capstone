@@ -53,6 +53,7 @@ Checks
 import hashlib
 from collections import Counter
 import re
+import argparse
 import sys
 import time
 from pathlib import Path
@@ -73,6 +74,18 @@ from queries import hospital as hq  # noqa: E402
 from queries import story as story_q  # noqa: E402
 
 MAX_SECONDS = 2.0
+
+# Which hospital database to test (plan D2: always named explicitly). Default: Willowmere's `hospital`.
+_ap = argparse.ArgumentParser(description="Smoke test for the story app against one hospital database.")
+_ap.add_argument("--database", default="hospital")
+DB = db.hospital_db(_ap.parse_args().database)
+
+
+def new_story(timeout=60):
+    """A fresh AppTest of the story router, showing the database under test (set before the first run)."""
+    at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=timeout)
+    at.session_state["database"] = DB
+    return at
 TEXT_KINDS = ["title", "markdown", "caption", "info", "warning", "success", "error", "metric", "button"]
 
 
@@ -102,7 +115,7 @@ def main():
     ok = True
 
     # 1. router and Back / Next
-    at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=60).run()
+    at = new_story(60).run()
     first = not at.exception and at.title and at.title[0].value == "Meet Willowmere"
     ok &= report(first, "router opens chapter 1", [e.value for e in at.exception])
     at.button(key="next").click().run()
@@ -180,30 +193,30 @@ def main():
 
     # 7-8. pictures: readability rule and numbers
     d = db.connect()
-    rows = story_q.department_systems(d).to_dict("records")
-    totals = story_q.source_totals(d)
-    depends = hq.run(d, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
+    rows = story_q.department_systems(d, database=DB).to_dict("records")
+    totals = story_q.source_totals(d, database=DB)
+    depends = hq.run(d, DB, "MATCH (a:System)-[:DEPENDS_ON]->(b:System) RETURN a.id AS system, b.id AS needs")
     depends = depends.to_dict("records")
-    paths_ = {k: story_q.attack_path(d, k) for k in ["fortinet", "clfs"]}
-    systems_hit, departments_hit = story_q.impact(d, "SYS-AD")
-    cycles = story_q.mutual_dependencies(d)
-    _, services, top3 = story_q.exposure_ranking(d)
-    graphs_before = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
-    rank = story_q.technique_rankings(d).to_dict("index")
-    members, links_df = story_q.group_families(d)
+    paths_ = {k: story_q.attack_path(d, k, database=DB) for k in ["fortinet", "clfs"]}
+    systems_hit, departments_hit = story_q.impact(d, "SYS-AD", database=DB)
+    cycles = story_q.mutual_dependencies(d, database=DB)
+    _, services, top3 = story_q.exposure_ranking(d, database=DB)
+    graphs_before = set(hq.run(d, DB, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
+    rank = story_q.technique_rankings(d, database=DB).to_dict("index")
+    members, links_df = story_q.group_families(d, database=DB)
     sim_links, links_all = len(links_df), links_df.to_dict("records")
     members = members.to_dict("records")
-    dm = story_q.defense_model(d)
-    warning = story_q.new_warning(d)
+    dm = story_q.defense_model(d, database=DB)
+    warning = story_q.new_warning(d, database=DB)
     fix_states, funded = [], []
     for cid in [None] + list(scenes.FIX_DEFENSES):
         funded = funded + [cid] if cid else []
         fix_states.append({"label": f"{scenes.FIX_DEFENSES[cid]} on" if cid else "", "funded": list(funded),
                            "coverage": dm["model"].views(funded)["coverage_on_system"],
                            "shares": story_q.step_shares(dm["model"], scenes.FIX_STEPS, funded)})
-    graphs_after = set(hq.run(d, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
+    graphs_after = set(hq.run(d, DB, "CALL gds.graph.list() YIELD graphName RETURN graphName").get("graphName", []))
     pictures = {"chapter 1": scenes.meet_willowmere(rows),
-                "chapter 2": scenes.building_the_graph(story_q.slice_graph(d).to_dict("records"), totals),
+                "chapter 2": scenes.building_the_graph(story_q.slice_graph(d, database=DB).to_dict("records"), totals),
                 "chapter 3 (internet)": scenes.attack_travels(paths_["fortinet"], "fortinet"),
                 "chapter 3 (inside)": scenes.attack_travels(paths_["clfs"], "clfs"),
                 "chapter 6 (ripple)": scenes.one_weak_point(rows, depends, systems_hit, departments_hit,
@@ -233,8 +246,8 @@ def main():
         too_many = True
     ok &= report(too_many, f"a picture with more than {ga.MAX_DOTS} dots is rejected")
 
-    direct = hq.run(d, "MATCH (:System {id: 'SYS-EHR'})-[:SUPPORTS]->(c:ClinicalService) RETURN count(c) AS n")["n"][0]
-    n_dep = hq.run(d, "MATCH (c:ClinicalService) RETURN count(c) AS n")["n"][0]
+    direct = hq.run(d, DB, "MATCH (:System {id: 'SYS-EHR'})-[:SUPPORTS]->(c:ClinicalService) RETURN count(c) AS n")["n"][0]
+    n_dep = hq.run(d, DB, "MATCH (c:ClinicalService) RETURN count(c) AS n")["n"][0]
     at.switch_page(c.CHAPTERS[0][0]).run()
     head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
     ok &= report(f"<b>{direct} of {n_dep}</b>" in head and (direct, n_dep) == (8, 10),
@@ -271,7 +284,7 @@ def main():
                  and "<b>no</b> defense" in head2, "chapter 3 toggle: 'covered on paper' route, then the inside route")
 
     # 10. chapter 6 against the notebook's functions
-    dep = hq.dependencies(d).set_index("id").loc["SYS-AD"]
+    dep = hq.dependencies(d, database=DB).set_index("id").loc["SYS-AD"]
     ok &= report(len(systems_hit) == dep["systems_depending"] == 13 and len(departments_hit) == dep["services_affected"] == 10,
                  f"chapter 6 ripple: login system down -> {len(systems_hit)} systems, {len(departments_hit)} departments "
                  "(same as hospital.dependencies())")
@@ -347,7 +360,7 @@ def main():
     lv, plan = dm["levels"], dm["plan"]
     ok &= report((lv["compliance"], lv["mitigation"], lv["on_system"]) == (69.5, 55.8, 38.5),
                  "chapter 7 bars: on paper 69.5%, defenses we have 55.8%, where it counts 38.5%")
-    snap = {r["id"]: r for r in __import__("queries.scorecard", fromlist=["x"]).snapshots(d).to_dict("records")}
+    snap = {r["id"]: r for r in __import__("queries.scorecard", fromlist=["x"]).snapshots(d, database=DB).to_dict("records")}
     ok &= report(plan["funded"] == list(scenes.FIX_DEFENSES) and plan["binding"] == "staff hours"
                  and 20_000 < plan["cash_used"] < 30_000 and plan["after"]["coverage_on_system"] == 51.7
                  == fix_states[-1]["coverage"] == snap["planned"]["coverage_on_system"],
@@ -360,7 +373,7 @@ def main():
     never = story_q.step_shares(base, scenes.FIX_COLUMNS[scenes.NOTHING], list(base.cover))
     ok &= report(newly and not any(never.values()),
                  "chapter 7 columns: each defense newly stops its steps; the 'nothing planned' steps stay unstopped")
-    at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=120).run()
+    at = new_story(120).run()
     at.switch_page(c.CHAPTERS[6][0]).run()
     head = " ".join(m.value for m in at.main.markdown if "tg-headline" in m.value)
     all_on = next(b for b in at.button if b.label == "Switch on all four, one by one")
@@ -385,7 +398,7 @@ def main():
                  "chapter 7 wording: 'covered' (not 'stopped'), each defense with its honest verb")
 
     # 16. chapter 8
-    dep_v = hq.dependencies(d).set_index("id").loc["SYS-VIRT"]
+    dep_v = hq.dependencies(d, database=DB).set_index("id").loc["SYS-VIRT"]
     ok &= report(warning["is_newest"] and warning["no_patching"] and warning["system"] == "SYS-VIRT"
                  and len(warning["systems_hit"]) == dep_v["systems_depending"] == 13
                  and len(warning["departments_hit"]) == dep_v["services_affected"] == 10,
@@ -400,7 +413,7 @@ def main():
         results = {}
         for name, fake in [("offline", offline), ("up to date", lambda timeout=10: kev_feed.loaded_catalog())]:
             kev_feed.fetch_latest = fake
-            at = AppTest.from_file(str(STORY / "Home.py"), default_timeout=120).run()
+            at = new_story(120).run()
             at.switch_page(c.CHAPTERS[7][0]).run()
             next(b for b in at.button if b.label == "Check for new warnings").click().run()
             results[name] = ([i.value for i in at.info], [x.value for x in at.success], [e.value for e in at.exception])

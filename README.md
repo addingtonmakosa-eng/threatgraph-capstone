@@ -69,7 +69,7 @@ NEO4J_URI=bolt://localhost:7687
 NEO4J_USER=neo4j
 NEO4J_PASSWORD=PUT_YOUR_PASSWORD_HERE
 ```
-Don't add `NEO4J_DATABASE` to `.env`. It is used once, on the command line, in step 5.
+Don't add `NEO4J_DATABASE` to `.env`: no script reads it. Every hospital command names its database with `--database`.
 
 **4. ATT&CK into the default database** (Phase 1, the graded notebook's graph)
 ```bash
@@ -81,19 +81,20 @@ To rebuild it from the STIX file first: `~/capstone-venv/bin/python src/etl.py d
 
 **5. ATT&CK into the `hospital` database** (the same graph, which the hospital layer builds on)
 ```bash
-NEO4J_DATABASE=hospital ~/capstone-venv/bin/python src/load_neo4j.py data/processed
+~/capstone-venv/bin/python src/load_neo4j.py data/processed --database hospital
 ```
 
-**6. The hospital layer, in this order** (each script names the `hospital` database itself and uses MERGE, so
-re-running one is safe)
+**6. The hospital layer, in this order** (each script needs `--database`; they use MERGE, so re-running one is safe)
 ```bash
-~/capstone-venv/bin/python src/hospital/load_hospital.py      # hospital, services, systems, products, controls
-~/capstone-venv/bin/python src/hospital/load_requirements.py  # HHS goals, HICP, NIST, CTID mappings
-~/capstone-venv/bin/python src/hospital/load_kev.py           # CISA KEV flaws in our products
-~/capstone-venv/bin/python src/hospital/load_advisories.py    # CISA #StopRansomware advisories
-~/capstone-venv/bin/python src/hospital/snapshot.py           # scorecard baseline
-~/capstone-venv/bin/python src/hospital/snapshot.py --plan    # scorecard "after the planned budget" bar
+~/capstone-venv/bin/python src/hospital/load_hospital.py --database hospital      # hospital, services, systems, products, controls
+~/capstone-venv/bin/python src/hospital/load_requirements.py --database hospital  # HHS goals, HICP, NIST, CTID mappings
+~/capstone-venv/bin/python src/hospital/load_kev.py --database hospital           # CISA KEV flaws in our products
+~/capstone-venv/bin/python src/hospital/load_advisories.py --database hospital    # CISA #StopRansomware advisories
+~/capstone-venv/bin/python src/hospital/snapshot.py --database hospital           # scorecard baseline
+~/capstone-venv/bin/python src/hospital/snapshot.py --database hospital --plan    # scorecard "after the planned budget" bar
 ```
+Any other hospital database (`hospital-<slug>`) is built in one command, which drops and recreates it first:
+`~/capstone-venv/bin/python src/hospital/build_hospital.py --database hospital-<slug> --data <folder of CSVs>`.
 All inputs are saved in `data/external/` and `data/hospital/`, so nothing is downloaded. Notices such as
 "property key does not exist" on a first run are harmless.
 

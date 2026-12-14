@@ -3,6 +3,7 @@ Emergency Department (the worked examples of notebooks/Hospital_Layer.ipynb), wi
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 
@@ -12,7 +13,7 @@ c.chapter_header(3)
 choice = st.radio("Which route?", list(ROUTES), horizontal=True, key="route",
                   help="The second route starts after an attacker already has a foothold inside.")
 key = ROUTES[choice]
-path = c.attack_path(key)
+path = c.attack_path(DB, key)
 d = path["detail"]
 implemented = [x for x in path["defenses"] if x["status"] == "implemented"]
 partial = [x for x in path["defenses"] if x["status"] != "implemented"]

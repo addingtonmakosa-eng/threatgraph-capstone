@@ -4,12 +4,13 @@ import pandas as pd
 import streamlit as st
 
 import common as c
+DB = c.database()   # the hospital database this session shows (cache key for every query)
 import scenes
 from graph_anim import graph_animation
 
-wp = c.weak_point()
-supports = c.department_systems()
-_, depends = c.hospital_map()
+wp = c.weak_point(DB)
+supports = c.department_systems(DB)
+_, depends = c.hospital_map(DB)
 services = pd.DataFrame(wp["services"])
 top = services.iloc[0]
 share = wp["top3_share"][top["service"]]
