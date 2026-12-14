@@ -5,8 +5,8 @@
 Compiles profiles/willowmere/profile.yaml with rules only (no overrides) into a scratch folder and compares it,
 by key, with the hand-built CSVs in data/hospital/: dependency edges, PROTECTS and GAP_ON sets, system ->
 department pairs, products per system and first-year cost per control. Recall = share of hand-built items the
-rules recover; precision = share of rule-made items that are in the hand-built layer. Measured, not forced:
-nothing is tuned to make the numbers match. Writes outputs/g1b_report.md. Reads files only (no database).
+rules recover; precision = share of rule-made items that are in the hand-built layer. Not a test: rules were written from Willowmere's data,
+so a full match is expected and is not a finding. Writes outputs/g1b_report.md. Reads files only (no database).
 
 Caveat (say it in the talk): the library's tags, scopes and department links were first written by reading
 Willowmere, so recall here shows the rules *encode* the hand choices; it does not prove they generalize.
@@ -72,7 +72,9 @@ def main():
                 f"{df['hand_built'].sum()} hand-built items it recovers {df['recovered'].sum()} "
                 f"(recall {df['recovered'].sum() / df['hand_built'].sum():.0%}, precision "
                 f"{df['recovered'].sum() / df['rules_made'].sum():.0%}).")
-    md = ["# Gate G1b: rule fidelity on Willowmere", "", sentence, "",
+    md = ["# Gate G1b: rule consistency on Willowmere", "",
+          "**Not a test: rules were written from Willowmere's data.** The numbers below are not a finding.", "",
+          sentence, "",
           "Caveat: the library's tags, defense scopes and department links were written by reading Willowmere, so "
           "this shows the rules encode the hand choices; it does not show they generalize to other hospitals.", "",
           md_table(df.drop(columns=["missed", "extra"])), "", "## Differences (first 6 each)", ""]

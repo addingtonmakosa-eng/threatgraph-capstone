@@ -183,7 +183,7 @@ One page, pre-filled from a template ("Community hospital, on-site EHR" = Willow
 |---|---|
 | **G0 Backup** | Commit everything; `git tag willowmere-demo-v1`; work on branch `multi-hospital`; keep `outputs/story_final/` as the fallback demo. |
 | **G1a Plumbing (exact, blocking)** | The new builder loads the **existing `data/hospital/` CSVs** into a scratch database `hospital-g1test`. Every number must equal today's: 2,370 / 30,349 (including both snapshot nodes); 69.5 / 55.8 / 38.5%; 13 systems / 10 departments; AD 0.80; 38.5 → 51.7% with $26k; the KEV path counts. All 79 smoke-test checks pass against it. Then drop `hospital-g1test`. **If G1a isn't green by 3 PM Wednesday:** hand-write Juniper's CSVs and skip the compiler. |
-| **G1b Rule fidelity (measured, not forced)** | Compile `profiles/willowmere/profile.yaml` with **rules only, no overrides**, and diff against the hand-built CSVs by key: dependency edges, PROTECTS/GAP_ON sets, system→department pairs, cost totals per control. Report recall and precision (e.g. "rules recover 36 of 41 hand-built dependencies and add 3"). This is a finding for the talk. Overrides for Juniper are capped at about 10, each with a reason. |
+| **G1b Rule fidelity** (**Not a test: rules were written from Willowmere's data.** Result 358 of 358, which only shows the rules encode the hand choices; it is not a finding.) | Compile `profiles/willowmere/profile.yaml` with **rules only, no overrides**, and diff against the hand-built CSVs by key: dependency edges, PROTECTS/GAP_ON sets, system→department pairs, cost totals per control. Report recall and precision. Overrides for Juniper are capped at about 10, each with a reason. |
 | **G2 Chapter parity** | With the generalized code, Willowmere's chapters match the S6 screenshots. The route finder picks the Fortinet route; the hub is the login system. |
 | **G3 Juniper sanity** | Juniper's results differ for reasons we can trace (hosted EHR, cloud identity, outside access without MFA, single internet line). About 5 headline numbers are re-computed by **independent Cypher** in `Validation.ipynb` section F (not by calling the functions being checked). Each hospital has a golden-number file a person approves once. Smoke tests = invariant checks for every hospital + golden numbers. |
 | **G4 Isolation** | `neo4j` stays at 1,842 / 21,838; `check_isolation.py` passes for every hospital database; the graded notebook is unchanged (git diff empty). |
@@ -229,7 +229,7 @@ One page, pre-filled from a template ("Community hospital, on-site EHR" = Willow
 ## 8. What we say in the talk
 - **Problem:** small hospitals have one IT person, outside vendors connecting in, and ransomware gangs that target them.
 - **What it does:** one graph joins what hackers do, what's being exploited right now, and how *this* hospital is built. It tells the hospital, in plain words, where an attack would travel, what one failure stops, and what to fix first with the hours it really has.
-- **Portability:** flip the switcher on chapters 6 and 7, then show the compare page and the one-page board summary. Use the G1b number: "our rules rebuilt 36 of 41 of Willowmere's hand-made connections automatically."
+- **Portability:** flip the switcher on chapters 6 and 7, then show the compare page and the one-page board summary.
 - **Honest limits** (below), then the roadmap.
 
 ## 9. Known limits (say them)
@@ -243,7 +243,7 @@ One page, pre-filled from a template ("Community hospital, on-site EHR" = Willow
 ## 10. What changed from v1, and why
 | Change | From |
 |---|---|
-| Willowmere stays hand-built in `hospital`; G1 split into G1a (exact plumbing) and G1b (measured rule fidelity) | Engineer: forcing exact reproduction through overrides is circular |
+| Willowmere stays hand-built in `hospital`; G1 split into G1a (exact plumbing) and G1b (rule consistency; not a test: rules were written from Willowmere's data) | Engineer: forcing exact reproduction through overrides is circular |
 | Database names with dashes; explicit database everywhere; guards; no `--reset`; drop-and-recreate | Engineer: underscores rejected, environment and constant hazards, stale MERGE rows |
 | Cache keys by hospital; shared ATT&CK algorithms; projection names | Engineer: biggest risk is silently showing the wrong hospital |
 | Unknown / vendor-hosted / provenance decisions up front | Engineer: these touch every status comparison |

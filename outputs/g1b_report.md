@@ -1,4 +1,6 @@
-# Gate G1b: rule fidelity on Willowmere
+# Gate G1b: rule consistency on Willowmere
+
+**Not a test: rules were written from Willowmere's data.** The numbers below are not a finding.
 
 Compiled from the profile with rules only, the library recovers 41 of Willowmere's 41 hand-built dependencies and adds 0; across all 358 hand-built items it recovers 358 (recall 100%, precision 100%).
 

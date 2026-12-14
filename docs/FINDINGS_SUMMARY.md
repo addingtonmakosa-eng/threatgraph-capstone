@@ -244,12 +244,8 @@ about $47k of it on 358 extra hours from the IT company, and takes coverage wher
 Willowmere's, this plan is **not** the exact best: trying every combination finds one 0.23 points better
 (Validation check 15).
 
-## 27. The rules reproduce the hand-built hospital, by construction
-Compiling Willowmere's answers with the rules alone recovers all 358 of its hand-built items (dependencies,
-defense links, system-department pairs, costs): recall and precision 100%. The rules were written after the
-hand-built data, so this shows consistency, not independent accuracy.
-
 ## Portability caveats to say out loud
+- **G1b is not a test: rules were written from Willowmere's data.** Compiling Willowmere's answers with the rules gives back its hand-built layer, which only shows the rules encode those choices. There is no evidence yet that the rules are right for other hospitals.
 - **Juniper is fictional and every answer is assumed.** Its name was checked against CMS Hospital General Information (Dec 13): no real hospital has it.
 - **Nine new products and four new flaw-matching rules are unreviewed** (rules for SonicWall, ScreenConnect, TeamViewer and Hyper-V; `data/library/`, `review_status`), and one flaw (CVE-2024-53704) is counted as usable from the internet on the strength of CISA's description, as was done for Fortinet at Willowmere.
 - **Juniper's "most exposed system" is weaker:** the virtual servers stay in the top 3 under 70% of random weightings (check 14). Its most exposed department, Pharmacy, stays under all of them.
