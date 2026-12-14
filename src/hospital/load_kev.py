@@ -141,6 +141,14 @@ def main():
     run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve})
            SET v.route_override = r.route, v.route_source = r.route_source, v.route_override_reason = r.reason,
                v.route_override_ref = 'data/hospital/kev_route_overrides.csv'""", rows=route_overrides)
+    # Optional route technique (column route_technique): the step the route uses for this flaw, read from the KEV
+    # description by a person. Stored on the flaw; if CTID has no link to that technique, one is added and marked
+    # assumed, with the override file and its reason as the source.
+    tech_overrides = [o for o in route_overrides if (o.get("route_technique") or "").strip()]
+    bad = {o["route_technique"] for o in tech_overrides} - known_tech
+    assert not bad, f"route overrides name unknown techniques: {bad}"
+    run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve}) SET v.route_technique = r.route_technique""",
+        rows=tech_overrides)
 
     # ---- ENABLES (CTID), with revoked-by remap; failures reported ----
     enables, tech_report = {}, []
@@ -159,6 +167,12 @@ def main():
            MERGE (v)-[x:ENABLES {mapping_type: r.type}]->(t)
            SET x.ctid_technique_ids = r.orig, x.source_type = 'real', x.source_ref = $ref""",
         rows=[{**e, "orig": sorted(e["orig"])} for e in enables.values()], ref=ctid_ref)
+    run("""UNWIND $rows AS r MATCH (v:Vulnerability {id: r.cve}), (t:Technique {id: r.route_technique})
+           WHERE NOT EXISTS { (v)-[:ENABLES]->(t) }
+           MERGE (v)-[x:ENABLES {mapping_type: 'kev_description'}]->(t)
+           SET x.source_type = 'assumed', x.reason = r.reason,
+               x.source_ref = 'kev_route_overrides.csv (route_technique, from the CISA KEV description)'""",
+        rows=tech_overrides)
 
     # ---- APPLIES_TO: profile techniques only, by platform overlap ----
     prof = run("""CALL () {

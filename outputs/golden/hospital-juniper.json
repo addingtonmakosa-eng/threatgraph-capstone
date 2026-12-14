@@ -1,13 +1,13 @@
 {
   "database": "hospital-juniper",
-  "proposed_on": "2026-12-13",
+  "proposed_on": "2026-12-14",
   "approved_by": null,
   "numbers": {
     "departments": 9,
     "systems": 19,
     "nodes": 2327,
-    "relationships": 29301,
-    "route": "CVE-2024-53704/T1083/SYS-VPN/SYS-AD/SYS-EHR/SVC-ED",
+    "relationships": 29302,
+    "route": "CVE-2024-53704/T1078/SYS-VPN/SYS-AD/SYS-EHR/SVC-ED",
     "doors": [
       "SYS-OA-EHRVENDOR",
       "SYS-OA-IMAGINGVENDOR",

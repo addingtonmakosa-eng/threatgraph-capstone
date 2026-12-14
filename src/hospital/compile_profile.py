@@ -288,7 +288,7 @@ class Compiler:
         for r in ov.itertuples():
             if not r.review_status.startswith("reviewed"):
                 self.note("KEV matching rules not reviewed yet", f"route override {r.cve} ({r.product_id}): {r.route}")
-        self.route_overrides = ov[["cve", "route", "route_source", "reason"]]
+        self.route_overrides = ov[["cve", "route", "route_source", "route_technique", "reason"]].fillna("")
         del vendors
 
     # ------------------------------------------------------------ defenses

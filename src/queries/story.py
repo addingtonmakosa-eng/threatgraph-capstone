@@ -352,6 +352,7 @@ ROUTES_Q = """
 MATCH (v:Vulnerability)-[a:AFFECTS]->(p:Product)<-[:RUNS]-(entry:System {internet_facing: true})
 WHERE a.likely_applies
 MATCH (v)-[e:ENABLES]->(t:Technique)-[:APPLIES_TO]->(entry) WHERE t.id IN $profile
+  AND coalesce(v.route_technique, t.id) = t.id     // a route override's technique, if it names one
 MATCH (entry)-[:DEPENDS_ON]->(hub:System)<-[:DEPENDS_ON]-(sys:System)-[:SUPPORTS]->(svc:ClinicalService)
 WHERE sys <> entry AND NOT hub.id IN $infrastructure
 RETURN v.id AS cve, p.id AS product, t.id AS technique, entry.id AS entry, hub.id AS hub, sys.id AS system,

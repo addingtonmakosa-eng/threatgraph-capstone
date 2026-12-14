@@ -126,10 +126,17 @@ def chapter3(DB):
         ids, d = path["ids"], path["detail"]
         implemented = [x for x in path["defenses"] if x["status"] == "implemented"]
         entry, dept = c.system_label(DB, ids["entry"]).lower(), c.dept_label(ids["service"])[0]
-        c.headline(f"A flaw hackers are using right now can reach <b>{dept}</b> in four steps; "
-                   f"{'no defense' if not implemented else f'{len(implemented)} defenses'} fully in place "
-                   f"count{'s' if len(implemented) <= 1 else ''} against it.")
         r = path["route"]
+        if implemented and d["ctid_mapping"] == "kev_description":
+            # the step comes from a route override: a person read CISA's description as a login bypass (Valid
+            # Accounts), as for Willowmere's Fortinet flaw, so the account defenses count on paper only
+            c.headline(f"A flaw hackers are using right now can reach <b>{dept}</b> in four steps. On paper, "
+                       f"<b>{len(implemented)}</b> defenses fully in place cover it, but the flaw skips logging in, "
+                       "so in reality none of them stop it.")
+        else:
+            c.headline(f"A flaw hackers are using right now can reach <b>{dept}</b> in four steps; "
+                       f"{'no defense' if not implemented else f'{len(implemented)} defenses'} fully in place "
+                       f"count{'s' if len(implemented) <= 1 else ''} against it.")
         why([f"Route: the flaw affects the **{path['product']['name']}**, which the **{c.system_label(DB, ids['entry'])}** runs; "
              f"that system needs the **{c.system_label(DB, ids['hub'])}**, which the **{c.system_label(DB, ids['system'])}** "
              f"also needs, and that supports **{dept}**.",
@@ -147,8 +154,12 @@ def chapter3(DB):
         c.how_the_graph_found_this(
             f"`{ids['cve']}` `AFFECTS` `{path['product']['id']}`, which `{ids['entry']}` `RUNS`; `{ids['entry']}` "
             f"`DEPENDS_ON` `{ids['hub']}`, which `{ids['system']}` also depends on; `{ids['system']}` `SUPPORTS` "
-            f"`{ids['service']}`. CTID maps the flaw to `{ids['technique']}` ({d['technique']}) "
-            f"({d['ctid_mapping'].replace('_', ' ')}). Route ranking: internet evidence {r['internet_evidence']} "
+            f"`{ids['service']}`. "
+            + (f"The step `{ids['technique']}` ({d['technique']}) comes from our route override "
+               "(`kev_route_overrides.csv`, read from CISA's description, not reviewed yet), not from CTID. "
+               if d["ctid_mapping"] == "kev_description" else
+               f"CTID maps the flaw to `{ids['technique']}` ({d['technique']}) ({d['ctid_mapping'].replace('_', ' ')}). ")
+            + f"Route ranking: internet evidence {r['internet_evidence']} "
             f"(2 = KEV description), ransomware {r['ransomware']}, covered {r['covered']}, criticality "
             f"{r['criticality']}. The network and the internet line are not used as hubs (every route passes them).",
             story_q.ROUTES_Q)

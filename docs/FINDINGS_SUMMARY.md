@@ -232,7 +232,9 @@ imaging vendor → image archive → Radiology) with no vulnerability needed. Wi
 7 of Juniper's systems are run by vendors, so 173 of its 1,881 (system, attack step) pairs are the vendor's job and
 are left out of its coverage. What remains is covered about as poorly as Willowmere's: **38–43%** where it counts
 (Willowmere 38.5%), 69% on paper (Willowmere 69.5%). A flaw hackers use (SonicWall SSL VPN) still reaches the
-Emergency Department in four steps with no defense in place against its step.
+Emergency Department in four steps. Its step is acting as a valid account (T1078, read from CISA's description,
+as for Willowmere's Fortinet route); three account defenses are fully in place against it on paper, but the flaw
+bypasses the login they guard.
 
 ## 25. "Don't know" is a range, never a guess
 Three Juniper answers are "don't know" (locked offsite backups, separate admin accounts, EDR). The story shows
@@ -247,7 +249,7 @@ Willowmere's, this plan is **not** the exact best: trying every combination find
 ## Portability caveats to say out loud
 - **G1b is not a test: rules were written from Willowmere's data.** Compiling Willowmere's answers with the rules gives back its hand-built layer, which only shows the rules encode those choices. There is no evidence yet that the rules are right for other hospitals.
 - **Juniper is fictional and every answer is assumed.** Its name was checked against CMS Hospital General Information (Dec 13): no real hospital has it.
-- **Nine new products and four new flaw-matching rules are unreviewed** (rules for SonicWall, ScreenConnect, TeamViewer and Hyper-V; `data/library/`, `review_status`), and one flaw (CVE-2024-53704) is counted as usable from the internet on the strength of CISA's description, as was done for Fortinet at Willowmere.
+- **Nine new products and four new flaw-matching rules are unreviewed** (rules for SonicWall, ScreenConnect, TeamViewer and Hyper-V; `data/library/`, `review_status`), and one flaw (CVE-2024-53704) is counted as usable from the internet, with Valid Accounts (T1078) as its step, on the strength of CISA's description (`kev_route_overrides.csv`). CTID's own rows for it are T1199 / T1212 (the way in) and T1078.004 / T1083 (after-effects); the route used to take T1083 only because of an alphabetical tie-break.
 - **Juniper's "most exposed system" is weaker:** the virtual servers stay in the top 3 under 70% of random weightings (check 14). Its most exposed department, Pharmacy, stays under all of them.
 - **Costs are Willowmere's researched ranges, scaled** by beds or servers (minimum 10–30%), not quotes for a small hospital.
 
